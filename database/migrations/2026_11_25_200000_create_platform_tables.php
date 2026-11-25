@@ -110,8 +110,8 @@ return new class extends Migration
         // 7. Chat Messages
         Schema::create('chat_messages', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('stream_id')->constrained()->cascadeOnDelete()->index();
-            $table->foreignId('channel_id')->constrained()->cascadeOnDelete()->index();
+            $table->foreignId('stream_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('channel_id')->constrained()->cascadeOnDelete();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->text('message');
             $table->string('badge')->default('viewer'); // broadcaster, moderator, subscriber, viewer
@@ -148,8 +148,8 @@ return new class extends Migration
             $table->string('session_token', 64);
             $table->string('ip_address', 45)->nullable();
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
-            $table->timestamp('last_heartbeat_at');
-            $table->timestamp('expires_at')->index();
+            $table->timestamp('last_heartbeat_at')->nullable();
+            $table->timestamp('expires_at')->nullable()->index();
             $table->timestamps();
             $table->unique(['stream_id', 'session_token']);
         });
@@ -160,7 +160,7 @@ return new class extends Migration
             $table->foreignId('stream_id')->constrained()->cascadeOnDelete();
             $table->foreignId('channel_id')->constrained()->cascadeOnDelete();
             $table->unsignedInteger('viewers_count')->default(0);
-            $table->timestamp('recorded_at')->index();
+            $table->timestamp('recorded_at')->nullable()->index();
             $table->timestamps();
         });
 
