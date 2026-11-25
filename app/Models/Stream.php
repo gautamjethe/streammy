@@ -1,0 +1,93 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+
+class Stream extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'channel_id',
+        'category_id',
+        'title',
+        'description',
+        'thumbnail_url',
+        'language',
+        'tags',
+        'visibility',
+        'is_live',
+        'recording_enabled',
+        'current_viewers',
+        'peak_viewers',
+        'total_views',
+        'started_at',
+        'ended_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'tags' => 'array',
+            'is_live' => 'boolean',
+            'recording_enabled' => 'boolean',
+            'current_viewers' => 'integer',
+            'peak_viewers' => 'integer',
+            'total_views' => 'integer',
+            'started_at' => 'datetime',
+            'ended_at' => 'datetime',
+        ];
+    }
+
+    public function channel(): BelongsTo
+    {
+        return $this->belongsTo(Channel::class);
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    public function recordings(): HasMany
+    {
+        return $this->hasMany(Recording::class);
+    }
+
+    public function chatMessages(): HasMany
+    {
+        return $this->hasMany(ChatMessage::class);
+    }
+
+    public function viewerSessions(): HasMany
+    {
+        return $this->hasMany(ViewerSession::class);
+    }
+
+    public function analytics(): HasMany
+    {
+        return $this->hasMany(StreamAnalytic::class);
+    }
+
+    /**
+     * Get the 4 HLS quality stream URLs for this channel:
+     * 1080p, 720p, 480p, 360p
+     */
+    public function getStreamUrlsAttribute(): array
+    {
+        $hlsBase = rtrim(config('services.mediamtx.hls_base_url', 'https://stream.example.com'), '/');
+        $slug = $this->channel->slug ?? 'stream';
+
+        return [
+            '1080p' => "{$hlsBase}/{$slug}_1080/index.m3u8",
+            '720p' => "{$hlsBase}/{$slug}_720/index.m3u8",
+            '480p' => "{$hlsBase}/{$slug}_480/index.m3u8",
+            '360p' => "{$hlsBase}/{$slug}_360/index.m3u8",
+        ];
+    }
+}

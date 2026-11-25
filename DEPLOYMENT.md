@@ -1,0 +1,181 @@
+# StreamPulse Live Streaming Platform — Production Deployment Guide
+
+This guide describes how to deploy the StreamPulse streaming platform across the two-server architecture.
+
+---
+
+## 1. ARCHITECTURE OVERVIEW
+
+```
++-------------------------------------------------------------+
+|                        VIEWER BROWSER                       |
++-------------------------------------------------------------+
+             |                                 |
+   HTTPS / Inertia / React            HLS Video Playback
+             |                                 |
+             v                                 v
++--------------------------+      +--------------------------+
+|          VPS 1           |      |          VPS 2           |
+|    Application Server    |      |     Streaming Server     |
+|   (https://example.com)  |      | (https://stream.example) |
+|                          |      |                          |
+|  - Laravel 11 (PHP 8.3)  |      |  - MediaMTX              |
+|  - MySQL 8.0             |      |  - RTMP Ingest (:1935)   |
+|  - Redis / Queue Worker  |      |  - LL-HLS Engine         |
+|  - Admin & Dashboard     |      |  - 1080p VOD Storage     |
+|  - Authentication API    |      |  - Nginx Reverse Proxy   |
++--------------------------+      +--------------------------+
+             ^                                 |
+             |                                 |
+             +--- MediaMTX HTTP Auth Webhook --+
+                  POST /api/mediamtx/auth
+```
+
+All video data travels directly between viewers and VPS 2. No video traffic is proxied through Laravel.
+
+---
+
+## 2. VPS 1 — APPLICATION SERVER SETUP (Ubuntu 24.04 LTS)
+
+### Step 1: Install System Dependencies
+```bash
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y nginx php8.3-fpm php8.3-mysql php8.3-mbstring php8.3-xml \
+    php8.3-bcmath php8.3-curl php8.3-zip php8.3-redis composer nodejs npm \
+    certbot python3-certbot-nginx mysql-server redis-server
+```
+
+### Step 2: Clone and Configure Project
+```bash
+git clone https://github.com/your-org/twitch-stream.git /var/www/twitch-stream
+cd /var/www/twitch-stream
+cp .env.example .env
+```
+
+Configure `.env`:
+```env
+APP_NAME=StreamPulse
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://example.com
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=streampulse
+DB_USERNAME=streampulse_user
+DB_PASSWORD=YOUR_STRONG_PASSWORD
+
+MEDIAMTX_HOST=stream.example.com
+MEDIAMTX_RTMP_PORT=1935
+MEDIAMTX_HLS_BASE_URL=https://stream.example.com
+MEDIAMTX_CONTROL_URL=http://VPS2_PRIVATE_IP:9997
+MEDIAMTX_CONTROL_SECRET=YOUR_CONTROL_SECRET
+RECORDING_DISK=local
+RECORDING_PATH=/var/lib/mediamtx/recordings
+```
+
+### Step 3: Composer & Frontend Build
+```bash
+composer install --no-dev --optimize-autoloader
+php artisan key:generate
+php artisan migrate --force
+php artisan db:seed --force
+npm install
+npm run build
+```
+
+### Step 4: Permissions & Nginx
+```bash
+sudo chown -R www-data:www-data /var/www/twitch-stream/storage /var/www/twitch-stream/bootstrap/cache
+sudo cp nginx/vps1-app.conf /etc/nginx/sites-available/streampulse.conf
+sudo ln -s /etc/nginx/sites-available/streampulse.conf /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d example.com -d www.example.com
+```
+
+### Step 5: Queue Worker Service
+```bash
+sudo cp systemd/laravel-worker.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now laravel-worker
+```
+
+---
+
+## 3. VPS 2 — STREAMING SERVER SETUP (Ubuntu 24.04 LTS)
+
+### Step 1: Install MediaMTX & Dependencies
+```bash
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y nginx certbot python3-certbot-nginx curl wget
+
+# Download latest stable MediaMTX
+wget https://github.com/bluenviron/mediamtx/releases/download/v1.9.3/mediamtx_v1.9.3_linux_amd64.tar.gz
+tar -xzf mediamtx_v1.9.3_linux_amd64.tar.gz
+sudo mv mediamtx /usr/local/bin/
+
+# Create user & storage directory
+sudo useradd -r -s /bin/false mediamtx
+sudo mkdir -p /etc/mediamtx /var/lib/mediamtx/recordings /var/log
+sudo chown -R mediamtx:mediamtx /var/lib/mediamtx /var/log/mediamtx.log 2>/dev/null || true
+```
+
+### Step 2: Install Configuration
+```bash
+sudo cp mediamtx.yml /etc/mediamtx/mediamtx.yml
+sudo chown mediamtx:mediamtx /etc/mediamtx/mediamtx.yml
+sudo cp systemd/mediamtx.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now mediamtx
+```
+
+### Step 3: Nginx Reverse Proxy for HLS & SSL
+```bash
+sudo cp nginx/vps2-streaming.conf /etc/nginx/sites-available/stream.conf
+sudo ln -s /etc/nginx/sites-available/stream.conf /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d stream.example.com
+```
+
+### Step 4: Firewall Configuration
+```bash
+sudo ufw allow 22/tcp    # SSH
+sudo ufw allow 80/tcp    # HTTP (Certbot)
+sudo ufw allow 443/tcp   # HTTPS (HLS Playback)
+sudo ufw allow 1935/tcp  # RTMP Ingest (OBS Broadcasters)
+
+# Allow MediaMTX Control API ONLY from VPS 1 Private IP
+sudo ufw allow from <VPS_1_PRIVATE_IP> to any port 9997 proto tcp
+sudo ufw enable
+```
+
+---
+
+## 4. OBS STUDIO BROADCASTER CONFIGURATION
+
+Broadcasters configure OBS Studio to publish 4 independent qualities:
+
+| Setting | Value |
+|---|---|
+| **Server** | `rtmp://stream.example.com:1935` |
+| **Stream Key** | Your authorized channel stream key (e.g. `live_sk_...`) |
+| **Video Codec** | H.264 (x264 or NVENC) |
+| **Audio Codec** | AAC, 128 Kbps |
+| **FPS** | 30 or 60 |
+| **Keyframe Interval** | **2 seconds** (strictly required) |
+
+### 4 Output Paths:
+- **1080p Output**: `{channel}_1080` (1920x1080, 4500 Kbps) — Recorded if VOD enabled
+- **720p Output**: `{channel}_720` (1280x720, 2500 Kbps)
+- **480p Output**: `{channel}_480` (854x480, 1200 Kbps)
+- **360p Output**: `{channel}_360` (640x360, 700 Kbps)
+
+---
+
+## 5. DEFAULT ADMINISTRATOR CREDENTIALS
+
+- **URL**: `https://example.com/admin`
+- **Email**: `admin@streampulse.tv`
+- **Password**: `password123`
+- **Role**: `super_admin`

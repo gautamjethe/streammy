@@ -1,0 +1,146 @@
+import React, { useState } from 'react';
+import { Link, usePage } from '@inertiajs/react';
+import { PageProps } from '@/types';
+import Navbar from '@/Components/Navbar';
+import FlashMessage from '@/Components/FlashMessage';
+import {
+    LayoutDashboard,
+    Tv,
+    Video,
+    Sliders,
+    Film,
+    Users,
+    Shield,
+    Settings,
+    Radio,
+    Menu,
+    X,
+    ExternalLink,
+} from 'lucide-react';
+
+interface DashboardLayoutProps {
+    children: React.ReactNode;
+    title?: string;
+}
+
+export default function DashboardLayout({ children, title }: DashboardLayoutProps) {
+    const { auth } = usePage<PageProps>().props;
+    const [mobileOpen, setMobileOpen] = useState(false);
+    const channel = auth.user?.channel;
+
+    const navItems = [
+        { name: 'Overview', href: '/dashboard', icon: LayoutDashboard },
+        { name: 'My Channel', href: `/channel/${channel?.slug || auth.user?.username}`, icon: Tv, external: true },
+        { name: 'Create Stream', href: '/dashboard/create-stream', icon: Video },
+        { name: 'Stream Settings', href: '/dashboard/settings', icon: Sliders },
+        { name: 'Recordings / VOD', href: '/dashboard/recordings', icon: Film },
+        { name: 'Followers', href: '/dashboard/followers', icon: Users },
+        { name: 'Chat Moderation', href: '/dashboard/chat', icon: Shield },
+        { name: 'Account Settings', href: '/profile', icon: Settings },
+    ];
+
+    const currentPath = window.location.pathname;
+
+    return (
+        <div className="min-h-screen bg-[#FAF8FF] text-[#211533] flex flex-col">
+            <Navbar onToggleSidebar={() => setMobileOpen(!mobileOpen)} />
+            <FlashMessage />
+
+            <div className="flex-1 flex">
+                {/* Streamer Dashboard Sidebar */}
+                <aside
+                    className={`fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-[#E9DDFB] p-4 flex flex-col transition-transform duration-300 md:static md:translate-x-0 ${
+                        mobileOpen ? 'translate-x-0' : '-translate-x-full'
+                    }`}
+                >
+                    {/* Header in sidebar */}
+                    <div className="flex items-center justify-between pb-4 mb-4 border-b border-[#F5F0FF]">
+                        <div className="flex items-center gap-2">
+                            <div className="w-8 h-8 rounded-xl bg-gradient-primary flex items-center justify-center text-white">
+                                <Radio className="w-4 h-4" />
+                            </div>
+                            <div>
+                                <h3 className="font-extrabold text-sm text-[#211533]">Creator Studio</h3>
+                                <p className="text-[11px] text-[#746783]">@{auth.user?.username}</p>
+                            </div>
+                        </div>
+                        <button
+                            onClick={() => setMobileOpen(false)}
+                            className="md:hidden p-1 text-[#9B91A7] hover:text-[#211533]"
+                        >
+                            <X className="w-5 h-5" />
+                        </button>
+                    </div>
+
+                    {/* Live Broadcast Status Widget */}
+                    <div className="p-3 mb-4 rounded-xl bg-[#F5F0FF] border border-[#E9DDFB] flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                            <span
+                                className={`w-2.5 h-2.5 rounded-full ${
+                                    channel?.is_live ? 'bg-[#EF4444] animate-pulse' : 'bg-[#9B91A7]'
+                                }`}
+                            />
+                            <span className="text-xs font-bold text-[#211533]">
+                                {channel?.is_live ? 'Currently LIVE' : 'Offline'}
+                            </span>
+                        </div>
+                        <Link
+                            href="/dashboard/create-stream"
+                            className="text-[11px] font-bold text-[#7C3AED] hover:underline"
+                        >
+                            Configure
+                        </Link>
+                    </div>
+
+                    {/* Navigation Items */}
+                    <nav className="flex-1 space-y-1">
+                        {navItems.map((item) => {
+                            const Icon = item.icon;
+                            const isActive = currentPath === item.href;
+
+                            return (
+                                <Link
+                                    key={item.name}
+                                    href={item.href}
+                                    className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
+                                        isActive
+                                            ? 'bg-gradient-primary text-white shadow-md shadow-[#7C3AED]/20'
+                                            : 'text-[#746783] hover:text-[#7C3AED] hover:bg-[#F5F0FF]'
+                                    }`}
+                                >
+                                    <div className="flex items-center gap-3">
+                                        <Icon className="w-4 h-4" />
+                                        <span>{item.name}</span>
+                                    </div>
+                                    {item.external && <ExternalLink className="w-3.5 h-3.5 opacity-60" />}
+                                </Link>
+                            );
+                        })}
+                    </nav>
+
+                    {/* Quick Live Preview Pill */}
+                    {channel?.slug && (
+                        <div className="pt-4 border-t border-[#F5F0FF]">
+                            <Link
+                                href={`/watch/${channel.slug}`}
+                                className="block w-full py-2 px-3 text-center text-xs font-bold text-[#7C3AED] bg-[#EDE3FF] rounded-xl hover:bg-[#E9DDFB] transition"
+                            >
+                                View Live Channel
+                            </Link>
+                        </div>
+                    )}
+                </aside>
+
+                {/* Main Content Pane */}
+                <main className="flex-1 p-4 md:p-8 max-w-7xl mx-auto w-full">
+                    {title && (
+                        <div className="mb-6">
+                            <h1 className="text-2xl md:text-3xl font-extrabold text-[#211533]">{title}</h1>
+                        </div>
+                    )}
+                    {children}
+                </main>
+            </div>
+        </div>
+    );
+}

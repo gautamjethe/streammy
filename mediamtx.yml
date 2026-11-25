@@ -1,0 +1,101 @@
+# MediaMTX Configuration for VPS 2 (Streaming Server)
+# Official MediaMTX v1.x configuration schema
+
+###############################################
+# General
+###############################################
+
+logLevel: info
+logDestinations: [stdout, file]
+logFile: /var/log/mediamtx.log
+
+###############################################
+# Authentication
+###############################################
+
+# Delegate authentication to Laravel API on VPS 1
+authMethod: http
+authHTTPAddress: https://example.com/api/mediamtx/auth
+authHTTPExclude:
+  - action: read # Allow public read access to HLS streams without stream key
+
+###############################################
+# Control API (Private to VPS 1)
+###############################################
+
+api: yes
+apiAddress: 127.0.0.1:9997
+
+# Metrics & Profiling (Disabled for security)
+metrics: no
+pprof: no
+
+###############################################
+# Protocols
+###############################################
+
+# 1. RTMP Ingest (OBS Studio)
+rtmp: yes
+rtmpAddress: :1935
+rtmpEncryption: "no"
+
+# 2. HLS Playback (Viewers & Web Player)
+hls: yes
+hlsAddress: 127.0.0.1:8888
+hlsAlwaysRemux: no
+hlsVariant: lowLatency # Low-Latency HLS (LL-HLS)
+hlsSegmentCount: 7
+hlsSegmentDuration: 2s
+hlsPartDuration: 500ms
+hlsSegmentMaxSize: 50M
+hlsAllowOrigin: '*'
+hlsEncryption: no
+
+# 3. WebRTC & SRT (Disabled initially as per requirements)
+webrtc: no
+srt: no
+rtsp: no
+
+###############################################
+# Path Configurations & Recording Rules
+###############################################
+
+pathDefaults:
+  # Base default settings for paths
+  source: publisher
+  record: no # Recording is disabled by default
+
+paths:
+  # 1080p Stream Path Template (Recording Enabled when requested by Broadcaster)
+  # When recording is dynamically enabled via API or config:
+  # Only the 1080p feed is saved to disk; 720p/480p/360p are never recorded.
+  "~^([a-zA-Z0-9_-]+)_1080$":
+    source: publisher
+    record: no # Controlled dynamically via Laravel MediaMTX API per stream
+    recordPath: /var/lib/mediamtx/recordings/%path/%Y-%m-%d_%H-%M-%S
+    recordFormat: fmp4
+    recordPartDuration: 2s
+    recordSegmentDuration: 1h
+    recordDeleteAfter: 0 # Retained until Laravel lifecycle worker cleans up
+    # Webhook on recording segment/stream completion
+    runOnRecordSegmentComplete: curl -X POST https://example.com/api/mediamtx/recording-complete -H "Content-Type: application/json" -d '{"channel":"$1","stream_id":0,"file_path":"$RECORD_PATH"}'
+
+  # 720p Stream Path (Live Playback Only, Never Recorded)
+  "~^([a-zA-Z0-9_-]+)_720$":
+    source: publisher
+    record: no
+
+  # 480p Stream Path (Live Playback Only, Never Recorded)
+  "~^([a-zA-Z0-9_-]+)_480$":
+    source: publisher
+    record: no
+
+  # 360p Stream Path (Live Playback Only, Never Recorded)
+  "~^([a-zA-Z0-9_-]+)_360$":
+    source: publisher
+    record: no
+
+  # Catch-all fallback path
+  all:
+    source: publisher
+    record: no
