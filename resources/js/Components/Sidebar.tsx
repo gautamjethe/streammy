@@ -15,38 +15,47 @@ interface RecommendedChannel {
 const mockRecommended: RecommendedChannel[] = [
     {
         id: 1,
-        name: 'Kairos',
-        username: 'kairos',
-        avatar_url: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80',
-        game: 'Valorant',
-        viewers: 4820,
+        name: 'ShadowGamer',
+        username: 'shadowgamer',
+        avatar_url: '/images/streamverse/avatar-shadow.png',
+        game: 'Gaming',
+        viewers: 3200,
         is_live: true,
     },
     {
         id: 2,
-        name: 'Nova_Codes',
-        username: 'novacodes',
-        avatar_url: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=100&auto=format&fit=crop&q=80',
-        game: 'Software & Dev',
-        viewers: 2130,
+        name: 'ProPlayer',
+        username: 'proplayer',
+        avatar_url: '/images/streamverse/avatar-proplayer.png',
+        game: 'FPS',
+        viewers: 2100,
         is_live: true,
     },
     {
         id: 3,
-        name: 'Aria Beats',
-        username: 'ariabeats',
-        avatar_url: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80',
-        game: 'Music & Beats',
-        viewers: 1450,
+        name: 'BlockMaster',
+        username: 'blockmaster',
+        avatar_url: '/images/streamverse/avatar-block.png',
+        game: 'Minecraft',
+        viewers: 1800,
         is_live: true,
     },
     {
         id: 4,
-        name: 'ValkyriePrime',
-        username: 'valkyrieprime',
-        avatar_url: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=100&auto=format&fit=crop&q=80',
-        game: 'League of Legends',
-        viewers: 3890,
+        name: 'MusicZone',
+        username: 'musiczone',
+        avatar_url: '/images/streamverse/avatar-musiczone.png',
+        game: 'Music',
+        viewers: 1500,
+        is_live: true,
+    },
+    {
+        id: 5,
+        name: 'NinjaGaming',
+        username: 'ninjagaming',
+        avatar_url: '/images/streamverse/avatar-ninja.png',
+        game: 'Gaming',
+        viewers: 6200,
         is_live: true,
     },
 ];
@@ -96,7 +105,7 @@ export default function Sidebar({ collapsed = false }: SidebarProps) {
                         {mockRecommended.map((channel) => (
                             <Link
                                 key={channel.id}
-                                href={`/watch/${channel.username}`}
+                                href={`/stream/${channel.username}`}
                                 className="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-[#F5F0FF] transition group"
                                 title={`${channel.name} - ${channel.game}`}
                             >

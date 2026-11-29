@@ -6,6 +6,10 @@ After=network.target
 Type=simple
 User=mediamtx
 Group=mediamtx
+# Recordings must be readable by nginx (www-data) so /vod/ can serve them
+UMask=0022
+StateDirectory=mediamtx
+StateDirectoryMode=0755
 ExecStart=/usr/local/bin/mediamtx /etc/mediamtx/mediamtx.yml
 Restart=always
 RestartSec=3

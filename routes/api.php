@@ -3,6 +3,7 @@
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\LiveStreamController;
 use App\Http\Controllers\MediaMtxController;
+use App\Http\Controllers\SearchController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -12,6 +13,10 @@ use Illuminate\Support\Facades\Route;
 */
 Route::post('/mediamtx/auth', [MediaMtxController::class, 'auth'])->name('api.mediamtx.auth');
 Route::post('/mediamtx/recording-complete', [MediaMtxController::class, 'recordingComplete'])->name('api.mediamtx.recording-complete');
+
+// Live Search Suggestions API
+Route::get('/search/suggestions', [SearchController::class, 'suggestions'])->name('api.search.suggestions');
+Route::get('/notifications', [SearchController::class, 'notifications'])->name('api.notifications');
 
 /*
 |--------------------------------------------------------------------------

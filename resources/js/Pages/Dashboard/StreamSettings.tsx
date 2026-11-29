@@ -13,6 +13,7 @@ import {
     Server,
     Tv,
     Info,
+    Sparkles,
 } from 'lucide-react';
 
 interface ObsPathInfo {
@@ -47,6 +48,7 @@ export default function StreamSettings({
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [copiedKey, setCopiedKey] = useState(false);
     const [copiedRtmp, setCopiedRtmp] = useState(false);
+    const [copiedObsKey, setCopiedObsKey] = useState(false);
 
     // Reveal Key Handler
     const handleRevealKey = async (e: React.FormEvent) => {
@@ -110,14 +112,17 @@ export default function StreamSettings({
         }
     };
 
-    const copyToClipboard = (text: string, type: 'key' | 'rtmp') => {
+    const copyToClipboard = (text: string, type: 'key' | 'rtmp' | 'obs') => {
         navigator.clipboard.writeText(text);
         if (type === 'key') {
             setCopiedKey(true);
             setTimeout(() => setCopiedKey(false), 3000);
-        } else {
+        } else if (type === 'rtmp') {
             setCopiedRtmp(true);
             setTimeout(() => setCopiedRtmp(false), 3000);
+        } else if (type === 'obs') {
+            setCopiedObsKey(true);
+            setTimeout(() => setCopiedObsKey(false), 3000);
         }
     };
 
@@ -137,6 +142,83 @@ export default function StreamSettings({
                             <p className="text-xs text-[#746783]">
                                 MediaMTX RTMP ingest credentials. Never share your stream key publicly!
                             </p>
+                        </div>
+                    </div>
+
+                    {/* OBS Quick-Start Card */}
+                    <div className="p-5 rounded-2xl bg-[#F5F0FF] border-2 border-[#C084FC]/50 space-y-4 shadow-sm">
+                        <div className="flex items-center gap-2">
+                            <Sparkles className="w-5 h-5 text-[#7C3AED]" />
+                            <h3 className="font-extrabold text-sm text-[#211533]">
+                                OBS Studio Quick-Setup (Required for Live Playback)
+                            </h3>
+                            <span className="ml-auto px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#7C3AED] text-white">
+                                Ready for OBS
+                            </span>
+                        </div>
+                        <p className="text-xs text-[#746783] leading-relaxed">
+                            In OBS Studio, go to <strong>Settings &gt; Stream</strong>, select <strong>Custom...</strong>, and paste the exact values below:
+                        </p>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                            {/* 1. OBS Server */}
+                            <div className="space-y-1">
+                                <label className="block text-[11px] font-bold text-[#211533] uppercase">
+                                    1. OBS "Server" field:
+                                </label>
+                                <div className="flex items-center gap-2">
+                                    <input
+                                        type="text"
+                                        value={rtmpServerUrl}
+                                        readOnly
+                                        className="flex-1 px-3 py-2 text-xs bg-white border border-[#E9DDFB] rounded-xl font-mono text-[#211533]"
+                                    />
+                                    <button
+                                        onClick={() => copyToClipboard(rtmpServerUrl, 'rtmp')}
+                                        className="px-3 py-2 bg-white border border-[#E9DDFB] hover:bg-[#EDE3FF] rounded-xl text-xs font-bold text-[#7C3AED] transition shadow-sm"
+                                        title="Copy Server URL"
+                                    >
+                                        {copiedRtmp ? <Check className="w-3.5 h-3.5 text-[#16A34A]" /> : <Copy className="w-3.5 h-3.5" />}
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* 2. OBS Stream Key */}
+                            <div className="space-y-1">
+                                <label className="block text-[11px] font-bold text-[#211533] uppercase">
+                                    2. OBS "Stream Key" field (Path + Key):
+                                </label>
+                                <div className="flex items-center gap-2">
+                                    <input
+                                        type="text"
+                                        value={revealedKey ? `${channel.slug}_1080?key=${revealedKey}` : `${channel.slug}_1080?key=${initialMaskedKey}`}
+                                        readOnly
+                                        className="flex-1 px-3 py-2 text-xs bg-white border border-[#E9DDFB] rounded-xl font-mono text-[#211533]"
+                                    />
+                                    {revealedKey ? (
+                                        <button
+                                            onClick={() => copyToClipboard(`${channel.slug}_1080?key=${revealedKey}`, 'obs')}
+                                            className="px-3.5 py-2 bg-gradient-primary text-white rounded-xl text-xs font-bold shadow hover:opacity-95 transition shrink-0"
+                                        >
+                                            {copiedObsKey ? 'Copied!' : 'Copy Key'}
+                                        </button>
+                                    ) : (
+                                        <button
+                                            onClick={() => setPasswordModalOpen(true)}
+                                            className="px-3.5 py-2 bg-[#7C3AED] text-white rounded-xl text-xs font-bold shadow hover:bg-[#6D28D9] transition shrink-0"
+                                        >
+                                            Reveal Key
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="p-3 bg-white/80 rounded-xl border border-[#E9DDFB] text-[11px] text-[#746783] leading-normal flex items-start gap-2">
+                            <Info className="w-4 h-4 text-[#7C3AED] shrink-0 mt-0.5" />
+                            <span>
+                                <strong>Why this format?</strong> MediaMTX serves live HLS playback at <code className="text-[#7C3AED] font-bold">https://stream.nodez.in/{channel.slug}_1080/index.m3u8</code>. Prefixing your stream key with <code className="text-[#7C3AED] font-bold">{channel.slug}_1080?key=</code> tells OBS to publish directly to your channel's 1080p feed so the web player can start streaming immediately.
+                            </span>
                         </div>
                     </div>
 
@@ -216,7 +298,7 @@ export default function StreamSettings({
                         <div>
                             <h2 className="text-lg font-extrabold text-[#211533]">4-Quality OBS Output Configuration</h2>
                             <p className="text-xs text-[#746783]">
-                                StreamPulse supports 4 independent streaming feeds without server transcoding delay.
+                                StreamVerse supports 4 independent streaming feeds without server transcoding delay.
                             </p>
                         </div>
                     </div>

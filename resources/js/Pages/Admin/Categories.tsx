@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Head, useForm, router } from '@inertiajs/react';
 import { Category } from '@/types';
 import AdminLayout from '@/Components/AdminLayout';
+import { confirmDialog } from '@/Components/ConfirmModal';
+import ImageUploader from '@/Components/ImageUploader';
 import { Grid, Plus, Trash2, Edit2, Eye } from 'lucide-react';
 
 interface AdminCategoriesProps {
@@ -34,8 +36,14 @@ export default function AdminCategories({ categories }: AdminCategoriesProps) {
         });
     };
 
-    const handleDelete = (id: number) => {
-        if (confirm('Delete this category?')) {
+    const handleDelete = async (id: number) => {
+        if (await confirmDialog({
+            title: 'Delete this category?',
+            message: 'This category will be permanently removed.',
+            confirmText: 'Delete Category',
+            cancelText: 'Keep It',
+            variant: 'danger',
+        })) {
             router.delete(`/admin/categories/${id}`);
         }
     };
@@ -137,7 +145,7 @@ export default function AdminCategories({ categories }: AdminCategoriesProps) {
             {/* Modal: Create Category */}
             {createModalOpen && (
                 <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                    <div className="bg-white rounded-3xl border border-[#E9DDFB] p-6 max-w-md w-full shadow-2xl animate-in zoom-in-95 space-y-4">
+                    <div className="bg-white rounded-3xl border border-[#E9DDFB] p-6 max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl animate-in zoom-in-95 space-y-4">
                         <h3 className="font-extrabold text-base text-[#211533]">Add New Category</h3>
                         <form onSubmit={handleCreate} className="space-y-3 text-xs">
                             <div>
@@ -171,14 +179,18 @@ export default function AdminCategories({ categories }: AdminCategoriesProps) {
                                 />
                             </div>
                             <div>
-                                <label className="block font-bold text-[#211533] uppercase mb-1">Thumbnail URL</label>
-                                <input
-                                    type="url"
+                                <ImageUploader
+                                    label="Category Image"
                                     value={createForm.data.thumbnail_url}
-                                    onChange={(e) => createForm.setData('thumbnail_url', e.target.value)}
-                                    placeholder="https://images.unsplash.com/..."
-                                    className="w-full px-3 py-2 bg-[#FAF8FF] border border-[#E9DDFB] rounded-xl"
+                                    onChange={(url) => createForm.setData('thumbnail_url', url)}
+                                    type="thumbnail"
+                                    aspectRatio="square"
+                                    allowUrl={false}
+                                    helperText="Upload a cover image for this category (PNG, JPG, WEBP or GIF, up to 10MB)."
                                 />
+                                {createForm.errors.thumbnail_url && (
+                                    <p className="text-[#EF4444] text-[11px] font-semibold mt-1">{createForm.errors.thumbnail_url}</p>
+                                )}
                             </div>
                             <div className="flex items-center gap-4 pt-2">
                                 <label className="flex items-center gap-2 cursor-pointer">

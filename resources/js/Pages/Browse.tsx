@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import { Stream, Category } from '@/types';
 import Navbar from '@/Components/Navbar';
-import Sidebar from '@/Components/Sidebar';
 import Footer from '@/Components/Footer';
 import StreamCard from '@/Components/StreamCard';
 import FlashMessage from '@/Components/FlashMessage';
@@ -26,11 +25,20 @@ interface BrowseProps {
 }
 
 export default function Browse({ streams, categories, filters }: BrowseProps) {
-    const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const [categoryFilter, setCategoryFilter] = useState(filters.category || '');
     const [languageFilter, setLanguageFilter] = useState(filters.language || '');
     const [sortFilter, setSortFilter] = useState(filters.sort || 'viewers');
     const [searchQuery, setSearchQuery] = useState(filters.q || '');
+
+    // Live search on type in Browse page
+    useEffect(() => {
+        const timeout = setTimeout(() => {
+            if (searchQuery !== (filters.q || '')) {
+                applyFilters({ q: searchQuery });
+            }
+        }, 300);
+        return () => clearTimeout(timeout);
+    }, [searchQuery]);
 
     const applyFilters = (newFilters: Partial<typeof filters>) => {
         router.get(
@@ -48,13 +56,10 @@ export default function Browse({ streams, categories, filters }: BrowseProps) {
     return (
         <div className="min-h-screen bg-[#FAF8FF] text-[#211533] flex flex-col font-sans">
             <Head title="Browse Live Streams" />
-            <Navbar onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)} />
+            <Navbar />
             <FlashMessage />
 
-            <div className="flex-1 flex">
-                <Sidebar collapsed={sidebarCollapsed} />
-
-                <main className="flex-1 p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <main className="flex-1 p-4 md:p-8 w-full max-w-[1920px] mx-auto space-y-6">
                     {/* Header */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div className="flex items-center gap-3">
@@ -162,7 +167,7 @@ export default function Browse({ streams, categories, filters }: BrowseProps) {
                             </button>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-5">
                             {streams.data.map((stream) => (
                                 <StreamCard key={stream.id} stream={stream} />
                             ))}
@@ -189,7 +194,6 @@ export default function Browse({ streams, categories, filters }: BrowseProps) {
                         </div>
                     )}
                 </main>
-            </div>
 
             <Footer />
         </div>

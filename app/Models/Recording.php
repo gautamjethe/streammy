@@ -6,12 +6,14 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 class Recording extends Model
 {
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
+        'unique_id',
         'stream_id',
         'channel_id',
         'title',
@@ -26,6 +28,29 @@ class Recording extends Model
         'views_count',
         'finalized_at',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Recording $recording) {
+            if (empty($recording->unique_id)) {
+                $recording->unique_id = Str::lower(Str::random(8));
+            }
+        });
+    }
+
+    public function getUniqueIdAttribute(?string $value): string
+    {
+        if (empty($value)) {
+            $generated = Str::lower(Str::random(8));
+            $this->attributes['unique_id'] = $generated;
+            if ($this->exists) {
+                $this->newQuery()->where('id', $this->id)->update(['unique_id' => $generated]);
+            }
+            return $generated;
+        }
+
+        return $value;
+    }
 
     protected function casts(): array
     {

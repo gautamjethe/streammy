@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import { Recording, Channel } from '@/types';
 import Navbar from '@/Components/Navbar';
-import Sidebar from '@/Components/Sidebar';
 import Footer from '@/Components/Footer';
 import VideoPlayer from '@/Components/VideoPlayer';
 import FlashMessage from '@/Components/FlashMessage';
@@ -15,18 +14,13 @@ interface WatchVodProps {
 }
 
 export default function WatchVod({ recording, channel, relatedRecordings }: WatchVodProps) {
-    const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
-
     return (
         <div className="min-h-screen bg-[#FAF8FF] text-[#211533] flex flex-col font-sans">
             <Head title={`VOD: ${recording.title}`} />
-            <Navbar onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)} />
+            <Navbar />
             <FlashMessage />
 
-            <div className="flex-1 flex overflow-hidden">
-                <Sidebar collapsed={sidebarCollapsed} />
-
-                <main className="flex-1 p-4 lg:p-8 max-w-6xl mx-auto w-full space-y-6 overflow-y-auto">
+            <main className="flex-1 p-4 lg:p-8 max-w-7xl mx-auto w-full space-y-6">
                     {/* Back link */}
                     <Link
                         href={`/channel/${channel.slug}`}
@@ -45,7 +39,6 @@ export default function WatchVod({ recording, channel, relatedRecordings }: Watc
                                 '480p': recording.video_url,
                                 '360p': recording.video_url,
                             }}
-                            demoStreamUrl="https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
                             isLive={false}
                             channelName={channel.name}
                         />
@@ -113,7 +106,7 @@ export default function WatchVod({ recording, channel, relatedRecordings }: Watc
                                 {relatedRecordings.map((vod) => (
                                     <Link
                                         key={vod.id}
-                                        href={`/videos/${vod.id}`}
+                                        href={`/videos/${vod.unique_id || vod.id}`}
                                         className="group bg-white rounded-2xl border border-[#E9DDFB] overflow-hidden purple-shadow hover:shadow-xl transition"
                                     >
                                         <div className="relative aspect-video bg-black overflow-hidden">
@@ -137,7 +130,6 @@ export default function WatchVod({ recording, channel, relatedRecordings }: Watc
                         </section>
                     )}
                 </main>
-            </div>
 
             <Footer />
         </div>

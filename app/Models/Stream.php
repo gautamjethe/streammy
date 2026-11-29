@@ -7,12 +7,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
 
 class Stream extends Model
 {
     use HasFactory;
 
     protected $fillable = [
+        'unique_id',
         'channel_id',
         'category_id',
         'title',
@@ -28,7 +30,35 @@ class Stream extends Model
         'total_views',
         'started_at',
         'ended_at',
+        'scheduled_for',
+        'is_scheduled',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Stream $stream) {
+            if (empty($stream->unique_id)) {
+                $stream->unique_id = Str::lower(Str::random(8));
+            }
+        });
+    }
+
+    /**
+     * Ensure unique_id is always an 8-character alphanumeric slug.
+     */
+    public function getUniqueIdAttribute(?string $value): string
+    {
+        if (empty($value)) {
+            $generated = Str::lower(Str::random(8));
+            $this->attributes['unique_id'] = $generated;
+            if ($this->exists) {
+                $this->newQuery()->where('id', $this->id)->update(['unique_id' => $generated]);
+            }
+            return $generated;
+        }
+
+        return $value;
+    }
 
     protected function casts(): array
     {
@@ -41,6 +71,8 @@ class Stream extends Model
             'total_views' => 'integer',
             'started_at' => 'datetime',
             'ended_at' => 'datetime',
+            'scheduled_for' => 'datetime',
+            'is_scheduled' => 'boolean',
         ];
     }
 

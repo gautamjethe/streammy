@@ -43,11 +43,19 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
         <div className="min-h-screen bg-[#F5F0FF] text-[#211533] flex flex-col font-sans">
             <FlashMessage />
 
-            <div className="flex-1 flex">
+            <div className="flex-1 flex relative">
+                {/* Mobile Drawer Backdrop Overlay */}
+                {mobileOpen && (
+                    <div
+                        className="fixed inset-0 bg-black/60 z-40 md:hidden backdrop-blur-sm transition-opacity"
+                        onClick={() => setMobileOpen(false)}
+                    />
+                )}
+
                 {/* Admin Sidebar with Dark-Purple / Lavender Accent Styling */}
                 <aside
-                    className={`fixed inset-y-0 left-0 z-50 w-64 bg-[#211533] text-white p-4 flex flex-col transition-transform duration-300 md:static md:translate-x-0 ${
-                        mobileOpen ? 'translate-x-0' : '-translate-x-full'
+                    className={`fixed inset-y-0 left-0 z-50 w-64 bg-[#211533] text-white p-4 flex flex-col transition-transform duration-300 md:static md:translate-x-0 md:z-0 md:min-h-screen shrink-0 ${
+                        mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
                     }`}
                 >
                     {/* Header */}

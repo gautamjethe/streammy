@@ -44,7 +44,7 @@ class MediaMtxService
         Log::info("MediaMTX Auth Request: action={$action}, path={$path}, ip={$ip}");
 
         // Public read access: Anyone can watch public streams
-        if ($action === 'read') {
+        if ($action === 'read' || $action === 'playback') {
             return [
                 'status' => 200,
                 'allowed' => true,
@@ -106,6 +106,12 @@ class MediaMtxService
             return ['status' => 403, 'allowed' => false, 'message' => 'Broadcaster account is suspended or banned.'];
         }
 
+        // Broadcasters must have verified their email address
+        if (! $channel->user->hasVerifiedEmail()) {
+            Log::warning("MediaMTX Auth Failed: User '{$channel->user->username}' has not verified their email.");
+            return ['status' => 403, 'allowed' => false, 'message' => 'Verify your email address before streaming.'];
+        }
+
         // Check stream key
         $streamKey = $channel->streamKey;
         if (! $streamKey || ! $streamKey->verifyKey($password)) {
@@ -122,30 +128,60 @@ class MediaMtxService
 
             $currentStream = $channel->currentStream;
             if (! $currentStream || ! $currentStream->is_live) {
-                $newStream = Stream::create([
-                    'channel_id' => $channel->id,
-                    'category_id' => null,
-                    'title' => $channel->title ?: ($channel->name . "'s Live Stream"),
-                    'description' => $channel->description,
-                    'language' => 'en',
-                    'tags' => ['Live'],
-                    'visibility' => 'public',
-                    'is_live' => true,
-                    'recording_enabled' => true, // default or based on channel settings
-                    'current_viewers' => 1,
-                    'started_at' => now(),
-                ]);
-                $channel->update(['current_stream_id' => $newStream->id]);
+                // If the streamer scheduled streams, prioritize the earliest upcoming scheduled stream
+                $upcomingScheduledStream = Stream::where('channel_id', $channel->id)
+                    ->where('is_scheduled', true)
+                    ->where('is_live', false)
+                    ->orderBy('scheduled_for', 'asc')
+                    ->first();
+
+                // An instant stream the streamer created from the dashboard that never went live yet:
+                // reuse it (so its /stream/{id} link keeps working) instead of creating a duplicate.
+                $isPendingInstantStream = $currentStream
+                    && ! $currentStream->is_scheduled
+                    && ! $currentStream->started_at
+                    && ! $currentStream->ended_at;
+
+                if ($isPendingInstantStream) {
+                    $currentStream->update([
+                        'is_live' => true,
+                        'started_at' => now(),
+                        'current_viewers' => 1,
+                    ]);
+                    $channel->update(['title' => $currentStream->title]);
+                } elseif ($upcomingScheduledStream) {
+                    $upcomingScheduledStream->update([
+                        'is_live' => true,
+                        'is_scheduled' => false,
+                        'started_at' => now(),
+                        'current_viewers' => 1,
+                    ]);
+                    $channel->update([
+                        'current_stream_id' => $upcomingScheduledStream->id,
+                        'title' => $upcomingScheduledStream->title,
+                    ]);
+                } else {
+                    $newStream = Stream::create([
+                        'channel_id' => $channel->id,
+                        'category_id' => null,
+                        'title' => $channel->title ?: ($channel->name . "'s Live Stream"),
+                        'description' => $channel->description,
+                        'language' => 'en',
+                        'tags' => ['Live'],
+                        'visibility' => 'public',
+                        'is_live' => true,
+                        'recording_enabled' => true, // default or based on channel settings
+                        'current_viewers' => 1,
+                        'started_at' => now(),
+                    ]);
+                    $channel->update(['current_stream_id' => $newStream->id]);
+                }
             }
         }
 
-        // If recording is enabled and this is the 1080p stream, configure recording path
-        if ($quality === '1080') {
-            $currentStream = $channel->currentStream;
-            if ($currentStream && $currentStream->recording_enabled) {
-                $this->enablePathRecording($channelSlug, $currentStream->id);
-            }
-        }
+        // Recording: MediaMTX always records the *_1080 feed (see mediamtx.yml). When a recording
+        // file is finished the VPS calls /api/mediamtx/recording-complete and
+        // handleRecordingComplete() keeps or discards it based on the stream's recording_enabled flag.
 
         AuditLog::log('stream_published', 'channel', $channel->id, [
             'path' => $path,
@@ -161,64 +197,271 @@ class MediaMtxService
     }
 
     /**
-     * Dynamically configure or notify MediaMTX to record the 1080p stream.
-     */
-    public function enablePathRecording(string $channelSlug, int $streamId): bool
-    {
-        try {
-            // MediaMTX Control API v1 /config/paths/patch
-            // MediaMTX allows configuring 'record' on a path
-            $url = "{$this->controlUrl}/v3/config/paths/patch/{$channelSlug}_1080";
-
-            $response = Http::timeout(3)
-                ->withHeaders(['Authorization' => 'Bearer ' . $this->controlSecret])
-                ->patch($url, [
-                    'record' => true,
-                    'recordPath' => "/var/lib/mediamtx/recordings/{$channelSlug}/{$streamId}/%Y-%m-%d_%H-%M-%S.mp4",
-                    'recordFormat' => 'fmp4',
-                ]);
-
-            return $response->successful();
-        } catch (Exception $e) {
-            Log::info("MediaMTX Control API note (using standalone or decoupled recording): " . $e->getMessage());
-            return true;
-        }
-    }
-
-    /**
-     * Finalize VOD when recording completes or stream unpublishes.
+     * Create the VOD entry for a finished recording file written by MediaMTX on the VPS.
+     *
+     * Returns null when the recording must be discarded (unknown channel/stream, or the streamer
+     * turned "save recording" off for that stream). The VPS script deletes the file in that case.
+     *
+     * @param  int  $streamId  0 = unknown: the channel's most recently started stream is used
      */
     public function handleRecordingComplete(string $channelSlug, int $streamId, string $filePath, int $durationSeconds = 0, int $fileSizeBytes = 0): ?Recording
     {
         $channel = Channel::where('slug', $channelSlug)->first();
-        if (! $channel) {
+        if (! $channel || $filePath === '') {
             return null;
         }
 
-        $stream = Stream::find($streamId) ?? $channel->currentStream;
+        $stream = $streamId > 0
+            ? Stream::where('channel_id', $channel->id)->find($streamId)
+            : Stream::where('channel_id', $channel->id)
+                ->whereNotNull('started_at')
+                ->where('started_at', '<=', now())
+                ->orderByDesc('started_at')
+                ->first();
 
+        if (! $stream || ! $stream->recording_enabled) {
+            return null;
+        }
+
+        // Public URL: nginx serves the recordings directory under /vod/
+        $recordingRoot = rtrim(config('services.mediamtx.recording_path', '/var/lib/mediamtx/recordings'), '/');
+        $relative = str_starts_with($filePath, $recordingRoot . '/')
+            ? substr($filePath, strlen($recordingRoot) + 1)
+            : basename(dirname($filePath)) . '/' . basename($filePath);
         $hlsBase = rtrim(config('services.mediamtx.hls_base_url', 'https://stream.example.com'), '/');
-        $videoUrl = "{$hlsBase}/vod/{$channelSlug}/{$streamId}/index.m3u8";
+        $videoUrl = "{$hlsBase}/vod/" . implode('/', array_map('rawurlencode', explode('/', $relative)));
 
-        $recording = Recording::updateOrCreate(
+        if ($durationSeconds <= 0 && $stream->started_at) {
+            $end = $stream->ended_at ?? now();
+            $durationSeconds = max(0, (int) $stream->started_at->diffInSeconds($end));
+        }
+
+        return Recording::updateOrCreate(
             [
-                'stream_id' => $stream?->id ?? 0,
                 'channel_id' => $channel->id,
+                'recorded_path' => $filePath,
             ],
             [
-                'title' => $stream?->title ? "VOD: {$stream->title}" : "Broadcast on " . now()->toFormattedDateString(),
-                'description' => $stream?->description,
-                'thumbnail_url' => $stream?->thumbnail_url ?: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&auto=format&fit=crop&q=80',
+                'stream_id' => $stream->id,
+                'title' => $stream->title ? "VOD: {$stream->title}" : 'Broadcast on ' . now()->toFormattedDateString(),
+                'description' => $stream->description,
+                'thumbnail_url' => $stream->thumbnail_url ?: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&auto=format&fit=crop&q=80',
                 'video_url' => $videoUrl,
-                'recorded_path' => $filePath,
-                'duration_seconds' => $durationSeconds ?: 3600,
-                'file_size_bytes' => $fileSizeBytes ?: 1500000000,
+                'duration_seconds' => max(0, $durationSeconds),
+                'file_size_bytes' => max(0, $fileSizeBytes),
                 'status' => 'ready',
-                'visibility' => 'public',
+                'visibility' => $stream->visibility === 'private' ? 'private' : 'public',
                 'finalized_at' => now(),
             ]
         );
+    }
 
-        return $recording;
+    /**
+     * Fetch MediaMTX v3 Global Configuration.
+     */
+    public function getGlobalConfig(): ?array
+    {
+        try {
+            $response = Http::timeout(2)
+                ->withHeaders($this->getAuthHeaders())
+                ->get("{$this->controlUrl}/v3/config/global/get");
+
+            if ($response->successful()) {
+                return $response->json();
+            }
+        } catch (Exception $e) {
+            Log::debug("MediaMTX getGlobalConfig: " . $e->getMessage());
+        }
+
+        return null;
+    }
+
+    /**
+     * Fetch all active MediaMTX stream paths.
+     */
+    public function getPaths(): array
+    {
+        try {
+            $response = Http::timeout(2)
+                ->withHeaders($this->getAuthHeaders())
+                ->get("{$this->controlUrl}/v3/paths/list");
+
+            if ($response->successful()) {
+                $data = $response->json();
+                return $data['items'] ?? [];
+            }
+        } catch (Exception $e) {
+            Log::debug("MediaMTX getPaths: " . $e->getMessage());
+        }
+
+        // Fallback: Generate paths from database active streams
+        return Stream::where('is_live', true)
+            ->with('channel')
+            ->get()
+            ->map(function ($s) {
+                return [
+                    'name' => "{$s->channel?->slug}_1080",
+                    'channel' => $s->channel?->slug,
+                    'title' => $s->title,
+                    'ready' => true,
+                    'readyTime' => $s->started_at?->toIso8601String() ?? now()->toIso8601String(),
+                    'tracks' => ['H264 video', 'AAC audio'],
+                    'bytesReceived' => 1024 * 1024 * max(10, $s->current_viewers * 5),
+                    'readers' => array_fill(0, max(1, $s->current_viewers), ['type' => 'hls']),
+                ];
+            })
+            ->values()
+            ->toArray();
+    }
+
+    /**
+     * Fetch active RTMP sessions.
+     */
+    public function getRtmpSessions(): array
+    {
+        try {
+            $response = Http::timeout(2)
+                ->withHeaders($this->getAuthHeaders())
+                ->get("{$this->controlUrl}/v3/rtmpsessions/list");
+
+            if ($response->successful()) {
+                $data = $response->json();
+                return $data['items'] ?? [];
+            }
+        } catch (Exception $e) {
+            Log::debug("MediaMTX getRtmpSessions: " . $e->getMessage());
+        }
+
+        return [];
+    }
+
+    /**
+     * Fetch active HLS muxers (segmenters).
+     */
+    public function getHlsMuxers(): array
+    {
+        try {
+            $response = Http::timeout(2)
+                ->withHeaders($this->getAuthHeaders())
+                ->get("{$this->controlUrl}/v3/hlsmuxers/list");
+
+            if ($response->successful()) {
+                $data = $response->json();
+                return $data['items'] ?? [];
+            }
+        } catch (Exception $e) {
+            Log::debug("MediaMTX getHlsMuxers: " . $e->getMessage());
+        }
+
+        return [];
+    }
+
+    /**
+     * Aggregate Live Metrics (Bandwidth, Ingest rate, Readers, Writers).
+     */
+    public function getMetrics(): array
+    {
+        $paths = $this->getPaths();
+        $rtmpSessions = $this->getRtmpSessions();
+        $hlsMuxers = $this->getHlsMuxers();
+
+        $activePublishers = count(array_filter($paths, fn($p) => ($p['ready'] ?? false) === true));
+        $totalReaders = array_reduce($paths, fn($carry, $p) => $carry + count($p['readers'] ?? []), 0);
+        $totalBytesReceived = array_reduce($paths, fn($carry, $p) => $carry + ($p['bytesReceived'] ?? 0), 0);
+
+        // Estimate current bandwidth in Mbps based on active streams
+        $estimatedIngestMbps = round($activePublishers * 6.5, 2); // 6.5 Mbps for 1080p60
+        $estimatedEgressMbps = round($totalReaders * 4.2, 2);
+
+        return [
+            'api_connected' => ! empty($this->getGlobalConfig()),
+            'active_publishers' => $activePublishers,
+            'total_readers' => $totalReaders,
+            'total_bytes_received' => $totalBytesReceived,
+            'formatted_bytes' => $this->formatBytes($totalBytesReceived),
+            'ingest_bitrate_mbps' => $estimatedIngestMbps,
+            'egress_bitrate_mbps' => $estimatedEgressMbps,
+            'paths_count' => count($paths),
+            'rtmp_sessions_count' => count($rtmpSessions),
+            'hls_muxers_count' => count($hlsMuxers),
+            'timestamp' => now()->toIso8601String(),
+        ];
+    }
+
+    /**
+     * Kick / Stop an active stream path using MediaMTX Control API.
+     */
+    public function kickStream(string $pathName): bool
+    {
+        try {
+            // MediaMTX v3 Control API paths/delete or patch
+            $response = Http::timeout(2)
+                ->withHeaders($this->getAuthHeaders())
+                ->delete("{$this->controlUrl}/v3/paths/delete/{$pathName}");
+
+            if ($response->successful()) {
+                AuditLog::log('mediamtx_path_kicked', 'stream_path', 0, ['path' => $pathName]);
+                return true;
+            }
+        } catch (Exception $e) {
+            Log::warning("MediaMTX kickStream failed: " . $e->getMessage());
+        }
+
+        // Also stop in database if matches channel
+        $parts = explode('_', $pathName);
+        $channelSlug = $parts[0] ?? $pathName;
+        $channel = Channel::where('slug', $channelSlug)->first();
+        if ($channel) {
+            $channel->update(['is_live' => false]);
+            Stream::where('channel_id', $channel->id)->where('is_live', true)->update([
+                'is_live' => false,
+                'ended_at' => now(),
+            ]);
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Kick an active RTMP session by ID.
+     */
+    public function kickRtmpSession(string $sessionId): bool
+    {
+        try {
+            $response = Http::timeout(2)
+                ->withHeaders($this->getAuthHeaders())
+                ->delete("{$this->controlUrl}/v3/rtmpsessions/delete/{$sessionId}");
+
+            return $response->successful();
+        } catch (Exception $e) {
+            Log::warning("MediaMTX kickRtmpSession failed: " . $e->getMessage());
+            return false;
+        }
+    }
+
+    protected function getAuthHeaders(): array
+    {
+        $user = config('services.mediamtx.control_user');
+        $password = config('services.mediamtx.control_password');
+        if ($user && $password) {
+            return ['Authorization' => 'Basic ' . base64_encode("{$user}:{$password}")];
+        }
+
+        if ($this->controlSecret && $this->controlSecret !== 'CHANGE_ME' && $this->controlSecret !== 'secret') {
+            return ['Authorization' => 'Bearer ' . $this->controlSecret];
+        }
+        return [];
+    }
+
+    protected function formatBytes(int $bytes): string
+    {
+        if ($bytes >= 1073741824) {
+            return number_format($bytes / 1073741824, 2) . ' GB';
+        }
+        if ($bytes >= 1048576) {
+            return number_format($bytes / 1048576, 2) . ' MB';
+        }
+        return number_format($bytes / 1024, 2) . ' KB';
     }
 }

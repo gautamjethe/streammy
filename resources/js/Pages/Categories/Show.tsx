@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import { Category, Stream } from '@/types';
 import Navbar from '@/Components/Navbar';
-import Sidebar from '@/Components/Sidebar';
 import Footer from '@/Components/Footer';
 import StreamCard from '@/Components/StreamCard';
 import FlashMessage from '@/Components/FlashMessage';
@@ -18,18 +17,13 @@ interface CategoryShowProps {
 }
 
 export default function CategoryShow({ category, streams }: CategoryShowProps) {
-    const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-
     return (
         <div className="min-h-screen bg-[#FAF8FF] text-[#211533] flex flex-col font-sans">
             <Head title={`${category.name} Live Streams`} />
-            <Navbar onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)} />
+            <Navbar />
             <FlashMessage />
 
-            <div className="flex-1 flex">
-                <Sidebar collapsed={sidebarCollapsed} />
-
-                <main className="flex-1 p-4 md:p-8 max-w-7xl mx-auto w-full space-y-8">
+            <main className="flex-1 p-4 md:p-8 w-full max-w-[1920px] mx-auto space-y-8">
                     {/* Category Banner Card */}
                     <div className="bg-white rounded-3xl border border-[#E9DDFB] p-6 md:p-8 flex flex-col sm:flex-row items-center gap-6 shadow-sm">
                         <img
@@ -79,7 +73,6 @@ export default function CategoryShow({ category, streams }: CategoryShowProps) {
                         )}
                     </section>
                 </main>
-            </div>
 
             <Footer />
         </div>

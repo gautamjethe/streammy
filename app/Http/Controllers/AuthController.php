@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Channel;
 use App\Models\StreamKey;
 use App\Models\User;
+use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -90,7 +91,66 @@ class AuthController extends Controller
 
         AuditLog::log('user_registered', 'user', $user->id, null, $user->id);
 
-        return redirect()->route('home')->with('success', 'Account created successfully! Welcome to StreamPulse.');
+        // Send the verification link. A mail problem must not break signup: the user can resend it.
+        try {
+            $user->sendEmailVerificationNotification();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return redirect()->route('verification.notice')
+                ->with('error', 'Your account was created, but we could not send the verification email. Please try "Resend".');
+        }
+
+        return redirect()->route('verification.notice')
+            ->with('success', 'Account created! Check your inbox for the verification link.');
+    }
+
+    /**
+     * "Please verify your email" page.
+     */
+    public function verificationNotice(Request $request): Response|RedirectResponse
+    {
+        if ($request->user()->hasVerifiedEmail()) {
+            return redirect()->route('dashboard.overview');
+        }
+
+        return Inertia::render('Auth/VerifyEmail', [
+            'email' => $request->user()->email,
+        ]);
+    }
+
+    /**
+     * Link from the verification email (signed URL).
+     */
+    public function verifyEmail(EmailVerificationRequest $request): RedirectResponse
+    {
+        $request->fulfill();
+
+        AuditLog::log('email_verified', 'user', $request->user()->id, null, $request->user()->id);
+
+        return redirect()->route('dashboard.overview')->with('success', 'Email verified! You can now go live and chat.');
+    }
+
+    /**
+     * Send the verification link again.
+     */
+    public function resendVerification(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        if ($user->hasVerifiedEmail()) {
+            return redirect()->route('dashboard.overview');
+        }
+
+        try {
+            $user->sendEmailVerificationNotification();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->with('error', 'We could not send the email right now. Please try again in a few minutes.');
+        }
+
+        return back()->with('success', 'A new verification link has been sent to ' . $user->email . '.');
     }
 
     public function logout(Request $request): RedirectResponse

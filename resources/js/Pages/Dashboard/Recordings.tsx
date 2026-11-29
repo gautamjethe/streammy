@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import { Recording, Channel } from '@/types';
 import DashboardLayout from '@/Components/DashboardLayout';
+import { confirmDialog } from '@/Components/ConfirmModal';
 import {
     Film,
     Play,
@@ -28,8 +29,14 @@ export default function Recordings({ recordings, channel }: RecordingsProps) {
         router.put(`/dashboard/recordings/${vod.id}`, { visibility: newVis }, { preserveScroll: true });
     };
 
-    const handleDelete = (id: number) => {
-        if (confirm('Are you sure you want to delete this past broadcast recording?')) {
+    const handleDelete = async (id: number) => {
+        if (await confirmDialog({
+            title: 'Delete this recording?',
+            message: 'The past broadcast video will be permanently deleted.',
+            confirmText: 'Delete Recording',
+            cancelText: 'Keep It',
+            variant: 'danger',
+        })) {
             router.delete(`/dashboard/recordings/${id}`, { preserveScroll: true });
         }
     };
@@ -137,7 +144,7 @@ export default function Recordings({ recordings, channel }: RecordingsProps) {
                                             <td className="py-3.5 px-4 text-right">
                                                 <div className="flex items-center justify-end gap-2">
                                                     <Link
-                                                        href={`/videos/${vod.id}`}
+                                                        href={`/videos/${vod.unique_id || vod.id}`}
                                                         className="p-1.5 rounded-lg text-[#7C3AED] hover:bg-[#EDE3FF] transition"
                                                         title="Watch VOD"
                                                     >

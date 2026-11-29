@@ -12,48 +12,54 @@ class HomeController extends Controller
 {
     public function index(): Response
     {
-        // 1. Featured live stream (highest viewers)
-        $featuredStream = Stream::where('is_live', true)
+        // 1. Live channels (dynamically ordered by highest current viewers)
+        $liveChannels = Stream::where('is_live', true)
             ->where('visibility', 'public')
-            ->with(['channel.user', 'category'])
-            ->orderByDesc('current_viewers')
-            ->first();
-
-        // 2. Recommended live channels
-        $recommendedStreams = Stream::where('is_live', true)
-            ->where('visibility', 'public')
-            ->when($featuredStream, fn ($q) => $q->where('id', '!=', $featuredStream->id))
             ->with(['channel.user', 'category'])
             ->orderByDesc('current_viewers')
             ->limit(8)
             ->get();
 
-        // 3. Trending categories
-        $trendingCategories = Category::where('is_visible', true)
-            ->orderByDesc('total_viewers')
+        // 2. Featured live stream (top live stream for the hero metadata)
+        $featuredStream = $liveChannels->first();
+
+        // 3. Featured creators (real channels ordered by highest follower count)
+        $featuredCreators = Channel::where('followers_count', '>', 0)
+            ->with('user')
+            ->orderByDesc('followers_count')
             ->limit(6)
             ->get();
 
-        // 4. Popular streamers
-        $popularStreamers = Channel::with('user')
-            ->orderByDesc('followers_count')
-            ->limit(5)
+        // 4. Browse Categories (real database categories ordered by highest viewer interest)
+        $categories = Category::where('is_visible', true)
+            ->orderByDesc('total_viewers')
+            ->limit(8)
             ->get();
 
-        // 5. Recently started streams
-        $recentlyStarted = Stream::where('is_live', true)
+        // 5. Popular streams (ordered by views, excluding the first 4 if available)
+        $popularStreams = Stream::where('is_live', true)
             ->where('visibility', 'public')
+            ->when($liveChannels->count() > 4, fn ($q) => $q->whereNotIn('id', $liveChannels->take(4)->pluck('id')))
             ->with(['channel.user', 'category'])
-            ->orderByDesc('started_at')
-            ->limit(4)
+            ->orderByDesc('total_views')
+            ->limit(8)
             ->get();
+
+        if ($popularStreams->isEmpty()) {
+            $popularStreams = $liveChannels;
+        }
 
         return Inertia::render('Home', [
             'featuredStream' => $featuredStream,
-            'recommendedStreams' => $recommendedStreams,
-            'trendingCategories' => $trendingCategories,
-            'popularStreamers' => $popularStreamers,
-            'recentlyStarted' => $recentlyStarted,
+            'liveChannels' => $liveChannels,
+            'categories' => $categories,
+            'popularStreams' => $popularStreams,
+            'featuredCreators' => $featuredCreators,
+            // Legacy / backward-compatible props:
+            'recommendedStreams' => $liveChannels,
+            'trendingCategories' => $categories,
+            'popularStreamers' => $featuredCreators,
+            'recentlyStarted' => $popularStreams,
         ]);
     }
 }

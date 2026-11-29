@@ -39,6 +39,10 @@ class ChatController extends Controller
             return response()->json(['message' => 'Unauthenticated.'], 401);
         }
 
+        if (! $user->hasVerifiedEmail()) {
+            return response()->json(['message' => 'Please verify your email address to chat.'], 403);
+        }
+
         $stream = Stream::with('channel')->findOrFail($streamId);
         $channel = $stream->channel;
 

@@ -51,16 +51,36 @@ class StreamerDashboardController extends Controller
             ->limit(5)
             ->get();
 
-        // Analytics chart data (last 7 days)
-        $chartData = [
-            ['day' => 'Mon', 'viewers' => rand(100, 800), 'hours' => 2.5],
-            ['day' => 'Tue', 'viewers' => rand(150, 1200), 'hours' => 3.0],
-            ['day' => 'Wed', 'viewers' => rand(200, 1500), 'hours' => 4.2],
-            ['day' => 'Thu', 'viewers' => rand(180, 1100), 'hours' => 2.0],
-            ['day' => 'Fri', 'viewers' => rand(300, 2400), 'hours' => 5.5],
-            ['day' => 'Sat', 'viewers' => rand(500, 3200), 'hours' => 6.8],
-            ['day' => 'Sun', 'viewers' => rand(450, 2800), 'hours' => 4.5],
-        ];
+        // Analytics chart data (real calculation for last 7 days)
+        $chartData = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $date = now()->subDays($i);
+            $dayName = $date->format('D');
+            $dateStr = $date->format('Y-m-d');
+
+            $dayStreams = Stream::where('channel_id', $channel->id)
+                ->whereDate('created_at', $dateStr)
+                ->get();
+
+            $dayViewers = $dayStreams->max('peak_viewers') ?? 0;
+            $hours = 0.0;
+            foreach ($dayStreams as $ds) {
+                if ($ds->started_at && $ds->ended_at) {
+                    $hours += round($ds->started_at->diffInMinutes($ds->ended_at) / 60, 1);
+                } elseif ($ds->is_live && $ds->started_at) {
+                    $hours += round($ds->started_at->diffInMinutes(now()) / 60, 1);
+                }
+            }
+
+            $chartData[] = [
+                'day' => $dayName,
+                'date' => $date->format('M j'),
+                'viewers' => (int) $dayViewers,
+                'hours' => (float) $hours,
+            ];
+        }
+
+        $mediaMtxStatus = self::checkMediaMtxStatus();
 
         return Inertia::render('Dashboard/Overview', [
             'channel' => $channel,
@@ -76,6 +96,7 @@ class StreamerDashboardController extends Controller
             'recentStreams' => $recentStreams,
             'recentRecordings' => $recentRecordings,
             'chartData' => $chartData,
+            'mediaMtxStatus' => $mediaMtxStatus,
         ]);
     }
 
@@ -89,10 +110,18 @@ class StreamerDashboardController extends Controller
         $categories = Category::where('is_visible', true)->orderBy('name')->get();
         $activeStream = $channel?->currentStream;
 
+        $upcomingStreams = Stream::where('channel_id', $channel->id)
+            ->where('is_scheduled', true)
+            ->where('is_live', false)
+            ->with('category')
+            ->orderBy('scheduled_for', 'asc')
+            ->get();
+
         return Inertia::render('Dashboard/CreateStream', [
             'channel' => $channel,
             'categories' => $categories,
             'activeStream' => $activeStream,
+            'upcomingStreams' => $upcomingStreams,
         ]);
     }
 
@@ -114,14 +143,34 @@ class StreamerDashboardController extends Controller
             'thumbnail_url' => 'nullable|url|max:255',
             'visibility' => 'required|in:public,unlisted,private',
             'recording_enabled' => 'required|boolean', // "Save past broadcast"
+            'is_scheduled' => 'nullable|boolean',
+            'scheduled_for' => 'nullable|date',
         ]);
 
-        $stream = Stream::updateOrCreate(
-            [
+        // If scheduling a stream for later (YouTube-style premiere)
+        if (! empty($validated['is_scheduled']) && ! empty($validated['scheduled_for'])) {
+            // Cannot schedule if channel is currently live
+            if ($channel->is_live) {
+                return back()->withErrors([
+                    'is_scheduled' => 'You cannot schedule a new stream while your channel is live. Please end your current broadcast first.',
+                ])->with('error', 'You currently have an active live stream. You cannot schedule another stream until it ends.');
+            }
+
+            // Cannot schedule if another scheduled stream already exists
+            $existingScheduled = Stream::where('channel_id', $channel->id)
+                ->where('is_scheduled', true)
+                ->where('is_live', false)
+                ->first();
+
+            if ($existingScheduled) {
+                return back()->withErrors([
+                    'is_scheduled' => "You already have a scheduled stream ('{$existingScheduled->title}'). You cannot create another stream until it finishes or is cancelled.",
+                ])->with('error', "You already have a scheduled stream ('{$existingScheduled->title}'). You cannot create another one until it finishes or is cancelled.");
+            }
+
+            $stream = Stream::create([
                 'channel_id' => $channel->id,
-                'is_live' => $channel->is_live,
-            ],
-            [
+                'unique_id' => Str::lower(Str::random(8)),
                 'category_id' => $validated['category_id'] ?? null,
                 'title' => $validated['title'],
                 'description' => $validated['description'] ?? null,
@@ -130,19 +179,147 @@ class StreamerDashboardController extends Controller
                 'thumbnail_url' => $validated['thumbnail_url'] ?? null,
                 'visibility' => $validated['visibility'],
                 'recording_enabled' => $validated['recording_enabled'],
-            ]
-        );
+                'is_live' => false,
+                'is_scheduled' => true,
+                'scheduled_for' => $validated['scheduled_for'],
+            ]);
+
+            AuditLog::log('stream_scheduled', 'stream', $stream->id, [
+                'scheduled_for' => $stream->scheduled_for,
+            ], $user->id);
+
+            // Queue worker auto-activation when scheduled_for date & time arrives
+            if ($stream->scheduled_for) {
+                \App\Jobs\GoLiveScheduledStreamJob::dispatch($stream->id)->delay($stream->scheduled_for);
+            }
+
+            return back()->with('success', 'Stream scheduled successfully! Shareable link: /stream/' . $stream->unique_id);
+        }
+
+        // If configuring an instant stream and channel is not currently live:
+        // Prevent creating an instant stream if there is already an upcoming scheduled stream
+        if (! $channel->is_live) {
+            $existingScheduled = Stream::where('channel_id', $channel->id)
+                ->where('is_scheduled', true)
+                ->where('is_live', false)
+                ->first();
+
+            if ($existingScheduled) {
+                return back()->withErrors([
+                    'title' => "You already have a scheduled stream ('{$existingScheduled->title}'). You cannot create another stream until it finishes or is cancelled.",
+                ])->with('error', "You already have a scheduled stream ('{$existingScheduled->title}'). Please start it or cancel it before creating another stream.");
+            }
+        }
+
+        $streamData = [
+            'category_id' => $validated['category_id'] ?? null,
+            'title' => $validated['title'],
+            'description' => $validated['description'] ?? null,
+            'language' => $validated['language'],
+            'tags' => $validated['tags'] ?? ['Gaming'],
+            'thumbnail_url' => $validated['thumbnail_url'] ?? null,
+            'visibility' => $validated['visibility'],
+            'recording_enabled' => $validated['recording_enabled'],
+        ];
+
+        // Channel is broadcasting right now: just update the details of the live stream.
+        if ($channel->is_live) {
+            $liveStream = Stream::where('channel_id', $channel->id)->where('is_live', true)->latest('id')->first();
+
+            if ($liveStream) {
+                $liveStream->update($streamData);
+                $channel->update(['title' => $validated['title'], 'current_stream_id' => $liveStream->id]);
+
+                AuditLog::log('stream_configured', 'stream', $liveStream->id, [
+                    'recording_enabled' => $liveStream->recording_enabled,
+                ], $user->id);
+
+                return back()->with('success', 'Live stream details updated.');
+            }
+        }
+
+        // Instant stream: create the stream right now (with its own /stream/{unique_id} link).
+        // If an instant stream was already created but never went live, update it instead of
+        // creating duplicates. Ended streams are never touched.
+        $stream = Stream::where('channel_id', $channel->id)
+            ->where('is_live', false)
+            ->where('is_scheduled', false)
+            ->whereNull('started_at')
+            ->whereNull('ended_at')
+            ->latest('id')
+            ->first();
+
+        if ($stream) {
+            $stream->update($streamData);
+            $created = false;
+        } else {
+            $stream = Stream::create($streamData + [
+                'channel_id' => $channel->id,
+                'is_live' => false,
+                'is_scheduled' => false,
+            ]);
+            $created = true;
+        }
 
         $channel->update([
             'title' => $validated['title'],
             'current_stream_id' => $stream->id,
         ]);
 
-        AuditLog::log('stream_configured', 'stream', $stream->id, [
+        AuditLog::log($created ? 'stream_created' : 'stream_configured', 'stream', $stream->id, [
             'recording_enabled' => $stream->recording_enabled,
         ], $user->id);
 
-        return back()->with('success', 'Stream settings updated! You are ready to broadcast.');
+        // The stream goes LIVE automatically as soon as OBS starts publishing to MediaMTX.
+        return redirect()->route('stream.watch.code', ['code' => $stream->unique_id])
+            ->with('success', ($created ? 'Stream created!' : 'Stream updated!') . ' Start broadcasting from OBS and it will go LIVE automatically.');
+    }
+
+    /**
+     * Broadcaster End Stream Action
+     */
+    public function endStream(Request $request): RedirectResponse
+    {
+        $user = Auth::user();
+        $channel = $user->channel;
+
+        if (! $channel) {
+            return back()->with('error', 'Channel not found.');
+        }
+
+        // Finalize all active live streams for this channel
+        $liveStreams = Stream::where('channel_id', $channel->id)->where('is_live', true)->get();
+        foreach ($liveStreams as $liveStream) {
+            $liveStream->update([
+                'is_live' => false,
+                'ended_at' => now(),
+                'current_viewers' => 0,
+            ]);
+
+            // The VOD entry is created from the REAL recording file: when MediaMTX finishes writing it
+            // (publisher disconnected) the VPS calls /api/mediamtx/recording-complete.
+        }
+
+        // Cancel instant streams that were created but never went live (no VOD, nothing to keep)
+        $cancelledPending = Stream::where('channel_id', $channel->id)
+            ->where('is_live', false)
+            ->where('is_scheduled', false)
+            ->whereNull('started_at')
+            ->whereNull('ended_at')
+            ->delete();
+
+        $channel->update([
+            'is_live' => false,
+            'current_stream_id' => null,
+        ]);
+
+        AuditLog::log('stream_ended_by_broadcaster', 'channel', $channel->id, [], $user->id);
+
+        if ($liveStreams->isEmpty() && $cancelledPending > 0) {
+            return redirect()->route('dashboard.create-stream')->with('success', 'Stream cancelled.');
+        }
+
+        return back()->with('success', 'Live stream ended successfully.');
     }
 
     /**
@@ -369,5 +546,251 @@ class StreamerDashboardController extends Controller
         $channel->update($validated);
 
         return back()->with('success', 'Chat moderation settings saved.');
+    }
+
+
+    /**
+     * My Streams: paginated history of all broadcasts of this channel
+     */
+    public function myStreams(Request $request): Response
+    {
+        $user = Auth::user();
+        $channel = $user->channel;
+
+        $streams = Stream::where('channel_id', $channel->id)
+            ->with('category')
+            ->orderByDesc('id')
+            ->paginate(10)
+            ->withQueryString();
+
+        return Inertia::render('Dashboard/MyStreams', [
+            'channel' => $channel,
+            'streams' => $streams,
+        ]);
+    }
+
+    /**
+     * Weekly schedule + upcoming scheduled broadcasts
+     */
+    public function schedule(): Response
+    {
+        $user = Auth::user();
+        $channel = $user->channel;
+
+        $schedules = \App\Models\ChannelSchedule::where('channel_id', $channel->id)
+            ->with('category')
+            ->orderByRaw("CASE day_of_week WHEN 'monday' THEN 1 WHEN 'tuesday' THEN 2 WHEN 'wednesday' THEN 3 WHEN 'thursday' THEN 4 WHEN 'friday' THEN 5 WHEN 'saturday' THEN 6 ELSE 7 END")
+            ->orderBy('start_time')
+            ->get();
+
+        $categories = Category::where('is_visible', true)->orderBy('name')->get();
+
+        $upcomingStreams = Stream::where('channel_id', $channel->id)
+            ->where('is_scheduled', true)
+            ->where('is_live', false)
+            ->with('category')
+            ->orderBy('scheduled_for', 'asc')
+            ->get();
+
+        return Inertia::render('Dashboard/Schedule', [
+            'channel' => $channel,
+            'schedules' => $schedules,
+            'categories' => $categories,
+            'upcomingStreams' => $upcomingStreams,
+        ]);
+    }
+
+    /**
+     * Add a weekly recurring schedule slot
+     */
+    public function storeSchedule(Request $request): RedirectResponse
+    {
+        $user = Auth::user();
+        $channel = $user->channel;
+
+        $validated = $request->validate([
+            'day_of_week' => 'required|in:monday,tuesday,wednesday,thursday,friday,saturday,sunday',
+            'start_time' => 'required|date_format:H:i',
+            'end_time' => 'required|date_format:H:i',
+            'title' => 'nullable|string|max:150',
+            'category_id' => 'nullable|exists:categories,id',
+            'is_active' => 'nullable|boolean',
+        ]);
+
+        \App\Models\ChannelSchedule::create([
+            'channel_id' => $channel->id,
+            'day_of_week' => $validated['day_of_week'],
+            'start_time' => $validated['start_time'],
+            'end_time' => $validated['end_time'],
+            'title' => $validated['title'] ?? null,
+            'category_id' => $validated['category_id'] ?? null,
+            'is_active' => $validated['is_active'] ?? true,
+        ]);
+
+        return back()->with('success', 'Schedule slot added.');
+    }
+
+    /**
+     * Remove a weekly schedule slot
+     */
+    public function deleteSchedule(int $id): RedirectResponse
+    {
+        $user = Auth::user();
+        $channel = $user->channel;
+
+        \App\Models\ChannelSchedule::where('channel_id', $channel->id)->findOrFail($id)->delete();
+
+        return back()->with('success', 'Schedule slot removed.');
+    }
+
+    /**
+     * Schedule a specific broadcast for later (YouTube-style premiere)
+     */
+    public function storeScheduledStream(Request $request): RedirectResponse
+    {
+        $user = Auth::user();
+        $channel = $user->channel;
+
+        $validated = $request->validate([
+            'title' => 'required|string|max:150',
+            'category_id' => 'nullable|exists:categories,id',
+            'description' => 'nullable|string|max:1000',
+            'language' => 'required|string|max:10',
+            'tags' => 'nullable|array',
+            'tags.*' => 'string|max:30',
+            'thumbnail_url' => 'nullable|url|max:255',
+            'visibility' => 'required|in:public,unlisted,private',
+            'recording_enabled' => 'required|boolean',
+            'scheduled_for' => 'required|date',
+        ]);
+
+        if ($channel->is_live) {
+            return back()->withErrors([
+                'title' => 'You cannot schedule a new stream while your channel is live. Please end your current broadcast first.',
+            ])->with('error', 'You currently have an active live stream. You cannot schedule another stream until it ends.');
+        }
+
+        $existingScheduled = Stream::where('channel_id', $channel->id)
+            ->where('is_scheduled', true)
+            ->where('is_live', false)
+            ->first();
+
+        if ($existingScheduled) {
+            return back()->withErrors([
+                'title' => "You already have a scheduled stream ('{$existingScheduled->title}'). You cannot create another stream until it finishes or is cancelled.",
+            ])->with('error', "You already have a scheduled stream ('{$existingScheduled->title}'). You cannot create another one until it finishes or is cancelled.");
+        }
+
+        $stream = Stream::create([
+            'channel_id' => $channel->id,
+            'unique_id' => Str::lower(Str::random(8)),
+            'category_id' => $validated['category_id'] ?? null,
+            'title' => $validated['title'],
+            'description' => $validated['description'] ?? null,
+            'language' => $validated['language'],
+            'tags' => $validated['tags'] ?? ['Gaming'],
+            'thumbnail_url' => $validated['thumbnail_url'] ?? null,
+            'visibility' => $validated['visibility'],
+            'recording_enabled' => $validated['recording_enabled'],
+            'is_live' => false,
+            'is_scheduled' => true,
+            'scheduled_for' => $validated['scheduled_for'],
+        ]);
+
+        AuditLog::log('stream_scheduled', 'stream', $stream->id, [
+            'scheduled_for' => $stream->scheduled_for,
+        ], $user->id);
+
+        // Queue worker auto-activation when scheduled_for date & time arrives
+        if ($stream->scheduled_for) {
+            \App\Jobs\GoLiveScheduledStreamJob::dispatch($stream->id)->delay($stream->scheduled_for);
+        }
+
+        return back()->with('success', 'Broadcast scheduled! Your shareable link is /stream/' . $stream->unique_id);
+    }
+
+    /**
+     * Start a scheduled stream (go live on this stream)
+     */
+    public function startScheduledStream(int $id): RedirectResponse
+    {
+        $user = Auth::user();
+        $channel = $user->channel;
+        $stream = Stream::where('channel_id', $channel->id)->findOrFail($id);
+
+        // Finalize other live streams
+        Stream::where('channel_id', $channel->id)
+            ->where('is_live', true)
+            ->where('id', '!=', $stream->id)
+            ->update(['is_live' => false, 'ended_at' => now(), 'current_viewers' => 0]);
+
+        $stream->update([
+            'is_live' => true,
+            'is_scheduled' => false,
+            'started_at' => now(),
+            'current_viewers' => 1,
+        ]);
+
+        $channel->update([
+            'is_live' => true,
+            'title' => $stream->title,
+            'current_stream_id' => $stream->id,
+        ]);
+
+        AuditLog::log('scheduled_stream_started', 'stream', $stream->id, [], $user->id);
+
+        return redirect()->route('stream.watch.code', ['code' => $stream->unique_id])
+            ->with('success', 'Your scheduled stream is now LIVE!');
+    }
+
+    /**
+     * Delete / Cancel a scheduled stream
+     */
+    public function destroyScheduledStream(int $id): RedirectResponse
+    {
+        $user = Auth::user();
+        $channel = $user->channel;
+        $stream = Stream::where('channel_id', $channel->id)->where('is_scheduled', true)->findOrFail($id);
+
+        $stream->delete();
+
+        return back()->with('success', 'Scheduled stream cancelled and removed.');
+    }
+
+    /**
+     * Real-time MediaMTX Streaming Server Connectivity Check
+     */
+    public static function checkMediaMtxStatus(): array
+    {
+        $host = config('services.mediamtx.api_host', '127.0.0.1');
+        $port = (int) config('services.mediamtx.api_port', 9997);
+        $rtmpPort = (int) config('services.mediamtx.rtmp_port', 1935);
+
+        $connected = false;
+        $latency = 0;
+
+        $start = microtime(true);
+        $fp = @fsockopen($host, $rtmpPort, $errno, $errstr, 0.5);
+        if ($fp) {
+            $connected = true;
+            $latency = round((microtime(true) - $start) * 1000);
+            fclose($fp);
+        } else {
+            $fp2 = @fsockopen($host, $port, $errno, $errstr, 0.5);
+            if ($fp2) {
+                $connected = true;
+                $latency = round((microtime(true) - $start) * 1000);
+                fclose($fp2);
+            }
+        }
+
+        return [
+            'connected' => $connected,
+            'latency_ms' => $latency,
+            'host' => $host,
+            'rtmp_port' => $rtmpPort,
+            'api_port' => $port,
+            'checked_at' => now()->toIso8601String(),
+        ];
     }
 }

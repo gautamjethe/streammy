@@ -16,6 +16,7 @@ import {
     Menu,
     X,
     ExternalLink,
+    Calendar,
 } from 'lucide-react';
 
 interface DashboardLayoutProps {
@@ -30,27 +31,37 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
 
     const navItems = [
         { name: 'Overview', href: '/dashboard', icon: LayoutDashboard },
-        { name: 'My Channel', href: `/channel/${channel?.slug || auth.user?.username}`, icon: Tv, external: true },
+        { name: 'My Streams', href: '/dashboard/streams', icon: Radio },
         { name: 'Create Stream', href: '/dashboard/create-stream', icon: Video },
-        { name: 'Stream Settings', href: '/dashboard/settings', icon: Sliders },
+        { name: 'Weekly Schedule', href: '/dashboard/schedule', icon: Calendar },
         { name: 'Recordings / VOD', href: '/dashboard/recordings', icon: Film },
+        { name: 'Stream Settings', href: '/dashboard/settings', icon: Sliders },
         { name: 'Followers', href: '/dashboard/followers', icon: Users },
         { name: 'Chat Moderation', href: '/dashboard/chat', icon: Shield },
+        { name: 'My Channel', href: `/channel/${channel?.slug || auth.user?.username}`, icon: Tv, external: true },
         { name: 'Account Settings', href: '/profile', icon: Settings },
     ];
 
     const currentPath = window.location.pathname;
 
     return (
-        <div className="min-h-screen bg-[#FAF8FF] text-[#211533] flex flex-col">
+        <div className="min-h-screen bg-[#FAF8FF] text-[#211533] flex flex-col font-sans">
             <Navbar onToggleSidebar={() => setMobileOpen(!mobileOpen)} />
             <FlashMessage />
 
-            <div className="flex-1 flex">
-                {/* Streamer Dashboard Sidebar */}
+            <div className="flex-1 flex relative">
+                {/* Mobile Drawer Backdrop Overlay */}
+                {mobileOpen && (
+                    <div
+                        className="fixed inset-0 bg-black/50 z-40 md:hidden backdrop-blur-sm transition-opacity"
+                        onClick={() => setMobileOpen(false)}
+                    />
+                )}
+
+                {/* Streamer Dashboard Sidebar (No header overlap on desktop or mobile) */}
                 <aside
-                    className={`fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-[#E9DDFB] p-4 flex flex-col transition-transform duration-300 md:static md:translate-x-0 ${
-                        mobileOpen ? 'translate-x-0' : '-translate-x-full'
+                    className={`fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-[#E9DDFB] p-4 flex flex-col transition-transform duration-300 md:static md:translate-x-0 md:z-0 md:min-h-[calc(100vh-4rem)] shrink-0 ${
+                        mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
                     }`}
                 >
                     {/* Header in sidebar */}
@@ -122,7 +133,7 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
                     {channel?.slug && (
                         <div className="pt-4 border-t border-[#F5F0FF]">
                             <Link
-                                href={`/watch/${channel.slug}`}
+                                href={channel.current_stream?.unique_id ? `/stream/${channel.current_stream.unique_id}` : `/stream/${channel.slug}`}
                                 className="block w-full py-2 px-3 text-center text-xs font-bold text-[#7C3AED] bg-[#EDE3FF] rounded-xl hover:bg-[#E9DDFB] transition"
                             >
                                 View Live Channel

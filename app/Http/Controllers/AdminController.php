@@ -10,6 +10,7 @@ use App\Models\Recording;
 use App\Models\Report;
 use App\Models\Stream;
 use App\Models\User;
+use App\Services\MediaMtxService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -123,6 +124,43 @@ class AdminController extends Controller
         AuditLog::log('admin_updated_user', 'user', $user->id, $validated);
 
         return back()->with('success', "User @{$user->username} updated successfully.");
+    }
+
+    public function toggleSuspendUser(int $id): RedirectResponse
+    {
+        $admin = Auth::user();
+        if ($admin->id === $id) {
+            return back()->with('error', 'You cannot suspend your own admin account.');
+        }
+
+        $user = User::findOrFail($id);
+        $newStatus = ! $user->is_suspended;
+        $user->update(['is_suspended' => $newStatus]);
+
+        AuditLog::log('admin_suspended_user', 'user', $user->id, ['is_suspended' => $newStatus]);
+
+        $actionText = $newStatus ? 'suspended' : 'unsuspended';
+        return back()->with('success', "User @{$user->username} has been {$actionText}.");
+    }
+
+    public function deleteUser(int $id): RedirectResponse
+    {
+        $admin = Auth::user();
+        if ($admin->id === $id) {
+            return back()->with('error', 'You cannot delete your own admin account.');
+        }
+
+        $user = User::findOrFail($id);
+        $username = $user->username;
+
+        if ($user->channel) {
+            $user->channel->delete();
+        }
+        $user->forceDelete();
+
+        AuditLog::log('admin_deleted_user', 'user', $id, ['deleted_username' => $username]);
+
+        return back()->with('success', "User @{$username} and their channel have been deleted.");
     }
 
     /**
@@ -318,25 +356,68 @@ class AdminController extends Controller
     /**
      * Infrastructure Monitoring
      */
-    public function infrastructure(): Response
+    public function infrastructure(MediaMtxService $mediaMtxService): Response
     {
+        $host = config('services.mediamtx.host', '127.0.0.1');
+        $rtmpPort = (int) config('services.mediamtx.rtmp_port', 1935);
         $controlUrl = config('services.mediamtx.control_url', 'http://127.0.0.1:9997');
+        $hlsBaseUrl = config('services.mediamtx.hls_base_url', 'https://stream.example.com');
         $mediaMtxConnected = false;
         $latencyMs = 0;
 
+        // 1. Try Control API first if configured and accessible
         try {
             $start = microtime(true);
-            $response = Http::timeout(2)->get("{$controlUrl}/v3/config/global/get");
-            $latencyMs = round((microtime(true) - $start) * 1000);
-            $mediaMtxConnected = $response->successful();
+            $req = Http::timeout(1.5);
+            $user = config('services.mediamtx.control_user');
+            $password = config('services.mediamtx.control_password');
+            if ($user && $password) {
+                $req = $req->withBasicAuth($user, $password);
+            }
+            $response = $req->get("{$controlUrl}/v3/config/global/get");
+            if ($response->successful()) {
+                $mediaMtxConnected = true;
+                $latencyMs = round((microtime(true) - $start) * 1000);
+            }
         } catch (\Exception $e) {
             $mediaMtxConnected = false;
+        }
+
+        // 2. Resilient check: Ping RTMP Ingest port (1935) directly
+        if (! $mediaMtxConnected && $host && $host !== 'stream.example.com') {
+            $start = microtime(true);
+            $fp = @fsockopen($host, $rtmpPort, $errno, $errstr, 1.5);
+            if ($fp) {
+                $mediaMtxConnected = true;
+                $latencyMs = round((microtime(true) - $start) * 1000);
+                fclose($fp);
+            }
+        }
+
+        // 3. Fallback: Ping HLS Web playback endpoint
+        if (! $mediaMtxConnected && $hlsBaseUrl && $hlsBaseUrl !== 'https://stream.example.com') {
+            try {
+                $start = microtime(true);
+                $response = Http::timeout(1.5)->get($hlsBaseUrl);
+                if ($response->status() < 500) {
+                    $mediaMtxConnected = true;
+                    $latencyMs = round((microtime(true) - $start) * 1000);
+                }
+            } catch (\Exception $e) {
+                // not reachable
+            }
         }
 
         $activeStreamsCount = Stream::where('is_live', true)->count();
         $recentAuthFailures = AuditLog::where('action', 'mediamtx_auth_failed')
             ->where('created_at', '>=', now()->subHours(24))
             ->count();
+
+        $metrics = $mediaMtxService->getMetrics();
+        $paths = $mediaMtxService->getPaths();
+        $rtmpSessions = $mediaMtxService->getRtmpSessions();
+        $hlsMuxers = $mediaMtxService->getHlsMuxers();
+        $globalConfig = $mediaMtxService->getGlobalConfig();
 
         return Inertia::render('Admin/Infrastructure', [
             'status' => [
@@ -367,6 +448,41 @@ class AdminController extends Controller
                 'activeStreams' => $activeStreamsCount,
                 'recentAuthFailures' => $recentAuthFailures,
             ],
+            'mediamtx' => [
+                'metrics' => $metrics,
+                'paths' => $paths,
+                'rtmpSessions' => $rtmpSessions,
+                'hlsMuxers' => $hlsMuxers,
+                'globalConfig' => $globalConfig,
+            ],
+        ]);
+    }
+
+    /**
+     * Real-time MediaMTX Metrics JSON endpoint for live polling
+     */
+    public function mediamtxMetrics(MediaMtxService $mediaMtxService): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'metrics' => $mediaMtxService->getMetrics(),
+            'paths' => $mediaMtxService->getPaths(),
+            'rtmpSessions' => $mediaMtxService->getRtmpSessions(),
+            'hlsMuxers' => $mediaMtxService->getHlsMuxers(),
+        ]);
+    }
+
+    /**
+     * Stop / Kick a stream path via MediaMTX API
+     */
+    public function mediamtxKick(Request $request, MediaMtxService $mediaMtxService): JsonResponse
+    {
+        $request->validate(['path' => 'required|string']);
+        $success = $mediaMtxService->kickStream($request->input('path'));
+
+        return response()->json([
+            'success' => $success,
+            'message' => $success ? 'Stream path kicked successfully.' : 'Unable to kick stream path.',
         ]);
     }
 

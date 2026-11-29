@@ -44,24 +44,35 @@ class MediaMtxController extends Controller
      */
     public function recordingComplete(Request $request): JsonResponse
     {
+        // Shared secret (set MEDIAMTX_WEBHOOK_SECRET in .env and in the VPS script)
+        $secret = (string) config('services.mediamtx.webhook_secret', '');
+        if ($secret !== '' && ! hash_equals($secret, (string) $request->header('X-Webhook-Secret', ''))) {
+            return response()->json(['status' => 'error', 'message' => 'Unauthorized'], 401);
+        }
+
         $validated = $request->validate([
             'channel' => 'required|string',
-            'stream_id' => 'required|integer',
-            'file_path' => 'nullable|string',
-            'duration_seconds' => 'nullable|integer',
+            'stream_id' => 'nullable|integer',
+            'file_path' => 'required|string',
+            'duration_seconds' => 'nullable|numeric',
             'file_size_bytes' => 'nullable|integer',
         ]);
 
+        // MediaMTX path is "{slug}_1080" -> channel slug
+        $channelSlug = preg_replace('/_(1080|720|480|360)$/', '', $validated['channel']);
+
         $recording = $this->mediaMtxService->handleRecordingComplete(
-            $validated['channel'],
-            $validated['stream_id'],
-            $validated['file_path'] ?? "/var/lib/mediamtx/recordings/{$validated['channel']}/{$validated['stream_id']}/stream.mp4",
-            $validated['duration_seconds'] ?? 0,
-            $validated['file_size_bytes'] ?? 0
+            $channelSlug,
+            (int) ($validated['stream_id'] ?? 0),
+            $validated['file_path'],
+            (int) round($validated['duration_seconds'] ?? 0),
+            (int) ($validated['file_size_bytes'] ?? 0)
         );
 
+        // keep=false tells the VPS script to delete the file (recording disabled / unknown stream)
         return response()->json([
             'status' => 'success',
+            'keep' => $recording !== null,
             'recording' => $recording,
         ]);
     }

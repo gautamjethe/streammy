@@ -17,8 +17,8 @@ interface AdminSettingsProps {
 
 export default function AdminSettings({ settings }: AdminSettingsProps) {
     const { data, setData, post, processing } = useForm({
-        site_name: settings.site_name || 'StreamPulse',
-        registration_enabled: settings.registration_enabled === '1',
+        site_name: settings.site_name || 'StreamVerse',
+        registration_enabled: (settings.registration_enabled ?? '1') === '1',
         max_concurrent_streams: parseInt(settings.max_concurrent_streams || '100'),
         max_recording_duration: parseInt(settings.max_recording_duration || '480'),
         default_recording_policy: settings.default_recording_policy || '1080p_only',

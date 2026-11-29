@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import { Channel, Recording } from '@/types';
 import Navbar from '@/Components/Navbar';
-import Sidebar from '@/Components/Sidebar';
 import Footer from '@/Components/Footer';
 import FlashMessage from '@/Components/FlashMessage';
 import { Film, Play, ArrowLeft } from 'lucide-react';
@@ -17,18 +16,13 @@ interface ChannelVideosProps {
 }
 
 export default function ChannelVideos({ channel, recordings }: ChannelVideosProps) {
-    const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-
     return (
         <div className="min-h-screen bg-[#FAF8FF] text-[#211533] flex flex-col font-sans">
             <Head title={`${channel.name} - Videos & Past Broadcasts`} />
-            <Navbar onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)} />
+            <Navbar />
             <FlashMessage />
 
-            <div className="flex-1 flex">
-                <Sidebar collapsed={sidebarCollapsed} />
-
-                <main className="flex-1 p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
+            <main className="flex-1 p-4 md:p-8 w-full max-w-[1920px] mx-auto space-y-6">
                     <Link
                         href={`/channel/${channel.slug}`}
                         className="inline-flex items-center gap-1.5 text-xs font-bold text-[#7C3AED] hover:underline"
@@ -56,7 +50,7 @@ export default function ChannelVideos({ channel, recordings }: ChannelVideosProp
                             {recordings.data.map((vod) => (
                                 <Link
                                     key={vod.id}
-                                    href={`/videos/${vod.id}`}
+                                    href={`/videos/${vod.unique_id || vod.id}`}
                                     className="group bg-white rounded-2xl border border-[#E9DDFB] overflow-hidden purple-shadow hover:shadow-xl transition"
                                 >
                                     <div className="relative aspect-video bg-black overflow-hidden">
@@ -73,6 +67,9 @@ export default function ChannelVideos({ channel, recordings }: ChannelVideosProp
                                         <h4 className="font-bold text-sm text-[#211533] group-hover:text-[#7C3AED] transition line-clamp-1">
                                             {vod.title}
                                         </h4>
+                                        <p className="text-xs text-[#746783] line-clamp-2">
+                                            {vod.description?.trim() || 'No description provided.'}
+                                        </p>
                                         <p className="text-xs text-[#746783]">
                                             {vod.views_count.toLocaleString()} views • {new Date(vod.created_at).toLocaleDateString()}
                                         </p>
@@ -82,7 +79,6 @@ export default function ChannelVideos({ channel, recordings }: ChannelVideosProp
                         </div>
                     )}
                 </main>
-            </div>
 
             <Footer />
         </div>

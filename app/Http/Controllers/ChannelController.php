@@ -17,8 +17,29 @@ class ChannelController extends Controller
     public function show(string $username): Response
     {
         $channel = Channel::where('slug', $username)
-            ->with(['user', 'currentStream.category'])
-            ->firstOrFail();
+            ->orWhereHas('user', function ($q) use ($username) {
+                $q->where('username', $username);
+            })
+            ->with(['user', 'currentStream.category', 'schedules.category'])
+            ->first();
+
+        if (! $channel) {
+            $user = \App\Models\User::where('username', $username)->first();
+            if ($user) {
+                $channel = Channel::firstOrCreate(
+                    ['user_id' => $user->id],
+                    [
+                        'name' => $user->name,
+                        'slug' => $user->username,
+                        'title' => $user->name . "'s Channel",
+                        'stream_key' => 'live_' . bin2hex(random_bytes(16)),
+                    ]
+                );
+                $channel->load(['user', 'currentStream.category', 'schedules.category']);
+            } else {
+                abort(404, 'Channel not found');
+            }
+        }
 
         $user = Auth::user();
         $isFollowing = $channel->isFollowedBy($user);
@@ -36,11 +57,41 @@ class ChannelController extends Controller
             ->orderByDesc('created_at')
             ->paginate(6);
 
+        // Upcoming scheduled streams (YouTube-style premiere waiting rooms)
+        $upcomingStreams = Stream::where('channel_id', $channel->id)
+            ->where('is_scheduled', true)
+            ->where('is_live', false)
+            ->with('category')
+            ->orderBy('scheduled_for', 'asc')
+            ->limit(3)
+            ->get();
+
+        // Past streams that were NOT recorded (ended broadcasts without a ready VOD)
+        $canSeePrivate = $user && ($user->id === $channel->user_id || $user->isAdmin());
+        $pastStreams = Stream::where('channel_id', $channel->id)
+            ->where('is_live', false)
+            ->where('is_scheduled', false)
+            ->whereNotNull('started_at')
+            ->whereNotNull('ended_at')
+            ->whereDoesntHave('recordings', fn ($q) => $q->where('status', 'ready'))
+            ->where(function ($q) use ($canSeePrivate) {
+                $q->where('visibility', 'public');
+                if ($canSeePrivate) {
+                    $q->orWhere('visibility', 'private');
+                }
+            })
+            ->with('category')
+            ->orderByDesc('ended_at')
+            ->limit(12)
+            ->get();
+
         return Inertia::render('Channel/Show', [
             'channel' => $channel,
             'isFollowing' => $isFollowing,
             'isModerator' => $isModerator,
             'recordings' => $recordings,
+            'upcomingStreams' => $upcomingStreams,
+            'pastStreams' => $pastStreams,
         ]);
     }
 
@@ -99,9 +150,25 @@ class ChannelController extends Controller
         ]);
     }
 
-    public function watchVod(int $id): Response
+    public function watchVod(string $id): Response|\Illuminate\Http\RedirectResponse
     {
-        $recording = Recording::with(['channel.user', 'stream'])->findOrFail($id);
+        // 1. Look up by unique 8-character alphanumeric slug (e.g. /videos/v8n2k9lq)
+        $recording = Recording::with(['channel.user', 'stream'])->where('unique_id', $id)->first();
+
+        if (! $recording) {
+            // Fallback for numeric ID: redirect to the canonical unique-id URL
+            if (is_numeric($id)) {
+                $recording = Recording::with(['channel.user', 'stream'])->find((int) $id);
+                if ($recording && ! empty($recording->unique_id)) {
+                    return redirect()->route('vod.watch', ['id' => $recording->unique_id]);
+                }
+            }
+        }
+
+        if (! $recording) {
+            abort(404, 'Video recording not found.');
+        }
+
         $user = Auth::user();
 
         // Check privacy access

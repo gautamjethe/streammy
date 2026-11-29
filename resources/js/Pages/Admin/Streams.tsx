@@ -2,6 +2,7 @@ import React from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import { Stream } from '@/types';
 import AdminLayout from '@/Components/AdminLayout';
+import { confirmDialog } from '@/Components/ConfirmModal';
 import { Radio, Play, Ban } from 'lucide-react';
 
 interface AdminStreamsProps {
@@ -13,8 +14,14 @@ interface AdminStreamsProps {
 }
 
 export default function AdminStreams({ streams }: AdminStreamsProps) {
-    const handleStopStream = (id: number) => {
-        if (confirm('Are you sure you want to forcibly stop this stream?')) {
+    const handleStopStream = async (id: number) => {
+        if (await confirmDialog({
+            title: 'Force stop this stream?',
+            message: 'The broadcast will be stopped immediately.',
+            confirmText: 'Stop Stream',
+            cancelText: 'Cancel',
+            variant: 'danger',
+        })) {
             router.post(`/admin/streams/${id}/stop`);
         }
     };
@@ -84,7 +91,7 @@ export default function AdminStreams({ streams }: AdminStreamsProps) {
                                         </td>
                                         <td className="py-3.5 px-4 text-right space-x-2">
                                             <Link
-                                                href={`/watch/${s.channel?.slug}`}
+                                                href={s.unique_id ? `/stream/${s.unique_id}` : `/stream/${s.channel?.slug || s.id}`}
                                                 className="px-2.5 py-1 bg-[#F5F0FF] text-[#7C3AED] rounded-lg font-bold hover:bg-[#EDE3FF]"
                                             >
                                                 Watch

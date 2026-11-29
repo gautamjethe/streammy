@@ -4,8 +4,9 @@ import '../css/app.css';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { createInertiaApp } from '@inertiajs/react';
+import { ConfirmHost } from '@/Components/ConfirmModal';
 
-const appName = window.document.getElementsByTagName('title')[0]?.innerText || 'StreamPulse';
+const appName = window.document.getElementsByTagName('title')[0]?.innerText || 'StreamVerse';
 
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,
@@ -19,7 +20,12 @@ createInertiaApp({
     },
     setup({ el, App, props }) {
         const root = createRoot(el);
-        root.render(<App {...props} />);
+        root.render(
+            <>
+                <App {...props} />
+                <ConfirmHost />
+            </>,
+        );
     },
     progress: {
         color: '#7C3AED',

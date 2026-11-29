@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Head, router } from '@inertiajs/react';
 import { User } from '@/types';
 import AdminLayout from '@/Components/AdminLayout';
-import { Users, Search, Shield, Ban, Check, Edit2 } from 'lucide-react';
+import { confirmDialog } from '@/Components/ConfirmModal';
+import { Users, Search, Shield, Ban, Check, Edit2, Trash2, AlertTriangle } from 'lucide-react';
 
 interface AdminUsersProps {
     users: {
@@ -34,6 +35,38 @@ export default function AdminUsers({ users, filters }: AdminUsersProps) {
         setRoleInput(u.role);
         setIsSuspended(u.is_suspended);
         setIsBanned(u.is_banned);
+    };
+
+    const handleToggleSuspend = async (u: User) => {
+        if (await confirmDialog({
+            title: `${u.is_suspended ? 'Unsuspend' : 'Suspend'} @${u.username}?`,
+            message: u.is_suspended
+                ? 'This user will regain access to their account.'
+                : 'This user will be signed out and blocked from using their account.',
+            confirmText: u.is_suspended ? 'Unsuspend' : 'Suspend',
+            variant: u.is_suspended ? 'primary' : 'danger',
+        })) {
+            router.post(`/admin/users/${u.id}/suspend`, {}, {
+                preserveScroll: true,
+            });
+        }
+    };
+
+    const handleDeleteUser = async (u: User) => {
+        if (await confirmDialog({
+            title: `Permanently delete @${u.username}?`,
+            message: 'This will delete their channel, streams, recordings, and comments. This cannot be undone.',
+            confirmText: 'Delete User',
+            cancelText: 'Cancel',
+            variant: 'danger',
+        })) {
+            router.delete(`/admin/users/${u.id}`, {
+                preserveScroll: true,
+                onSuccess: () => {
+                    if (selectedUser?.id === u.id) setSelectedUser(null);
+                },
+            });
+        }
     };
 
     const handleSaveUser = (e: React.FormEvent) => {
@@ -143,12 +176,34 @@ export default function AdminUsers({ users, filters }: AdminUsersProps) {
                                             {new Date(u.created_at).toLocaleDateString()}
                                         </td>
                                         <td className="py-3 px-4 text-right">
-                                            <button
-                                                onClick={() => openEditModal(u)}
-                                                className="px-3 py-1 bg-[#F5F0FF] border border-[#E9DDFB] hover:bg-[#EDE3FF] text-[#7C3AED] font-bold rounded-xl text-xs transition"
-                                            >
-                                                Edit
-                                            </button>
+                                            <div className="flex items-center justify-end gap-1.5">
+                                                <button
+                                                    onClick={() => handleToggleSuspend(u)}
+                                                    className={`px-2.5 py-1 rounded-xl text-xs font-bold transition border ${
+                                                        u.is_suspended
+                                                            ? 'bg-[#16A34A]/10 text-[#16A34A] border-[#16A34A]/20 hover:bg-[#16A34A]/20'
+                                                            : 'bg-[#F59E0B]/10 text-[#F59E0B] border-[#F59E0B]/20 hover:bg-[#F59E0B]/20'
+                                                    }`}
+                                                    title={u.is_suspended ? 'Unsuspend User Account' : 'Suspend Broadcast & User Permissions'}
+                                                >
+                                                    {u.is_suspended ? 'Unsuspend' : 'Suspend'}
+                                                </button>
+
+                                                <button
+                                                    onClick={() => openEditModal(u)}
+                                                    className="px-2.5 py-1 bg-[#F5F0FF] border border-[#E9DDFB] hover:bg-[#EDE3FF] text-[#7C3AED] font-bold rounded-xl text-xs transition"
+                                                >
+                                                    Edit
+                                                </button>
+
+                                                <button
+                                                    onClick={() => handleDeleteUser(u)}
+                                                    className="p-1.5 rounded-xl bg-white border border-[#EF4444]/20 hover:bg-[#EF4444]/10 text-[#EF4444] transition"
+                                                    title="Permanently Delete User"
+                                                >
+                                                    <Trash2 className="w-3.5 h-3.5" />
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}
@@ -202,24 +257,35 @@ export default function AdminUsers({ users, filters }: AdminUsersProps) {
                                         onChange={(e) => setIsBanned(e.target.checked)}
                                         className="rounded border-[#E9DDFB] text-[#EF4444] focus:ring-[#EF4444]"
                                     />
-                                    <span>Permanently Ban Account from StreamPulse</span>
+                                    <span>Permanently Ban Account from StreamVerse</span>
                                 </label>
                             </div>
 
-                            <div className="flex justify-end gap-2 pt-4">
+                            <div className="flex items-center justify-between pt-4 border-t border-[#F5F0FF]">
                                 <button
                                     type="button"
-                                    onClick={() => setSelectedUser(null)}
-                                    className="px-4 py-2 font-semibold text-[#746783]"
+                                    onClick={() => handleDeleteUser(selectedUser)}
+                                    className="px-3 py-1.5 rounded-xl border border-[#EF4444]/20 bg-[#EF4444]/10 hover:bg-[#EF4444]/20 text-[#EF4444] font-bold text-xs transition flex items-center gap-1.5"
                                 >
-                                    Cancel
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                    <span>Delete Account</span>
                                 </button>
-                                <button
-                                    type="submit"
-                                    className="px-5 py-2 bg-gradient-primary text-white font-bold rounded-xl shadow-md"
-                                >
-                                    Save Changes
-                                </button>
+
+                                <div className="flex gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => setSelectedUser(null)}
+                                        className="px-4 py-2 font-semibold text-[#746783]"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        className="px-5 py-2 bg-gradient-primary text-white font-bold rounded-xl shadow-md hover:opacity-95"
+                                    >
+                                        Save Changes
+                                    </button>
+                                </div>
                             </div>
                         </form>
                     </div>

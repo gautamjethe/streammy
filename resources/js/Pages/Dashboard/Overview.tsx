@@ -1,7 +1,8 @@
 import React from 'react';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { Channel, Stream, Recording } from '@/types';
 import DashboardLayout from '@/Components/DashboardLayout';
+import { confirmDialog } from '@/Components/ConfirmModal';
 import {
     Users,
     Eye,
@@ -12,6 +13,10 @@ import {
     TrendingUp,
     Clock,
     Play,
+    Square,
+    CheckCircle2,
+    AlertCircle,
+    Activity,
 } from 'lucide-react';
 
 interface OverviewProps {
@@ -28,6 +33,14 @@ interface OverviewProps {
     recentStreams: Stream[];
     recentRecordings: Recording[];
     chartData: Array<{ day: string; viewers: number; hours: number }>;
+    mediaMtxStatus?: {
+        connected: boolean;
+        latency_ms: number;
+        host: string;
+        rtmp_port: number;
+        api_port: number;
+        checked_at: string;
+    };
 }
 
 export default function Overview({
@@ -37,6 +50,7 @@ export default function Overview({
     recentStreams,
     recentRecordings,
     chartData,
+    mediaMtxStatus,
 }: OverviewProps) {
     const maxChartValue = Math.max(...chartData.map((d) => d.viewers), 100);
 
@@ -64,7 +78,7 @@ export default function Overview({
                             <Radio className={`w-7 h-7 ${stats.isLive ? 'animate-pulse text-[#EF4444]' : ''}`} />
                         </div>
                         <div>
-                            <div className="flex items-center gap-2 mb-1">
+                            <div className="flex flex-wrap items-center gap-2 mb-1">
                                 <span
                                     className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${
                                         stats.isLive ? 'bg-[#EF4444] text-white' : 'bg-[#F5F0FF] text-[#746783]'
@@ -75,6 +89,22 @@ export default function Overview({
                                 {stats.isLive && (
                                     <span className="text-xs font-semibold opacity-90">
                                         {currentStream?.current_viewers ?? 0} Concurrent Viewers
+                                    </span>
+                                )}
+
+                                {/* MediaMTX Server Connection Status */}
+                                {mediaMtxStatus && (
+                                    <span
+                                        className={`flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                                            mediaMtxStatus.connected
+                                                ? 'bg-[#16A34A]/15 text-[#16A34A] border border-[#16A34A]/25'
+                                                : 'bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/25'
+                                        }`}
+                                    >
+                                        <span className={`w-1.5 h-1.5 rounded-full ${mediaMtxStatus.connected ? 'bg-[#16A34A] animate-pulse' : 'bg-[#F59E0B]'}`} />
+                                        <span>
+                                            MediaMTX {mediaMtxStatus.connected ? `Connected (${mediaMtxStatus.latency_ms}ms)` : 'Standby (Port 1935)'}
+                                        </span>
                                     </span>
                                 )}
                             </div>
@@ -88,6 +118,25 @@ export default function Overview({
                     </div>
 
                     <div className="flex items-center gap-3 shrink-0">
+                        {stats.isLive && (
+                            <button
+                                onClick={async () => {
+                                    if (await confirmDialog({
+                                        title: 'End your live stream?',
+                                        message: 'Your broadcast will stop and viewers will be disconnected.',
+                                        confirmText: 'End Stream',
+                                        cancelText: 'Keep Streaming',
+                                        variant: 'danger',
+                                    })) {
+                                        router.post('/dashboard/stream/end');
+                                    }
+                                }}
+                                className="px-5 py-2.5 rounded-xl bg-[#EF4444] hover:bg-[#DC2626] text-white font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-red-500/30 transition hover:scale-105"
+                            >
+                                <Square className="w-3.5 h-3.5 fill-white" />
+                                <span>End Stream</span>
+                            </button>
+                        )}
                         <Link
                             href="/dashboard/settings"
                             className={`px-4 py-2.5 rounded-xl text-xs font-bold transition ${
@@ -169,18 +218,24 @@ export default function Overview({
                     </div>
 
                     {/* CSS Bar Chart */}
-                    <div className="h-44 pt-6 flex items-end justify-between gap-2 border-b border-[#F5F0FF]">
+                    <div className="h-44 pt-6 flex items-stretch justify-between gap-2 border-b border-[#F5F0FF]">
                         {chartData.map((d, i) => {
-                            const barHeight = Math.max(15, Math.round((d.viewers / maxChartValue) * 100));
+                            const barHeight = d.viewers > 0 ? Math.max(4, Math.round((d.viewers / maxChartValue) * 100)) : 0;
                             return (
-                                <div key={i} className="flex-1 flex flex-col items-center gap-2 group">
-                                    <div className="text-[10px] font-bold text-[#7C3AED] opacity-0 group-hover:opacity-100 transition">
-                                        {d.viewers}
+                                <div
+                                    key={i}
+                                    className="flex-1 min-w-0 flex flex-col items-center gap-2 group"
+                                    title={`${d.date}: ${d.viewers} peak viewers`}
+                                >
+                                    <div className="h-4 text-[10px] font-bold text-[#7C3AED] opacity-0 group-hover:opacity-100 transition">
+                                        {d.viewers > 0 ? d.viewers : ''}
                                     </div>
-                                    <div
-                                        style={{ height: `${barHeight}%` }}
-                                        className="w-full max-w-[36px] bg-gradient-primary rounded-t-xl group-hover:brightness-110 transition-all cursor-pointer shadow-sm shadow-[#7C3AED]/20"
-                                    />
+                                    <div className="flex-1 w-full min-h-0 flex items-end justify-center">
+                                        <div
+                                            style={{ height: `${barHeight}%` }}
+                                            className="w-full max-w-[36px] bg-gradient-primary rounded-t-xl group-hover:brightness-110 transition-all cursor-pointer shadow-sm shadow-[#7C3AED]/20"
+                                        />
+                                    </div>
                                     <span className="text-xs font-bold text-[#746783]">{d.day}</span>
                                 </div>
                             );
@@ -228,7 +283,7 @@ export default function Overview({
                                             </div>
                                         </div>
                                         <Link
-                                            href={`/videos/${vod.id}`}
+                                            href={`/videos/${vod.unique_id || vod.id}`}
                                             className="p-2 rounded-xl text-[#7C3AED] hover:bg-white transition"
                                             title="Play VOD"
                                         >

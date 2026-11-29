@@ -17,10 +17,89 @@ use Inertia\Response;
 class LiveStreamController extends Controller
 {
     /**
+     * Watch Live Stream or Ended Stream by 8-character unique alphanumeric ID (e.g. /stream/v8n2k9lq)
+     */
+    public function watchByCode(string $code): Response|\Illuminate\Http\RedirectResponse
+    {
+        $stream = Stream::where('unique_id', $code)
+            ->with(['channel.user', 'category'])
+            ->first();
+
+        if (! $stream) {
+            // Check if fallback to ID or channel slug
+            if (is_numeric($code)) {
+                $stream = Stream::with(['channel.user', 'category'])->find((int) $code);
+                if ($stream && ! empty($stream->unique_id)) {
+                    return redirect()->route('stream.watch.code', ['code' => $stream->unique_id]);
+                }
+            }
+            if (! $stream) {
+                $channel = Channel::where('slug', $code)->first();
+                if ($channel) {
+                    $activeStream = $channel->currentStream ?: Stream::where('channel_id', $channel->id)->orderByDesc('id')->first();
+                    if ($activeStream && ! empty($activeStream->unique_id)) {
+                        return redirect()->route('stream.watch.code', ['code' => $activeStream->unique_id]);
+                    }
+                    return $this->watch($channel->slug);
+                }
+                abort(404, 'Stream not found');
+            }
+        }
+
+        $channel = $stream->channel;
+        $user = Auth::user();
+
+        // If scheduled date and time has arrived/passed, auto-activate into LIVE mode
+        if ($stream->is_scheduled && ! $stream->is_live && $stream->scheduled_for && now()->greaterThanOrEqualTo($stream->scheduled_for)) {
+            \App\Jobs\GoLiveScheduledStreamJob::dispatchSync($stream->id);
+            $stream->refresh();
+            $channel->refresh();
+        }
+
+        $isFollowing = $channel->isFollowedBy($user);
+        $isModerator = $channel->isModeratedBy($user);
+
+        // 4 Quality HLS URLs: 1080p, 720p, 480p, 360p
+        $hlsBase = rtrim(config('services.mediamtx.hls_base_url', 'https://stream.example.com'), '/');
+        $qualities = [
+            '1080p' => "{$hlsBase}/{$channel->slug}_1080/index.m3u8",
+            '720p' => "{$hlsBase}/{$channel->slug}_720/index.m3u8",
+            '480p' => "{$hlsBase}/{$channel->slug}_480/index.m3u8",
+            '360p' => "{$hlsBase}/{$channel->slug}_360/index.m3u8",
+        ];
+
+        // Initial recent chat messages (last 50)
+        $initialMessages = ChatMessage::where('stream_id', $stream->id)
+            ->where('is_deleted', false)
+            ->with('user:id,name,username,avatar_url')
+            ->orderBy('id', 'asc')
+            ->limit(50)
+            ->get();
+
+        // Related live streams
+        $relatedStreams = Stream::where('is_live', true)
+            ->where('visibility', 'public')
+            ->where('id', '!=', $stream->id)
+            ->with(['channel.user', 'category'])
+            ->limit(4)
+            ->get();
+
+        return Inertia::render('Watch', [
+            'channel' => $channel,
+            'stream' => $stream,
+            'qualities' => $qualities,
+            'isFollowing' => $isFollowing,
+            'isModerator' => $isModerator,
+            'initialMessages' => $initialMessages,
+            'relatedStreams' => $relatedStreams,
+        ]);
+    }
+
+    /**
      * Main Live Stream Watch page.
      * Twitch-style video player with 4 independent qualities, chat, streamer profile, and recommendations.
      */
-    public function watch(string $username): Response
+    public function watch(string $username): Response|\Illuminate\Http\RedirectResponse
     {
         $channel = Channel::where('slug', $username)
             ->with(['user', 'currentStream.category'])
@@ -37,6 +116,11 @@ class LiveStreamController extends Controller
                 ->first();
         }
 
+        // Redirect to unique stream slug (/stream/{unique-id}) so URL in browser is always canonical /stream/{unique-id}
+        if ($stream && ! empty($stream->unique_id)) {
+            return redirect()->route('stream.watch.code', ['code' => $stream->unique_id]);
+        }
+
         $isFollowing = $channel->isFollowedBy($user);
         $isModerator = $channel->isModeratedBy($user);
 
@@ -48,9 +132,6 @@ class LiveStreamController extends Controller
             '480p' => "{$hlsBase}/{$channel->slug}_480/index.m3u8",
             '360p' => "{$hlsBase}/{$channel->slug}_360/index.m3u8",
         ];
-
-        // Demo fallback stream if local development or MediaMTX is not yet streaming
-        $demoStreamUrl = 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';
 
         // Initial recent chat messages (last 50)
         $initialMessages = $stream ? ChatMessage::where('stream_id', $stream->id)
@@ -72,7 +153,6 @@ class LiveStreamController extends Controller
             'channel' => $channel,
             'stream' => $stream,
             'qualities' => $qualities,
-            'demoStreamUrl' => $demoStreamUrl,
             'isFollowing' => $isFollowing,
             'isModerator' => $isModerator,
             'initialMessages' => $initialMessages,
@@ -95,7 +175,7 @@ class LiveStreamController extends Controller
         }
 
         // Upsert viewer session with 90s expiration window
-        ViewerSession::updateOrCreate(
+        $session = ViewerSession::updateOrCreate(
             [
                 'stream_id' => $stream->id,
                 'session_token' => $sessionToken,
@@ -107,6 +187,11 @@ class LiveStreamController extends Controller
                 'expires_at' => now()->addSeconds(90),
             ]
         );
+
+        // A new viewer session for this stream counts as one view (unique per browser per stream)
+        if ($session->wasRecentlyCreated) {
+            Stream::whereKey($stream->id)->increment('total_views');
+        }
 
         // Count active viewer sessions within valid heartbeat window
         $activeCount = ViewerSession::where('stream_id', $stream->id)

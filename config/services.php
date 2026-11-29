@@ -40,8 +40,10 @@ return [
         'rtmp_port' => env('MEDIAMTX_RTMP_PORT', 1935),
         'hls_base_url' => env('MEDIAMTX_HLS_BASE_URL', 'https://stream.example.com'),
         'control_url' => env('MEDIAMTX_CONTROL_URL', 'http://127.0.0.1:9997'),
+        'control_user' => env('MEDIAMTX_CONTROL_USER', null),
+        'control_password' => env('MEDIAMTX_CONTROL_PASSWORD', null),
         'control_secret' => env('MEDIAMTX_CONTROL_SECRET', 'secret'),
-        'recording_disk' => env('RECORDING_DISK', 'local'),
+        'webhook_secret' => env('MEDIAMTX_WEBHOOK_SECRET', null),        'recording_disk' => env('RECORDING_DISK', 'local'),
         'recording_path' => env('RECORDING_PATH', '/var/lib/mediamtx/recordings'),
     ],
 

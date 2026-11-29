@@ -110,9 +110,10 @@ sudo systemctl enable --now laravel-worker
 sudo apt update && sudo apt upgrade -y
 sudo apt install -y nginx certbot python3-certbot-nginx curl wget
 
-# Download latest stable MediaMTX
-wget https://github.com/bluenviron/mediamtx/releases/download/v1.9.3/mediamtx_v1.9.3_linux_amd64.tar.gz
-tar -xzf mediamtx_v1.9.3_linux_amd64.tar.gz
+# Download MediaMTX (releases: https://github.com/bluenviron/mediamtx/releases)
+MTX_VERSION=vX.Y.Z   # replace with the version you run (>= v1.18 needs the hlsCDNSecret step in Step 3b)
+wget https://github.com/bluenviron/mediamtx/releases/download/${MTX_VERSION}/mediamtx_${MTX_VERSION}_linux_amd64.tar.gz
+tar -xzf mediamtx_${MTX_VERSION}_linux_amd64.tar.gz
 sudo mv mediamtx /usr/local/bin/
 
 # Create user & storage directory
@@ -137,6 +138,18 @@ sudo ln -s /etc/nginx/sites-available/stream.conf /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
 sudo certbot --nginx -d stream.example.com
 ```
+
+### Step 3b: HLS CDN secret (REQUIRED for MediaMTX >= 1.18)
+MediaMTX 1.18+ tracks HLS viewers with cookies / `?session=` query params. Behind nginx with a
+cross-origin player this breaks playback (302 `cookieCheck`, 401 `session not found`, 404 /
+cancelled `*_init.mp4` + segments, video freezes after ~5s). Make nginx a trusted "CDN":
+```bash
+SECRET=$(openssl rand -hex 24)
+sudo sed -i "s/CHANGE_ME_HLS_CDN_SECRET/$SECRET/" /etc/mediamtx/mediamtx.yml /etc/nginx/sites-available/stream.conf
+sudo systemctl restart mediamtx && sudo nginx -t && sudo systemctl reload nginx
+```
+The same secret must be in `hlsCDNSecret` (mediamtx.yml) and `proxy_set_header Authorization "Bearer ..."` (nginx).
+Verify: `curl -i https://stream.example.com/CHANNEL_1080/index.m3u8` must NOT return a 302 `cookieCheck`.
 
 ### Step 4: Firewall Configuration
 ```bash

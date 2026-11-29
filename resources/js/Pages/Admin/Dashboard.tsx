@@ -2,6 +2,7 @@ import React from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import { User, Stream } from '@/types';
 import AdminLayout from '@/Components/AdminLayout';
+import { confirmDialog } from '@/Components/ConfirmModal';
 import {
     Users,
     Radio,
@@ -32,8 +33,14 @@ interface AdminDashboardProps {
 }
 
 export default function AdminDashboard({ metrics, recentUsers, activeStreams }: AdminDashboardProps) {
-    const handleStopStream = (streamId: number) => {
-        if (confirm('Are you sure you want to forcibly stop this live stream?')) {
+    const handleStopStream = async (streamId: number) => {
+        if (await confirmDialog({
+            title: 'Force stop this stream?',
+            message: 'The live broadcast will be stopped immediately.',
+            confirmText: 'Stop Stream',
+            cancelText: 'Cancel',
+            variant: 'danger',
+        })) {
             router.post(`/admin/streams/${streamId}/stop`);
         }
     };
@@ -151,7 +158,7 @@ export default function AdminDashboard({ metrics, recentUsers, activeStreams }: 
                                             </td>
                                             <td className="py-3 px-4 text-right space-x-2">
                                                 <Link
-                                                    href={`/watch/${s.channel?.slug}`}
+                                                    href={s.unique_id ? `/stream/${s.unique_id}` : `/stream/${s.channel?.slug || s.id}`}
                                                     className="px-2.5 py-1 bg-[#F5F0FF] text-[#7C3AED] rounded-lg font-bold hover:bg-[#EDE3FF]"
                                                 >
                                                     Watch

@@ -40,15 +40,31 @@ rtmpAddress: :1935
 rtmpEncryption: "no"
 
 # 2. HLS Playback (Viewers & Web Player)
+# MediaMTX listens only on localhost; nginx (vps2-streaming.conf) is the public entrypoint.
 hls: yes
 hlsAddress: 127.0.0.1:8888
-hlsAlwaysRemux: no
-hlsVariant: lowLatency # Low-Latency HLS (LL-HLS)
+hlsAlwaysRemux: yes # Keep the muxer alive while a publisher is connected (no 404 on first request)
+
+# IMPORTANT (MediaMTX >= 1.18): HLS "sessions" are tracked with cookies / ?session= query params.
+# Behind nginx + a cross-origin player (app domain != stream domain) the session is lost,
+# which causes 401 "session not found", 404s on *_init.mp4 / *_seg*.mp4 and cancelled
+# requests, so the video freezes after a few seconds.
+# Fix: nginx injects "Authorization: Bearer <hlsCDNSecret>" on every proxied request, which
+# makes MediaMTX treat nginx as a trusted CDN and disables the session system entirely.
+# The value MUST be identical to the one in nginx/vps2-streaming.conf.
+hlsCDNSecret: CHANGE_ME_HLS_CDN_SECRET
+
+# fmp4 = plain (non low-latency) HLS with fMP4 segments. Stable behind a reverse proxy and
+# matches hls.js (lowLatencyMode: false). Use `lowLatency` only if the player enables
+# lowLatencyMode and nginx buffering is disabled.
+hlsVariant: fmp4
 hlsSegmentCount: 7
-hlsSegmentDuration: 2s
-hlsPartDuration: 500ms
+hlsSegmentDuration: 2s # Keep OBS keyframe interval at 2s
+hlsPartDuration: 500ms # Only used by the lowLatency variant
 hlsSegmentMaxSize: 50M
-hlsAllowOrigin: '*'
+hlsMuxerCloseAfter: 60s
+hlsAllowOrigins: ['*'] # MediaMTX sends CORS headers; nginx must NOT add them again
+hlsTrustedProxies: ['127.0.0.1']
 hlsEncryption: no
 
 # 3. WebRTC & SRT (Disabled initially as per requirements)
@@ -66,19 +82,22 @@ pathDefaults:
   record: no # Recording is disabled by default
 
 paths:
-  # 1080p Stream Path Template (Recording Enabled when requested by Broadcaster)
-  # When recording is dynamically enabled via API or config:
-  # Only the 1080p feed is saved to disk; 720p/480p/360p are never recorded.
+  # 1080p Stream Path: the ONLY feed that is recorded (720p/480p/360p never are).
+  # MediaMTX records every 1080p broadcast to disk. When a recording file is finished it runs
+  # /usr/local/bin/mediamtx-recording-complete.sh, which tells Laravel; Laravel keeps the file
+  # (creates the VOD) only if the streamer left "Save past broadcast" ON, otherwise the script
+  # deletes it.
   "~^([a-zA-Z0-9_-]+)_1080$":
     source: publisher
-    record: no # Controlled dynamically via Laravel MediaMTX API per stream
-    recordPath: /var/lib/mediamtx/recordings/%path/%Y-%m-%d_%H-%M-%S
+    record: yes
+    # Files end up as /var/lib/mediamtx/recordings/<channel>_1080/<timestamp>.mp4
+    # (nginx serves this directory under /vod/). The extension is added automatically.
+    recordPath: /var/lib/mediamtx/recordings/%path/%Y-%m-%d_%H-%M-%S-%f
     recordFormat: fmp4
     recordPartDuration: 2s
-    recordSegmentDuration: 1h
-    recordDeleteAfter: 0 # Retained until Laravel lifecycle worker cleans up
-    # Webhook on recording segment/stream completion
-    runOnRecordSegmentComplete: curl -X POST https://example.com/api/mediamtx/recording-complete -H "Content-Type: application/json" -d '{"channel":"$1","stream_id":0,"file_path":"$RECORD_PATH"}'
+    recordSegmentDuration: 12h # one file per broadcast (a new file starts after a reconnect)
+    recordDeleteAfter: 0s # never auto-delete; the script/Laravel decide
+    runOnRecordSegmentComplete: /usr/local/bin/mediamtx-recording-complete.sh
 
   # 720p Stream Path (Live Playback Only, Never Recorded)
   "~^([a-zA-Z0-9_-]+)_720$":
@@ -96,6 +115,6 @@ paths:
     record: no
 
   # Catch-all fallback path
-  all:
+  all_others:
     source: publisher
     record: no

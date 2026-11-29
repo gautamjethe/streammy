@@ -2,6 +2,7 @@ import React from 'react';
 import { Head, useForm } from '@inertiajs/react';
 import { User } from '@/types';
 import DashboardLayout from '@/Components/DashboardLayout';
+import ImageUploader from '@/Components/ImageUploader';
 import { User as UserIcon, Lock, Save, Link as LinkIcon, Tv } from 'lucide-react';
 
 interface ProfileEditProps {
@@ -57,7 +58,7 @@ export default function ProfileEdit({ profileUser }: ProfileEditProps) {
                         <div>
                             <h2 className="text-lg font-extrabold text-[#211533]">Profile & Channel Details</h2>
                             <p className="text-xs text-[#746783]">
-                                Customise your public appearance across StreamPulse.
+                                Customise your public appearance across StreamVerse.
                             </p>
                         </div>
                     </div>
@@ -106,32 +107,24 @@ export default function ProfileEdit({ profileUser }: ProfileEditProps) {
                             />
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label className="block text-xs font-bold text-[#211533] uppercase mb-1">
-                                    Avatar Image URL
-                                </label>
-                                <input
-                                    type="url"
-                                    value={profileForm.data.avatar_url}
-                                    onChange={(e) => profileForm.setData('avatar_url', e.target.value)}
-                                    placeholder="https://images.unsplash.com/..."
-                                    className="w-full px-3.5 py-2.5 text-xs bg-[#FAF8FF] border border-[#E9DDFB] rounded-xl focus:ring-2 focus:ring-[#7C3AED]"
-                                />
-                            </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+                            <ImageUploader
+                                label="Profile Avatar Photo"
+                                value={profileForm.data.avatar_url}
+                                onChange={(url) => profileForm.setData('avatar_url', url)}
+                                type="avatar"
+                                aspectRatio="square"
+                                helperText="Upload a square JPEG/PNG avatar (max 10MB)"
+                            />
 
-                            <div>
-                                <label className="block text-xs font-bold text-[#211533] uppercase mb-1">
-                                    Banner Image URL
-                                </label>
-                                <input
-                                    type="url"
-                                    value={profileForm.data.banner_url}
-                                    onChange={(e) => profileForm.setData('banner_url', e.target.value)}
-                                    placeholder="https://images.unsplash.com/..."
-                                    className="w-full px-3.5 py-2.5 text-xs bg-[#FAF8FF] border border-[#E9DDFB] rounded-xl focus:ring-2 focus:ring-[#7C3AED]"
-                                />
-                            </div>
+                            <ImageUploader
+                                label="Channel Banner Photo"
+                                value={profileForm.data.banner_url}
+                                onChange={(url) => profileForm.setData('banner_url', url)}
+                                type="banner"
+                                aspectRatio="banner"
+                                helperText="Upload a wide banner image for your channel header (recommended 1920x480)"
+                            />
                         </div>
 
                         {/* Social Links */}

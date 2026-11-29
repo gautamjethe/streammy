@@ -24,6 +24,7 @@ export interface Channel {
     avatar_url: string | null;
     banner_url: string | null;
     is_live: boolean;
+    is_verified?: boolean;
     stream_key?: string;
     followers_count: number;
     social_links: {
@@ -34,6 +35,7 @@ export interface Channel {
     } | null;
     user?: User;
     current_stream?: Stream;
+    schedules?: ChannelSchedule[];
 }
 
 export interface Category {
@@ -48,8 +50,21 @@ export interface Category {
     total_viewers?: number;
 }
 
+export interface ChannelSchedule {
+    id: number;
+    channel_id: number;
+    day_of_week: 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
+    start_time: string;
+    end_time: string;
+    title: string | null;
+    category_id: number | null;
+    is_active: boolean;
+    category?: Category;
+}
+
 export interface Stream {
     id: number;
+    unique_id: string;
     channel_id: number;
     category_id: number | null;
     title: string;
@@ -65,12 +80,15 @@ export interface Stream {
     total_views: number;
     started_at: string | null;
     ended_at: string | null;
+    scheduled_for: string | null;
+    is_scheduled: boolean;
     channel?: Channel;
     category?: Category;
 }
 
 export interface Recording {
     id: number;
+    unique_id: string;
     stream_id: number;
     channel_id: number;
     title: string;

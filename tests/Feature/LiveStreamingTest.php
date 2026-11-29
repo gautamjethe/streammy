@@ -24,7 +24,7 @@ class LiveStreamingTest extends TestCase
             'is_live' => true,
         ]);
 
-        Stream::create([
+        $stream = Stream::create([
             'channel_id' => $channel->id,
             'title' => 'Ninja Live Streaming',
             'is_live' => true,
@@ -33,7 +33,10 @@ class LiveStreamingTest extends TestCase
         ]);
 
         $response = $this->get("/watch/{$channel->slug}");
-        $response->assertStatus(200);
+        $response->assertRedirect("/stream/{$stream->unique_id}");
+
+        $streamResponse = $this->get("/stream/{$stream->unique_id}");
+        $streamResponse->assertStatus(200);
     }
 
     public function test_viewer_heartbeat_updates_presence(): void

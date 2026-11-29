@@ -50,7 +50,7 @@ class HandleInertiaRequests extends Middleware
                 'error' => fn () => $request->session()->get('error'),
                 'warning' => fn () => $request->session()->get('warning'),
             ],
-            'appName' => config('app.name', 'StreamPulse'),
+            'appName' => config('app.name', 'StreamVerse'),
             'streamingConfig' => [
                 'rtmpHost' => config('services.mediamtx.host', env('MEDIAMTX_HOST', 'stream.example.com')),
                 'rtmpPort' => (int) config('services.mediamtx.rtmp_port', env('MEDIAMTX_RTMP_PORT', 1935)),

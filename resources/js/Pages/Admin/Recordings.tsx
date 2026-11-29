@@ -2,6 +2,7 @@ import React from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import { Recording } from '@/types';
 import AdminLayout from '@/Components/AdminLayout';
+import { confirmDialog } from '@/Components/ConfirmModal';
 import { Film, Trash2, Play, HardDrive, Globe, Lock } from 'lucide-react';
 
 interface AdminRecordingsProps {
@@ -14,8 +15,14 @@ interface AdminRecordingsProps {
 }
 
 export default function AdminRecordings({ recordings, totalStorage }: AdminRecordingsProps) {
-    const handleDelete = (id: number) => {
-        if (confirm('Delete this recording from MediaMTX storage and database?')) {
+    const handleDelete = async (id: number) => {
+        if (await confirmDialog({
+            title: 'Delete this recording?',
+            message: 'It will be removed from MediaMTX storage and the database.',
+            confirmText: 'Delete Recording',
+            cancelText: 'Keep It',
+            variant: 'danger',
+        })) {
             router.delete(`/admin/recordings/${id}`);
         }
     };
@@ -78,7 +85,7 @@ export default function AdminRecordings({ recordings, totalStorage }: AdminRecor
                                         </td>
                                         <td className="py-3 px-4 text-right space-x-2">
                                             <Link
-                                                href={`/videos/${vod.id}`}
+                                                href={`/videos/${vod.unique_id || vod.id}`}
                                                 className="p-1.5 rounded-lg text-[#7C3AED] hover:bg-[#EDE3FF] inline-block"
                                                 title="Play VOD"
                                             >

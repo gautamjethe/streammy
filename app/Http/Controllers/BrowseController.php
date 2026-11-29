@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\Channel;
 use App\Models\Stream;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -54,6 +55,53 @@ class BrowseController extends Controller
                 'sort' => $sort,
                 'q' => $search,
             ],
+        ]);
+    }
+
+    public function following(Request $request): Response
+    {
+        $user = $request->user();
+
+        if ($user) {
+            $followedChannelIds = $user->following()->pluck('channels.id');
+            $streams = Stream::where('is_live', true)
+                ->where('visibility', 'public')
+                ->whereIn('channel_id', $followedChannelIds)
+                ->with(['channel.user', 'category'])
+                ->orderByDesc('current_viewers')
+                ->paginate(12)
+                ->withQueryString();
+
+            $followedChannels = Channel::whereIn('id', $followedChannelIds)
+                ->with('user')
+                ->get();
+
+            $recommendedStreams = Stream::where('is_live', true)
+                ->where('visibility', 'public')
+                ->whereNotIn('channel_id', $followedChannelIds)
+                ->with(['channel.user', 'category'])
+                ->orderByDesc('current_viewers')
+                ->limit(8)
+                ->get();
+        } else {
+            $streams = Stream::where('is_live', true)
+                ->where('visibility', 'public')
+                ->with(['channel.user', 'category'])
+                ->orderByDesc('current_viewers')
+                ->paginate(12)
+                ->withQueryString();
+
+            $followedChannels = collect();
+            $recommendedStreams = $streams->items();
+        }
+
+        $categories = Category::where('is_visible', true)->orderBy('name')->get();
+
+        return Inertia::render('Following', [
+            'streams' => $streams,
+            'followedChannels' => $followedChannels,
+            'recommendedStreams' => $recommendedStreams,
+            'categories' => $categories,
         ]);
     }
 }

@@ -22,6 +22,7 @@ class Channel extends Model
         'avatar_url',
         'banner_url',
         'is_live',
+        'is_verified',
         'current_stream_id',
         'followers_count',
         'social_links',
@@ -35,6 +36,7 @@ class Channel extends Model
     {
         return [
             'is_live' => 'boolean',
+            'is_verified' => 'boolean',
             'social_links' => 'array',
             'chat_slow_mode' => 'integer',
             'chat_followers_only' => 'boolean',
@@ -84,6 +86,11 @@ class Channel extends Model
     public function bans(): HasMany
     {
         return $this->hasMany(ChatBan::class);
+    }
+
+    public function schedules(): HasMany
+    {
+        return $this->hasMany(ChannelSchedule::class)->orderBy('day_of_week')->orderBy('start_time');
     }
 
     public function isFollowedBy(?User $user): bool
