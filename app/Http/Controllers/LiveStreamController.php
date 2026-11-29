@@ -72,9 +72,11 @@ class LiveStreamController extends Controller
         $initialMessages = ChatMessage::where('stream_id', $stream->id)
             ->where('is_deleted', false)
             ->with('user:id,name,username,avatar_url')
-            ->orderBy('id', 'asc')
+            ->orderByDesc('id')
             ->limit(50)
-            ->get();
+            ->get()
+            ->reverse()
+            ->values();
 
         // Related live streams
         $relatedStreams = Stream::where('is_live', true)
@@ -137,9 +139,11 @@ class LiveStreamController extends Controller
         $initialMessages = $stream ? ChatMessage::where('stream_id', $stream->id)
             ->where('is_deleted', false)
             ->with('user:id,name,username,avatar_url')
-            ->orderBy('id', 'asc')
+            ->orderByDesc('id')
             ->limit(50)
-            ->get() : [];
+            ->get()
+            ->reverse()
+            ->values() : [];
 
         // Related live streams
         $relatedStreams = Stream::where('is_live', true)

@@ -22,9 +22,11 @@ class ChatController extends Controller
         $messages = ChatMessage::where('stream_id', $streamId)
             ->where('is_deleted', false)
             ->with('user:id,name,username,avatar_url')
-            ->orderBy('id', 'asc')
+            ->orderByDesc('id')
             ->limit(100)
-            ->get();
+            ->get()
+            ->reverse()   // newest 100, shown oldest -> newest
+            ->values();
 
         return response()->json($messages);
     }
