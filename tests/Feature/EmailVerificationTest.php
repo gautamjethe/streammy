@@ -76,7 +76,50 @@ class EmailVerificationTest extends TestCase
 
         $this->actingAs($user)->get($url)->assertRedirect(route('dashboard.overview'));
         $this->assertNotNull($user->fresh()->email_verified_at);
-        $this->actingAs($user)->get('/dashboard')->assertOk();
+        $this->actingAs($user->fresh())->get('/dashboard')->assertOk();
+    }
+
+    private function signedVerifyUrl(User $user): string
+    {
+        return URL::temporarySignedRoute('verification.verify', now()->addMinutes(60), [
+            'id' => $user->id,
+            'hash' => sha1($user->getEmailForVerification()),
+        ]);
+    }
+
+    public function test_verify_link_works_when_logged_out(): void
+    {
+        $user = User::factory()->unverified()->create();
+
+        $this->get($this->signedVerifyUrl($user))->assertRedirect(route('login'));
+
+        $this->assertNotNull($user->fresh()->email_verified_at);
+    }
+
+    public function test_verify_link_verifies_the_link_owner_even_when_another_account_is_logged_in(): void
+    {
+        $owner = User::factory()->unverified()->create();
+        $other = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($other)->get($this->signedVerifyUrl($owner))
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('success');
+
+        $this->assertNotNull($owner->fresh()->email_verified_at);
+        $this->assertGuest();
+        // The account that happened to be logged in is not touched by someone else's link
+        $this->assertEquals($other->email_verified_at?->timestamp, $other->fresh()->email_verified_at?->timestamp);
+    }
+
+    public function test_verify_link_is_rejected_after_the_email_address_changes(): void
+    {
+        $user = User::factory()->unverified()->create(['email' => 'old@example.com']);
+        $url = $this->signedVerifyUrl($user);
+
+        $user->update(['email' => 'new@example.com']);
+
+        $this->get($url)->assertForbidden();
+        $this->assertNull($user->fresh()->email_verified_at);
     }
 
     public function test_verification_link_with_wrong_hash_or_unsigned_is_rejected(): void

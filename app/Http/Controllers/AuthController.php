@@ -6,7 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Channel;
 use App\Models\StreamKey;
 use App\Models\User;
-use Illuminate\Foundation\Auth\EmailVerificationRequest;
+use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -122,13 +122,35 @@ class AuthController extends Controller
     /**
      * Link from the verification email (signed URL).
      */
-    public function verifyEmail(EmailVerificationRequest $request): RedirectResponse
+    public function verifyEmail(Request $request, int $id, string $hash): RedirectResponse
     {
-        $request->fulfill();
+        $user = User::findOrFail($id);
 
-        AuditLog::log('email_verified', 'user', $request->user()->id, null, $request->user()->id);
+        // The hash must match the email currently on the account (so an old link stops working after an email change)
+        if (! hash_equals(sha1($user->getEmailForVerification()), $hash)) {
+            abort(403, 'This verification link is invalid or has expired.');
+        }
 
-        return redirect()->route('dashboard.overview')->with('success', 'Email verified! You can now go live and chat.');
+        if (! $user->hasVerifiedEmail()) {
+            $user->markEmailAsVerified();
+            event(new Verified($user));
+            AuditLog::log('email_verified', 'user', $user->id, null, $user->id);
+        }
+
+        // Logged in as this account: go straight to the dashboard
+        if (Auth::check() && Auth::id() === $user->id) {
+            return redirect()->route('dashboard.overview')->with('success', 'Email verified! You can now go live and chat.');
+        }
+
+        // Someone else is logged in on this browser: sign them out so the login page is reachable
+        // (the login page sends logged-in users to their own dashboard instead)
+        if (Auth::check()) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
+
+        return redirect()->route('login')->with('success', 'Email verified! Please log in to continue.');
     }
 
     /**
