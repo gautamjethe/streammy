@@ -24,6 +24,8 @@ interface HomeProps {
     popularStreams?: Stream[];
     featuredCreators?: Channel[];
     featuredStream?: Stream | null;
+    // Channel IDs the logged-in viewer already follows
+    followedChannelIds?: number[];
     // Legacy fallback props
     recommendedStreams?: Stream[];
     trendingCategories?: Category[];
@@ -37,6 +39,7 @@ export default function Home({
     popularStreams,
     featuredCreators,
     featuredStream,
+    followedChannelIds,
     recommendedStreams,
     trendingCategories,
     popularStreamers,
@@ -61,7 +64,8 @@ export default function Home({
     };
 
     // Follow toggle handler for featured creators
-    const [followedIds, setFollowedIds] = useState<number[]>([]);
+    // Start from the channels the server says this viewer already follows
+    const [followedIds, setFollowedIds] = useState<number[]>(followedChannelIds ?? []);
     const handleFollowCreator = (creatorId: number) => {
         if (!auth.user) {
             router.get('/login');

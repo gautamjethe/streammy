@@ -49,12 +49,19 @@ class HomeController extends Controller
             $popularStreams = $liveChannels;
         }
 
+        // 6. Channels the logged-in viewer already follows (so the Follow buttons start in the right state)
+        $followedChannelIds = [];
+        if ($user = auth()->user()) {
+            $followedChannelIds = $user->following()->pluck('channels.id')->map(fn ($id) => (int) $id)->all();
+        }
+
         return Inertia::render('Home', [
             'featuredStream' => $featuredStream,
             'liveChannels' => $liveChannels,
             'categories' => $categories,
             'popularStreams' => $popularStreams,
             'featuredCreators' => $featuredCreators,
+            'followedChannelIds' => $followedChannelIds,
             // Legacy / backward-compatible props:
             'recommendedStreams' => $liveChannels,
             'trendingCategories' => $categories,
