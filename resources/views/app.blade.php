@@ -7,6 +7,10 @@
 
     <title inertia>{{ config('app.name', 'StreamVerse') }}</title>
 
+    <!-- Browser UI colour (address bar / tab strip on supporting browsers) -->
+    <meta name="theme-color" content="#7C3AED">
+    <meta name="msapplication-TileColor" content="#7C3AED">
+
     <!-- StreamVerse logo as the browser tab icon -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="shortcut icon" href="/favicon.svg" type="image/svg+xml">
