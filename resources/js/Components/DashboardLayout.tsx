@@ -46,7 +46,24 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
 
     return (
         <div className="min-h-screen bg-[#FAF8FF] text-[#211533] flex flex-col font-sans">
-            <Navbar onToggleSidebar={() => setMobileOpen(!mobileOpen)} />
+            <Navbar />
+
+            {/* Mobile-only bar: opens the dashboard sidebar (hidden on desktop where it is always visible) */}
+            <div className="md:hidden sticky top-14 z-30 bg-white/95 backdrop-blur-md border-b border-[#E9DDFB] px-4 py-2">
+                <button
+                    type="button"
+                    onClick={() => setMobileOpen(true)}
+                    className="w-full flex items-center gap-3 px-3 py-2 rounded-xl bg-[#F5F0FF] border border-[#E9DDFB] text-left active:scale-[0.99] transition"
+                    aria-label="Open dashboard menu"
+                >
+                    <Menu className="w-5 h-5 text-[#7C3AED] shrink-0" />
+                    <span className="text-xs font-extrabold text-[#211533]">Dashboard Menu</span>
+                    <span className="ml-auto text-[11px] font-semibold text-[#746783] truncate">
+                        {navItems.find((item) => item.href === currentPath)?.name ?? 'Creator Studio'}
+                    </span>
+                </button>
+            </div>
+
             <FlashMessage />
 
             <div className="flex-1 flex relative">
@@ -60,7 +77,7 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
 
                 {/* Streamer Dashboard Sidebar (No header overlap on desktop or mobile) */}
                 <aside
-                    className={`fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-[#E9DDFB] p-4 flex flex-col transition-transform duration-300 md:static md:translate-x-0 md:z-0 md:min-h-[calc(100vh-4rem)] shrink-0 ${
+                    className={`fixed inset-y-0 left-0 z-50 w-64 max-w-[85vw] overflow-y-auto md:overflow-visible bg-white border-r border-[#E9DDFB] p-4 flex flex-col transition-transform duration-300 md:static md:translate-x-0 md:z-0 md:min-h-[calc(100vh-4rem)] shrink-0 ${
                         mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
                     }`}
                 >
@@ -113,6 +130,7 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
                                 <Link
                                     key={item.name}
                                     href={item.href}
+                                    onClick={() => setMobileOpen(false)}
                                     className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
                                         isActive
                                             ? 'bg-gradient-primary text-white shadow-md shadow-[#7C3AED]/20'
