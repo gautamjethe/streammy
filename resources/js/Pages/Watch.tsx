@@ -214,7 +214,7 @@ export default function Watch({
                                                 LIVE
                                             </span>
                                         ) : stream?.is_scheduled ? (
-                                            <span className="absolute -bottom-1 -right-1 px-1.5 py-0.5 bg-[#7C3AED] text-white text-[9px] font-extrabold uppercase rounded shadow-sm">
+                                            <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 py-0.5 bg-[#7C3AED] text-white text-[9px] font-extrabold uppercase rounded shadow-sm ring-2 ring-white">
                                                 UPCOMING
                                             </span>
                                         ) : null}
