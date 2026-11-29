@@ -416,6 +416,7 @@ export default function Watch({
                                     channel={channel}
                                     initialMessages={initialMessages}
                                     isModerator={isModerator}
+                                    isEnded={hasEnded}
                                 />
                             )}
                         </div>

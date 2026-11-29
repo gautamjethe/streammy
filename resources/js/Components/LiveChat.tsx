@@ -20,6 +20,8 @@ interface LiveChatProps {
     channel: Channel;
     initialMessages?: ChatMessage[];
     isModerator?: boolean;
+    /** Broadcast finished: chat stays visible but nobody can post */
+    isEnded?: boolean;
 }
 
 const COMMON_EMOJIS = ['🔥', '🎮', '💜', '⚡', '👏', '😂', '🎉', '❤️', '🚀', '💯'];
@@ -29,6 +31,7 @@ export default function LiveChat({
     channel,
     initialMessages = [],
     isModerator = false,
+    isEnded = false,
 }: LiveChatProps) {
     const { auth } = usePage<PageProps>().props;
     const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
@@ -38,35 +41,71 @@ export default function LiveChat({
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [selectedUserForMod, setSelectedUserForMod] = useState<{ id: number; name: string } | null>(null);
 
-    const chatContainerRef = useRef<HTMLDivElement | null>(null);
+    const [ended, setEnded] = useState(isEnded);
+    const [hasUnseen, setHasUnseen] = useState(false);
 
-    // Auto-scroll to bottom on new messages
+    const chatContainerRef = useRef<HTMLDivElement | null>(null);
+    // True while the viewer is reading the newest messages; false once they scroll up to read history
+    const stickToBottomRef = useRef(true);
+
     const scrollToBottom = () => {
-        if (chatContainerRef.current) {
-            chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+        const el = chatContainerRef.current;
+        if (el) {
+            el.scrollTop = el.scrollHeight;
+        }
+        stickToBottomRef.current = true;
+        setHasUnseen(false);
+    };
+
+    const handleScroll = () => {
+        const el = chatContainerRef.current;
+        if (!el) return;
+        const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+        const atBottom = distanceFromBottom < 60;
+        stickToBottomRef.current = atBottom;
+        if (atBottom) setHasUnseen(false);
+    };
+
+    // Follow new messages only when the viewer is already at the bottom; never yank them away while reading history
+    useEffect(() => {
+        const el = chatContainerRef.current;
+        if (!el) return;
+        if (stickToBottomRef.current) {
+            el.scrollTop = el.scrollHeight;
+        } else if (messages.length > 0) {
+            setHasUnseen(true);
+        }
+    }, [messages]);
+
+    // Add our own message right away (the next poll returns the same message, so duplicates are ignored)
+    const addMessage = (incoming: ChatMessage) => {
+        setMessages((prev) => (prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming]));
+    };
+
+    // Replace the list with the server's newest messages. This also drops messages moderators deleted.
+    const syncMessages = async () => {
+        try {
+            const response = await fetch(`/api/streams/${streamId}/messages`);
+            if (!response.ok) return;
+            const data: { messages: ChatMessage[]; stream_ended: boolean } = await response.json();
+            if (data.stream_ended) setEnded(true); // stops the polling effect below
+            const latest = data.messages;
+            setMessages((prev) => {
+                const same = prev.length === latest.length && latest.every((m, i) => m.id === prev[i].id);
+                return same ? prev : latest;
+            });
+        } catch {
+            // background silent sync; try again on the next tick
         }
     };
 
+    // Poll for new messages every 3 seconds. Stop once the broadcast has ended, because the chat no longer changes.
     useEffect(() => {
-        scrollToBottom();
-    }, [messages]);
-
-    // Periodically sync new messages if WebSockets aren't active
-    useEffect(() => {
-        const interval = setInterval(async () => {
-            try {
-                const response = await fetch(`/api/streams/${streamId}/messages`);
-                if (response.ok) {
-                    const data = await response.json();
-                    setMessages(data);
-                }
-            } catch (err) {
-                // background silent sync
-            }
-        }, 3000);
-
+        if (ended) return;
+        const interval = setInterval(syncMessages, 3000);
         return () => clearInterval(interval);
-    }, [streamId]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [streamId, ended]);
 
     // Send Message
     const handleSendMessage = async (e: React.FormEvent) => {
@@ -94,9 +133,14 @@ export default function LiveChat({
             const data = await response.json();
 
             if (!response.ok) {
-                setErrorMessage(data.message || 'Failed to send message.');
+                if (data.code === 'stream_ended') {
+                    setEnded(true);
+                } else {
+                    setErrorMessage(data.message || 'Failed to send message.');
+                }
             } else {
-                setMessages((prev) => [...prev, data]);
+                stickToBottomRef.current = true; // jump to our own message
+                addMessage(data);
                 setInputText('');
                 setShowEmojiPicker(false);
             }
@@ -208,9 +252,11 @@ export default function LiveChat({
             )}
 
             {/* Messages Scroll Area */}
+            <div className="relative flex-1 min-h-0">
             <div
                 ref={chatContainerRef}
-                className="flex-1 p-4 overflow-y-auto space-y-3 font-sans text-xs scroll-smooth"
+                onScroll={handleScroll}
+                className="absolute inset-0 p-4 overflow-y-auto space-y-3 font-sans text-xs"
             >
                 {messages.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-center text-[#9B91A7] py-8">
@@ -280,6 +326,18 @@ export default function LiveChat({
                 )}
             </div>
 
+            {hasUnseen && (
+                <button
+                    type="button"
+                    onClick={scrollToBottom}
+                    className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#7C3AED] text-white text-xs font-bold shadow-lg shadow-[#7C3AED]/30 hover:bg-[#6D28D9] transition"
+                >
+                    <ChevronDown className="w-3.5 h-3.5" />
+                    New messages
+                </button>
+            )}
+            </div>
+
             {/* Error Notice */}
             {errorMessage && (
                 <div className="px-4 py-2 bg-[#EF4444]/10 border-t border-[#EF4444]/20 text-[#EF4444] text-xs font-semibold">
@@ -305,7 +363,12 @@ export default function LiveChat({
 
             {/* Input Bar */}
             <div className="p-3 border-t border-[#E9DDFB] bg-white">
-                {auth.user ? (
+                {ended ? (
+                    <div className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-[#F5F0FF] border border-[#E9DDFB] text-xs font-semibold text-[#746783]">
+                        <Lock className="w-3.5 h-3.5 text-[#9B91A7]" />
+                        <span>This stream has ended. Chat is read-only.</span>
+                    </div>
+                ) : auth.user ? (
                     <form onSubmit={handleSendMessage} className="space-y-2">
                         <div className="relative flex items-center">
                             <input

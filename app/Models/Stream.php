@@ -96,6 +96,12 @@ class Stream extends Model
         return $this->hasMany(ChatMessage::class);
     }
 
+    /** The broadcast has finished, so its chat is read-only. */
+    public function hasEnded(): bool
+    {
+        return (bool) $this->ended_at && ! $this->is_live;
+    }
+
     public function viewerSessions(): HasMany
     {
         return $this->hasMany(ViewerSession::class);

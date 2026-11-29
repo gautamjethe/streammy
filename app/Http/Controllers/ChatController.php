@@ -19,6 +19,8 @@ class ChatController extends Controller
      */
     public function messages(int $streamId): JsonResponse
     {
+        $stream = Stream::findOrFail($streamId);
+
         $messages = ChatMessage::where('stream_id', $streamId)
             ->where('is_deleted', false)
             ->with('user:id,name,username,avatar_url')
@@ -28,7 +30,11 @@ class ChatController extends Controller
             ->reverse()   // newest 100, shown oldest -> newest
             ->values();
 
-        return response()->json($messages);
+        return response()->json([
+            'messages' => $messages,
+            // Lets open chats switch to read-only as soon as the broadcast ends
+            'stream_ended' => $stream->hasEnded(),
+        ]);
     }
 
     /**
@@ -47,6 +53,14 @@ class ChatController extends Controller
 
         $stream = Stream::with('channel')->findOrFail($streamId);
         $channel = $stream->channel;
+
+        // Chat is read-only once the broadcast has ended
+        if ($stream->hasEnded()) {
+            return response()->json([
+                'message' => 'This stream has ended. Chat is read-only.',
+                'code' => 'stream_ended',
+            ], 403);
+        }
 
         // 1. Check if user is banned or timed out
         $activeBan = ChatBan::where('channel_id', $channel->id)
