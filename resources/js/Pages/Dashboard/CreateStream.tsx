@@ -4,7 +4,8 @@ import { Category, Channel, Stream } from '@/types';
 import DashboardLayout from '@/Components/DashboardLayout';
 import { confirmDialog } from '@/Components/ConfirmModal';
 import ImageUploader from '@/Components/ImageUploader';
-import { Video, Radio, Film, Check, Square, Calendar, Clock, Copy, Play, Trash2, ExternalLink } from 'lucide-react';
+import EditScheduledStreamModal from '@/Components/EditScheduledStreamModal';
+import { Video, Radio, Film, Check, Square, Calendar, Clock, Copy, Play, Trash2, ExternalLink, Pencil } from 'lucide-react';
 import { router } from '@inertiajs/react';
 
 interface CreateStreamProps {
@@ -30,6 +31,7 @@ export default function CreateStream({ channel, categories, activeStream, upcomi
 
     const [copiedId, setCopiedId] = useState<string | null>(null);
     const [tagInput, setTagInput] = useState('');
+    const [editingStream, setEditingStream] = useState<Stream | null>(null);
 
     const handleCopy = (uniqueId: string) => {
         navigator.clipboard.writeText(`${window.location.origin}/stream/${uniqueId}`);
@@ -136,7 +138,15 @@ export default function CreateStream({ channel, categories, activeStream, upcomi
                                     </p>
                                 </div>
                             </div>
-                            <div className="flex items-center gap-2 shrink-0">
+                            <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                <button
+                                    type="button"
+                                    onClick={() => setEditingStream(upcomingStreams[0])}
+                                    className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-[#EDE3FF] text-[#7C3AED] border border-[#7C3AED]/30 text-xs font-bold rounded-xl transition"
+                                >
+                                    <Pencil className="w-3.5 h-3.5" />
+                                    <span>Edit</span>
+                                </button>
                                 <button
                                     type="button"
                                     onClick={() => handleStartScheduled(upcomingStreams[0].id)}
@@ -533,6 +543,14 @@ export default function CreateStream({ channel, categories, activeStream, upcomi
                                             <ExternalLink className="w-4 h-4" />
                                         </Link>
                                         <button
+                                            onClick={() => setEditingStream(s)}
+                                            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#EDE3FF] text-[#7C3AED] border border-[#7C3AED]/30 text-xs font-bold transition"
+                                            title="Edit scheduled stream"
+                                        >
+                                            <Pencil className="w-3.5 h-3.5" />
+                                            <span>Edit</span>
+                                        </button>
+                                        <button
                                             onClick={() => handleStartScheduled(s.id)}
                                             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold shadow-md shadow-green-500/20 transition"
                                             title="Go live on this stream"
@@ -554,6 +572,14 @@ export default function CreateStream({ channel, categories, activeStream, upcomi
                     </div>
                 )}
             </div>
+
+            {editingStream && (
+                <EditScheduledStreamModal
+                    stream={editingStream}
+                    categories={categories}
+                    onClose={() => setEditingStream(null)}
+                />
+            )}
         </DashboardLayout>
     );
 }

@@ -68,6 +68,19 @@ class ChannelController extends Controller
 
         // Past streams that were NOT recorded (ended broadcasts without a ready VOD)
         $canSeePrivate = $user && ($user->id === $channel->user_id || $user->isAdmin());
+
+        // The stream that is on air right now (shown at the top of the profile)
+        $liveStream = Stream::where('channel_id', $channel->id)
+            ->where('is_live', true)
+            ->where(function ($q) use ($canSeePrivate) {
+                $q->where('visibility', 'public');
+                if ($canSeePrivate) {
+                    $q->orWhereIn('visibility', ['private', 'unlisted']);
+                }
+            })
+            ->with('category')
+            ->latest('started_at')
+            ->first();
         $pastStreams = Stream::where('channel_id', $channel->id)
             ->where('is_live', false)
             ->where('is_scheduled', false)
@@ -90,6 +103,7 @@ class ChannelController extends Controller
             'isFollowing' => $isFollowing,
             'isModerator' => $isModerator,
             'recordings' => $recordings,
+            'liveStream' => $liveStream,
             'upcomingStreams' => $upcomingStreams,
             'pastStreams' => $pastStreams,
         ]);

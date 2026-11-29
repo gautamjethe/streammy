@@ -566,6 +566,7 @@ class StreamerDashboardController extends Controller
         return Inertia::render('Dashboard/MyStreams', [
             'channel' => $channel,
             'streams' => $streams,
+            'categories' => Category::where('is_visible', true)->orderBy('name')->get(),
         ]);
     }
 
@@ -707,6 +708,63 @@ class StreamerDashboardController extends Controller
         }
 
         return back()->with('success', 'Broadcast scheduled! Your shareable link is /stream/' . $stream->unique_id);
+    }
+
+    /**
+     * Edit a scheduled (not yet live) stream: details and/or the scheduled time
+     */
+    public function updateScheduledStream(Request $request, int $id): RedirectResponse
+    {
+        $user = Auth::user();
+        $channel = $user->channel;
+        $stream = Stream::where('channel_id', $channel->id)
+            ->where('is_scheduled', true)
+            ->where('is_live', false)
+            ->findOrFail($id);
+
+        $validated = $request->validate([
+            'title' => 'required|string|max:150',
+            'category_id' => 'nullable|exists:categories,id',
+            'description' => 'nullable|string|max:1000',
+            'language' => 'required|string|max:10',
+            'thumbnail_url' => 'nullable|url|max:255',
+            'visibility' => 'required|in:public,unlisted,private',
+            'recording_enabled' => 'required|boolean',
+            'scheduled_for' => 'required|date',
+        ]);
+
+        $newTime = \Illuminate\Support\Carbon::parse($validated['scheduled_for']);
+        $timeChanged = ! $stream->scheduled_for
+            || $newTime->format('Y-m-d H:i') !== $stream->scheduled_for->format('Y-m-d H:i');
+
+        // Only a *changed* time has to be in the future (so details of an overdue stream can still be fixed)
+        if ($timeChanged && $newTime->isPast()) {
+            return back()->withErrors(['scheduled_for' => 'Pick a date and time in the future.']);
+        }
+
+        $stream->update([
+            'title' => $validated['title'],
+            'description' => $validated['description'] ?? null,
+            'category_id' => $validated['category_id'] ?? null,
+            'language' => $validated['language'],
+            'thumbnail_url' => $validated['thumbnail_url'] ?? null,
+            'visibility' => $validated['visibility'],
+            'recording_enabled' => $validated['recording_enabled'],
+            'scheduled_for' => $timeChanged ? $newTime : $stream->scheduled_for,
+        ]);
+
+        AuditLog::log('scheduled_stream_updated', 'stream', $stream->id, [
+            'scheduled_for' => $stream->scheduled_for,
+            'time_changed' => $timeChanged,
+        ], $user->id);
+
+        // A new go-live job for the new time. An older job for the previous time re-checks
+        // scheduled_for when it runs, so it can never start the stream early.
+        if ($timeChanged && $stream->scheduled_for) {
+            \App\Jobs\GoLiveScheduledStreamJob::dispatch($stream->id)->delay($stream->scheduled_for);
+        }
+
+        return back()->with('success', 'Scheduled stream updated.');
     }
 
     /**

@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
-import { Channel, Stream } from '@/types';
+import { Category, Channel, Stream } from '@/types';
 import DashboardLayout from '@/Components/DashboardLayout';
 import { confirmDialog } from '@/Components/ConfirmModal';
+import EditScheduledStreamModal from '@/Components/EditScheduledStreamModal';
 import {
     Video,
     Radio,
@@ -16,6 +17,7 @@ import {
     Calendar,
     Square,
     Play,
+    Pencil,
 } from 'lucide-react';
 
 interface MyStreamsProps {
@@ -27,10 +29,12 @@ interface MyStreamsProps {
         current_page: number;
         last_page: number;
     };
+    categories?: Category[];
 }
 
-export default function MyStreams({ channel, streams }: MyStreamsProps) {
+export default function MyStreams({ channel, streams, categories = [] }: MyStreamsProps) {
     const [copiedId, setCopiedId] = useState<string | null>(null);
+    const [editingStream, setEditingStream] = useState<Stream | null>(null);
 
     const handleCopyUrl = (uniqueId: string) => {
         const streamUrl = `${window.location.origin}/stream/${uniqueId}`;
@@ -291,6 +295,14 @@ export default function MyStreams({ channel, streams }: MyStreamsProps) {
                                                         <Play className="w-3.5 h-3.5 fill-white" />
                                                         <span>Go Live Now</span>
                                                     </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setEditingStream(stream)}
+                                                        className="py-2 px-3 rounded-xl bg-[#FAF8FF] border border-[#E9DDFB] hover:bg-[#EDE3FF] text-[#7C3AED] text-xs font-bold transition flex items-center justify-center gap-1"
+                                                        title="Edit scheduled stream"
+                                                    >
+                                                        <Pencil className="w-3.5 h-3.5" />
+                                                    </button>
                                                     <Link
                                                         href={streamUrl}
                                                         className="py-2 px-3 rounded-xl bg-[#FAF8FF] border border-[#E9DDFB] hover:bg-[#EDE3FF] text-[#7C3AED] text-xs font-bold transition flex items-center justify-center gap-1"
@@ -389,6 +401,14 @@ export default function MyStreams({ channel, streams }: MyStreamsProps) {
                     </div>
                 )}
             </div>
+
+            {editingStream && (
+                <EditScheduledStreamModal
+                    stream={editingStream}
+                    categories={categories}
+                    onClose={() => setEditingStream(null)}
+                />
+            )}
         </DashboardLayout>
     );
 }

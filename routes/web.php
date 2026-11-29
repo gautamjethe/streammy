@@ -96,6 +96,7 @@ Route::middleware(['auth', 'verified'])->prefix('dashboard')->name('dashboard.')
     Route::delete('/schedule/{id}', [StreamerDashboardController::class, 'deleteSchedule'])->name('schedule.delete');
     Route::post('/schedule-stream', [StreamerDashboardController::class, 'storeScheduledStream'])->name('schedule.stream.store');
     Route::post('/streams/{id}/start', [StreamerDashboardController::class, 'startScheduledStream'])->name('stream.start.scheduled');
+    Route::put('/streams/{id}', [StreamerDashboardController::class, 'updateScheduledStream'])->name('stream.update.scheduled');
     Route::delete('/streams/{id}', [StreamerDashboardController::class, 'destroyScheduledStream'])->name('stream.destroy.scheduled');
     Route::get('/settings', [StreamerDashboardController::class, 'streamSettings'])->name('settings');
     Route::post('/reveal-key', [StreamerDashboardController::class, 'revealStreamKey'])->name('reveal-key');

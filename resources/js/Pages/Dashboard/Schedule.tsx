@@ -3,7 +3,8 @@ import { Head, useForm, router, Link } from '@inertiajs/react';
 import { Category, Channel, ChannelSchedule, Stream } from '@/types';
 import DashboardLayout from '@/Components/DashboardLayout';
 import { confirmDialog } from '@/Components/ConfirmModal';
-import { Calendar, Clock, Plus, Trash2, CheckCircle2, Tv, Sparkles, Play, Copy, Check, ExternalLink, Radio } from 'lucide-react';
+import EditScheduledStreamModal from '@/Components/EditScheduledStreamModal';
+import { Calendar, Clock, Plus, Trash2, CheckCircle2, Tv, Sparkles, Play, Copy, Check, ExternalLink, Radio, Pencil } from 'lucide-react';
 
 interface ScheduleProps {
     channel: Channel;
@@ -26,6 +27,7 @@ export default function Schedule({ channel, schedules, categories, upcomingStrea
     const [showAddForm, setShowAddForm] = useState(false);
     const [showScheduleStreamForm, setShowScheduleStreamForm] = useState(false);
     const [copiedId, setCopiedId] = useState<string | null>(null);
+    const [editingStream, setEditingStream] = useState<Stream | null>(null);
 
     // Form for weekly recurring slot
     const { data, setData, post, processing, reset, errors } = useForm({
@@ -310,13 +312,22 @@ export default function Schedule({ channel, schedules, categories, upcomingStrea
                                             </p>
                                         </div>
 
-                                        <button
-                                            onClick={() => handleDeleteScheduled(s.id)}
-                                            className="p-1.5 text-[#9B91A7] hover:text-[#EF4444] rounded-lg transition"
-                                            title="Cancel Stream"
-                                        >
-                                            <Trash2 className="w-4 h-4" />
-                                        </button>
+                                        <div className="flex items-center gap-1 shrink-0">
+                                            <button
+                                                onClick={() => setEditingStream(s)}
+                                                className="p-1.5 text-[#7C3AED] hover:bg-[#EDE3FF] rounded-lg transition"
+                                                title="Edit Stream"
+                                            >
+                                                <Pencil className="w-4 h-4" />
+                                            </button>
+                                            <button
+                                                onClick={() => handleDeleteScheduled(s.id)}
+                                                className="p-1.5 text-[#9B91A7] hover:text-[#EF4444] rounded-lg transition"
+                                                title="Cancel Stream"
+                                            >
+                                                <Trash2 className="w-4 h-4" />
+                                            </button>
+                                        </div>
                                     </div>
 
                                     <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E9DDFB]">
@@ -572,6 +583,14 @@ export default function Schedule({ channel, schedules, categories, upcomingStrea
                     ))}
                 </div>
             </div>
+
+            {editingStream && (
+                <EditScheduledStreamModal
+                    stream={editingStream}
+                    categories={categories}
+                    onClose={() => setEditingStream(null)}
+                />
+            )}
         </DashboardLayout>
     );
 }

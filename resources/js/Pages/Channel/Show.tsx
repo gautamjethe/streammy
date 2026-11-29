@@ -30,6 +30,7 @@ interface ChannelShowProps {
         links: any[];
         total: number;
     };
+    liveStream?: Stream | null;
     upcomingStreams?: Stream[];
     pastStreams?: Stream[];
 }
@@ -38,6 +39,7 @@ export default function ChannelShow({
     channel,
     isFollowing: initialFollowing,
     recordings,
+    liveStream = null,
     upcomingStreams = [],
     pastStreams = [],
 }: ChannelShowProps) {
@@ -333,6 +335,50 @@ export default function ChannelShow({
                             {/* Tab: Home */}
                             {activeTab === 'home' && (
                                 <div className="space-y-8">
+                                    {/* Live Now */}
+                                    {liveStream && (
+                                        <Link
+                                            href={`/stream/${liveStream.unique_id}`}
+                                            className="group flex flex-col md:flex-row bg-white rounded-3xl border-2 border-[#EF4444]/40 hover:border-[#EF4444] overflow-hidden shadow-sm hover:shadow-lg transition"
+                                        >
+                                            <div className="relative md:w-[22rem] lg:w-[26rem] shrink-0 aspect-video bg-black overflow-hidden">
+                                                <img
+                                                    src={liveStream.thumbnail_url || 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&auto=format&fit=crop&q=80'}
+                                                    alt={liveStream.title}
+                                                    className="w-full h-full object-cover group-hover:scale-105 transition"
+                                                />
+                                                <div className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#EF4444] text-white text-[11px] font-black uppercase">
+                                                    <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                                                    LIVE
+                                                </div>
+                                                <div className="absolute bottom-3 left-3 flex items-center gap-1 px-2 py-0.5 rounded bg-black/70 text-white text-[11px] font-bold">
+                                                    <Eye className="w-3 h-3" />
+                                                    {(liveStream.current_viewers ?? 0).toLocaleString()} watching
+                                                </div>
+                                            </div>
+                                            <div className="flex-1 min-w-0 p-5 md:p-6 flex flex-col justify-center gap-2">
+                                                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#EF4444]">
+                                                    {channel.name} is live now
+                                                </span>
+                                                <h3 className="font-extrabold text-lg md:text-xl text-[#211533] group-hover:text-[#7C3AED] transition line-clamp-2">
+                                                    {liveStream.title}
+                                                </h3>
+                                                {liveStream.description?.trim() && (
+                                                    <p className="text-sm text-[#746783] line-clamp-3">{liveStream.description}</p>
+                                                )}
+                                                {liveStream.category && (
+                                                    <span className="self-start px-2.5 py-1 rounded-full bg-[#EDE3FF] text-[#7C3AED] text-[11px] font-bold">
+                                                        {liveStream.category.name}
+                                                    </span>
+                                                )}
+                                                <span className="mt-2 self-start inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7C3AED] group-hover:bg-[#6D28D9] text-white text-sm font-bold shadow-md shadow-[#7C3AED]/30 transition">
+                                                    <Play className="w-4 h-4 fill-white" />
+                                                    Watch Live
+                                                </span>
+                                            </div>
+                                        </Link>
+                                    )}
+
                                     {/* Upcoming Scheduled Streams (YouTube-style premiere waiting rooms) */}
                                     {upcomingStreams.length > 0 && (
                                         <div className="bg-white rounded-3xl border border-[#E9DDFB] p-6 shadow-sm space-y-4">

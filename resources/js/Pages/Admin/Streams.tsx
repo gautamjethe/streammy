@@ -3,7 +3,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Stream } from '@/types';
 import AdminLayout from '@/Components/AdminLayout';
 import { confirmDialog } from '@/Components/ConfirmModal';
-import { Radio, Play, Ban } from 'lucide-react';
+import { Radio, Play, Ban, Clock } from 'lucide-react';
 
 interface AdminStreamsProps {
     streams: {
@@ -66,9 +66,30 @@ export default function AdminStreams({ streams }: AdminStreamsProps) {
                                                     <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
                                                     LIVE
                                                 </span>
-                                            ) : (
+                                            ) : s.ended_at ? (
                                                 <span className="px-2 py-0.5 rounded bg-[#FAF8FF] border border-[#E9DDFB] text-[#9B91A7] text-[10px] font-semibold">
                                                     Ended
+                                                </span>
+                                            ) : s.is_scheduled ? (
+                                                <div className="space-y-0.5">
+                                                    <span className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#EDE3FF] text-[#7C3AED] font-extrabold text-[10px] uppercase w-fit">
+                                                        <Clock className="w-3 h-3" />
+                                                        Scheduled
+                                                    </span>
+                                                    {s.scheduled_for && (
+                                                        <p className="text-[10px] font-semibold text-[#746783] whitespace-nowrap">
+                                                            {new Date(s.scheduled_for).toLocaleString(undefined, {
+                                                                month: 'short',
+                                                                day: 'numeric',
+                                                                hour: 'numeric',
+                                                                minute: '2-digit',
+                                                            })}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            ) : (
+                                                <span className="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-bold whitespace-nowrap">
+                                                    Waiting for OBS
                                                 </span>
                                             )}
                                         </td>
@@ -82,7 +103,9 @@ export default function AdminStreams({ streams }: AdminStreamsProps) {
                                             {s.category?.name || 'Uncategorized'}
                                         </td>
                                         <td className="py-3.5 px-4 font-bold text-[#211533]">
-                                            {s.current_viewers} / {s.peak_viewers} peak
+                                            {!s.is_live && !s.started_at
+                                                ? '—'
+                                                : `${s.current_viewers} / ${s.peak_viewers} peak`}
                                         </td>
                                         <td className="py-3.5 px-4">
                                             <span className="text-[10px] font-bold text-[#746783]">
