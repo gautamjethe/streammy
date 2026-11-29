@@ -443,7 +443,7 @@ export default function Navbar() {
                 <div className="flex items-center gap-3 shrink-0">
                     {/* Interactive Notification Bell — Only for logged-in users */}
                     {auth?.user && (
-                        <div ref={notifRef} className="relative">
+                        <div ref={notifRef} className="sm:relative">
                             <button
                                 type="button"
                                 onClick={() => setNotificationsOpen(!notificationsOpen)}
@@ -460,7 +460,7 @@ export default function Navbar() {
 
                             {/* Notifications Dropdown Panel */}
                             {notificationsOpen && (
-                                <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-[#E9DDFB] overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150">
+                                <div className="absolute left-3 right-3 top-full mt-2 sm:left-auto sm:right-0 sm:top-auto sm:w-96 bg-white rounded-2xl shadow-2xl border border-[#E9DDFB] overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150">
                                     <div className="px-4 py-3 bg-[#FAF8FF] border-b border-[#E9DDFB] flex items-center justify-between">
                                         <div className="flex items-center gap-2">
                                             <Bell className="w-4 h-4 text-[#7C3AED]" />

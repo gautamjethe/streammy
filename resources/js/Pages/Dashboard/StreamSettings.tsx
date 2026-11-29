@@ -213,13 +213,6 @@ export default function StreamSettings({
                                 </div>
                             </div>
                         </div>
-
-                        <div className="p-3 bg-white/80 rounded-xl border border-[#E9DDFB] text-[11px] text-[#746783] leading-normal flex items-start gap-2">
-                            <Info className="w-4 h-4 text-[#7C3AED] shrink-0 mt-0.5" />
-                            <span>
-                                <strong>Why this format?</strong> MediaMTX serves live HLS playback at <code className="text-[#7C3AED] font-bold">https://stream.nodez.in/{channel.slug}_1080/index.m3u8</code>. Prefixing your stream key with <code className="text-[#7C3AED] font-bold">{channel.slug}_1080?key=</code> tells OBS to publish directly to your channel's 1080p feed so the web player can start streaming immediately.
-                            </span>
-                        </div>
                     </div>
 
                     <div className="space-y-4">
