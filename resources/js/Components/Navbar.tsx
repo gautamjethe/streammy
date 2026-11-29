@@ -23,6 +23,8 @@ import {
     Sparkles,
     LayoutGrid,
     Heart,
+    LogIn,
+    UserPlus,
 } from 'lucide-react';
 
 interface NotificationItem {
@@ -204,7 +206,7 @@ export default function Navbar() {
                                 <path d="M5 3l14 9-14 9V3z" />
                             </svg>
                         </div>
-                        <span className="font-extrabold text-lg md:text-xl tracking-tight text-[#181126]">
+                        <span className="font-extrabold text-base min-[380px]:text-lg md:text-xl tracking-tight text-[#181126]">
                             StreamVerse
                         </span>
                     </Link>
@@ -625,8 +627,8 @@ export default function Navbar() {
                             )}
                         </div>
                     ) : (
-                        <div className="flex items-center gap-2">
-                            {/* Login Button */}
+                        <div className="hidden sm:flex items-center gap-2">
+                            {/* Login Button (phones use the menu drawer instead) */}
                             <Link
                                 href="/login"
                                 className="px-4 py-1.5 rounded-full text-xs font-semibold text-[#211533] bg-white border border-[#E9DDFB] hover:border-[#7C3AED] hover:text-[#7C3AED] transition"
@@ -685,6 +687,47 @@ export default function Navbar() {
                             <Heart className="w-3.5 h-3.5 text-[#7C3AED]" />
                             Following
                         </Link>
+                    </div>
+
+                    {/* Account actions: on phones the Login/Register buttons live here instead of the top bar */}
+                    <div className="pt-2 mt-2 border-t border-[#F5F0FF] flex flex-col gap-1">
+                        {auth?.user ? (
+                            <>
+                                <Link href={`/channel/${auth.user.channel?.slug || auth.user.username}`} className="px-3 py-2 rounded-lg text-[#746783] hover:bg-[#F5F0FF] font-semibold text-xs flex items-center gap-2">
+                                    <Tv className="w-3.5 h-3.5" />
+                                    My Channel
+                                </Link>
+                                <Link href="/dashboard" className="px-3 py-2 rounded-lg text-[#746783] hover:bg-[#F5F0FF] font-semibold text-xs flex items-center gap-2">
+                                    <Video className="w-3.5 h-3.5" />
+                                    Streamer Dashboard
+                                </Link>
+                                {(auth.user.role === 'admin' || auth.user.role === 'super_admin') && (
+                                    <Link href="/admin" className="px-3 py-2 rounded-lg text-[#7C3AED] hover:bg-[#EDE3FF] font-semibold text-xs flex items-center gap-2">
+                                        <Shield className="w-3.5 h-3.5" />
+                                        Admin Panel
+                                    </Link>
+                                )}
+                                <Link href="/profile" className="px-3 py-2 rounded-lg text-[#746783] hover:bg-[#F5F0FF] font-semibold text-xs flex items-center gap-2">
+                                    <Settings className="w-3.5 h-3.5" />
+                                    Account Settings
+                                </Link>
+                                <Link href="/logout" method="post" as="button" className="w-full text-left px-3 py-2 rounded-lg text-[#EF4444] hover:bg-[#FEF2F2] font-semibold text-xs flex items-center gap-2">
+                                    <LogOut className="w-3.5 h-3.5" />
+                                    Log Out
+                                </Link>
+                            </>
+                        ) : (
+                            <div className="grid grid-cols-2 gap-2">
+                                <Link href="/login" className="px-3 py-2 rounded-xl text-center border border-[#E9DDFB] bg-white text-[#211533] font-bold text-xs flex items-center justify-center gap-1.5">
+                                    <LogIn className="w-3.5 h-3.5" />
+                                    Login
+                                </Link>
+                                <Link href="/register" className="px-3 py-2 rounded-xl text-center bg-[#7C3AED] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm">
+                                    <UserPlus className="w-3.5 h-3.5" />
+                                    Register
+                                </Link>
+                            </div>
+                        )}
                     </div>
                 </div>
             )}
