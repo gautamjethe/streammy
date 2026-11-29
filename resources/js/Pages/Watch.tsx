@@ -203,7 +203,7 @@ export default function Watch({
                         <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#E9DDFB] p-4 sm:p-6 shadow-sm space-y-4">
                             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                                 <div className="flex items-start gap-3 sm:gap-4">
-                                    <Link href={`/channel/${channel.slug}`} className="relative shrink-0">
+                                    <Link href={`/channel/${channel.slug}`} className="relative shrink-0 flex flex-col items-center gap-1.5">
                                         <img
                                             src={channel.avatar_url || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&auto=format&fit=crop&q=80'}
                                             alt={channel.name}
@@ -214,7 +214,7 @@ export default function Watch({
                                                 LIVE
                                             </span>
                                         ) : stream?.is_scheduled ? (
-                                            <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 py-0.5 bg-[#7C3AED] text-white text-[9px] font-extrabold uppercase rounded shadow-sm ring-2 ring-white">
+                                            <span className="whitespace-nowrap px-1.5 py-0.5 bg-[#7C3AED] text-white text-[9px] font-extrabold uppercase rounded shadow-sm">
                                                 UPCOMING
                                             </span>
                                         ) : null}
