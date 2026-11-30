@@ -11,6 +11,7 @@ import {
     Flag,
     Settings,
     Server,
+    Megaphone,
     ArrowLeft,
     LogOut,
     Menu,
@@ -34,6 +35,7 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
         { name: 'VOD Recordings', href: '/admin/recordings', icon: Film },
         { name: 'Reports & Moderation', href: '/admin/reports', icon: Flag },
         { name: 'Platform Settings', href: '/admin/settings', icon: Settings },
+        { name: 'Advertisements', href: '/admin/ads', icon: Megaphone },
         { name: 'Infrastructure Health', href: '/admin/infrastructure', icon: Server },
     ];
 

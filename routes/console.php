@@ -1,6 +1,7 @@
 <?php
 
 use App\Jobs\GoLiveScheduledStreamJob;
+use App\Models\AdEvent;
 use App\Models\Stream;
 use App\Services\ViewerCounter;
 use Illuminate\Foundation\Inspiring;
@@ -26,6 +27,13 @@ Schedule::call(function () {
         ->orWhere('is_scheduled', true)
         ->each(fn (Stream $stream) => ViewerCounter::refresh($stream));
 })->name('streams-refresh-viewers')->everyMinute()->withoutOverlapping();
+
+/**
+ * Ad analytics only need a rolling window (the admin report covers at most 90 days).
+ */
+Schedule::call(function () {
+    AdEvent::where('created_at', '<', now()->subDays(120))->delete();
+})->name('ad-events-prune')->daily();
 
 Artisan::command('streams:activate-due', function () {
     $this->info('Scanning and activating due scheduled streams...');

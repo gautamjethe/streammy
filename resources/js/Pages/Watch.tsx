@@ -4,6 +4,7 @@ import { PageProps, Channel, Stream, ChatMessage } from '@/types';
 import Navbar from '@/Components/Navbar';
 import Footer from '@/Components/Footer';
 import VideoPlayer from '@/Components/VideoPlayer';
+import { AdConfig } from '@/lib/ads';
 import { confirmDialog } from '@/Components/ConfirmModal';
 import LiveChat from '@/Components/LiveChat';
 import { getEcho, joinChannel, leaveChannel } from '@/echo';
@@ -39,6 +40,8 @@ interface WatchProps {
     isModerator: boolean;
     initialMessages: ChatMessage[];
     relatedStreams: Stream[];
+    // Video ad rules from the admin panel (null = no ads for this viewer/stream)
+    ads?: AdConfig | null;
 }
 
 export default function Watch({
@@ -49,6 +52,7 @@ export default function Watch({
     isModerator,
     initialMessages,
     relatedStreams,
+    ads = null,
 }: WatchProps) {
     const { auth, reverb } = usePage<PageProps>().props;
     const [isFollowing, setIsFollowing] = useState(initialFollowing);
@@ -236,6 +240,7 @@ export default function Watch({
                                 scheduledFor={stream?.scheduled_for}
                                 thumbnailUrl={stream?.thumbnail_url}
                                 channelName={channel.name}
+                                ads={ads}
                             />
                         </div>
 

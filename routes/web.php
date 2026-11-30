@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\AdEventController;
+use App\Http\Controllers\AdminAdsController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BrowseController;
@@ -47,6 +49,9 @@ Route::delete('/api/messages/{id}', [ChatController::class, 'deleteMessage'])->n
 Route::post('/api/channels/{id}/moderate', [ChatController::class, 'moderateUser'])->name('channels.moderate');
 Route::post('/api/streams/{id}/heartbeat', [LiveStreamController::class, 'heartbeat'])->name('streams.heartbeat');
 Route::post('/api/streams/{id}/leave', [LiveStreamController::class, 'leave'])->name('streams.leave');
+
+// Video ad analytics reported by the player (request, impression, completion, errors)
+Route::post('/api/ads/event', [AdEventController::class, 'store'])->middleware('throttle:240,1')->name('ads.event');
 
 /*
 |--------------------------------------------------------------------------
@@ -133,6 +138,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::put('/reports/{id}', [AdminController::class, 'updateReport'])->name('reports.update');
     Route::get('/settings', [AdminController::class, 'settings'])->name('settings');
     Route::post('/settings', [AdminController::class, 'updateSettings'])->name('settings.update');
+    Route::get('/ads', [AdminAdsController::class, 'index'])->name('ads');
+    Route::post('/ads', [AdminAdsController::class, 'update'])->name('ads.update');
     Route::get('/infrastructure', [AdminController::class, 'infrastructure'])->name('infrastructure');
     Route::get('/infrastructure/metrics', [AdminController::class, 'mediamtxMetrics'])->name('infrastructure.metrics');
     Route::post('/infrastructure/kick', [AdminController::class, 'mediamtxKick'])->name('infrastructure.kick');

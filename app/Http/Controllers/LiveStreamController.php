@@ -7,6 +7,7 @@ use App\Models\Channel;
 use App\Models\ChatMessage;
 use App\Models\Stream;
 use App\Models\ViewerSession;
+use App\Services\AdSettings;
 use App\Services\ViewerCounter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -85,6 +86,8 @@ class LiveStreamController extends Controller
             'channel' => $channel,
             'stream' => $stream,
             'qualities' => $qualities,
+            // Video ad (VAST) rules from the admin panel; null = play without ads
+            'ads' => $stream && ! $stream->hasEnded() ? AdSettings::playerConfig($stream, $user) : null,
             'isFollowing' => $isFollowing,
             'isModerator' => $isModerator,
             'initialMessages' => $initialMessages,
@@ -146,6 +149,8 @@ class LiveStreamController extends Controller
             'channel' => $channel,
             'stream' => $stream,
             'qualities' => $qualities,
+            // Video ad (VAST) rules from the admin panel; null = play without ads
+            'ads' => $stream && ! $stream->hasEnded() ? AdSettings::playerConfig($stream, $user) : null,
             'isFollowing' => $isFollowing,
             'isModerator' => $isModerator,
             'initialMessages' => $initialMessages,

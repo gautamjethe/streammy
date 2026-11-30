@@ -17,6 +17,8 @@ import {
     Bell,
     Check,
 } from 'lucide-react';
+import AdPlayer from '@/Components/AdPlayer';
+import { AdConfig, AdPlacement, adsNotBackedOff, prerollAllowed } from '@/lib/ads';
 
 interface VideoPlayerProps {
     qualities: {
@@ -35,6 +37,8 @@ interface VideoPlayerProps {
     thumbnailUrl?: string | null;
     channelName?: string;
     onStreamError?: (err: string) => void;
+    // Video ad (VAST) rules from the admin panel; null/undefined = no ads
+    ads?: AdConfig | null;
 }
 
 type QualityKey = '1080p' | '720p' | '480p' | '360p';
@@ -48,6 +52,7 @@ export default function VideoPlayer({
     scheduledFor = null,
     thumbnailUrl = null,
     channelName = 'Streamer',
+    ads = null,
 }: VideoPlayerProps) {
     const videoRef = useRef<HTMLVideoElement | null>(null);
     const containerRef = useRef<HTMLDivElement | null>(null);
@@ -200,6 +205,103 @@ export default function VideoPlayer({
 
     const currentUrl = qualities[selectedQuality] || '';
 
+    // ---- Video ads (VAST) -------------------------------------------------------------------
+    // Latest props/state for code that runs inside long-lived callbacks (hls.js events, timers)
+    const adsRef = useRef<AdConfig | null>(ads ?? null);
+    adsRef.current = ads ?? null;
+    const liveishRef = useRef(isLive || isPending);
+    liveishRef.current = isLive || isPending;
+    const hlsLiveRef = useRef(hlsLive);
+    hlsLiveRef.current = hlsLive;
+
+    const [activeAd, setActiveAd] = useState<AdPlacement | null>(null);
+    const adActiveRef = useRef(false);
+    const prerollTriedRef = useRef(false);
+    const midrollCountRef = useRef(0);
+    const watchedSecondsRef = useRef(0);
+
+    const beginAd = (placement: AdPlacement) => {
+        adActiveRef.current = true;
+        videoRef.current?.pause();
+        setActiveAd(placement);
+    };
+
+    // Start (or resume) the live video. After an ad, jump back to the live edge instead of
+    // resuming from where the video was paused, which would be minutes behind.
+    const playContent = (jumpToLiveEdge: boolean) => {
+        const video = videoRef.current;
+        if (!video) return;
+
+        if (jumpToLiveEdge) {
+            const livePosition = hlsRef.current?.liveSyncPosition;
+            if (livePosition && Number.isFinite(livePosition)) {
+                video.currentTime = livePosition;
+            } else if (video.seekable && video.seekable.length > 0) {
+                video.currentTime = video.seekable.end(video.seekable.length - 1);
+            }
+        }
+
+        video.play().then(() => setIsPlaying(true)).catch(() => {
+            video.muted = true;
+            setIsMuted(true);
+            setAutoMuted(true);
+            video.play().then(() => setIsPlaying(true)).catch(() => {});
+        });
+    };
+
+    // The live feed is ready: play the pre-roll first if the admin enabled one for this viewer
+    const startContent = () => {
+        const preroll = adsRef.current?.preroll;
+        if (preroll && liveishRef.current && !prerollTriedRef.current && !adActiveRef.current) {
+            prerollTriedRef.current = true;
+            if (prerollAllowed(preroll.cooldownMinutes)) {
+                beginAd('preroll');
+                return;
+            }
+        }
+        if (adActiveRef.current) return;
+        playContent(false);
+    };
+
+    const handleAdFinished = () => {
+        adActiveRef.current = false;
+        watchedSecondsRef.current = 0;
+        setActiveAd(null);
+        playContent(true);
+    };
+
+    // Navigating to another stream reuses this component: give the new stream its own pre-roll and mid-roll quota
+    useEffect(() => {
+        prerollTriedRef.current = false;
+        midrollCountRef.current = 0;
+        watchedSecondsRef.current = 0;
+    }, [ads?.streamId]);
+
+    // Mid-roll: count seconds of actual live playback and break for an ad every N minutes
+    const hasMidroll = Boolean(ads?.midroll);
+    useEffect(() => {
+        if (!hasMidroll) return;
+
+        const timer = setInterval(() => {
+            const video = videoRef.current;
+            const midroll = adsRef.current?.midroll;
+            if (!video || !midroll || adActiveRef.current || video.paused || !hlsLiveRef.current) return;
+
+            watchedSecondsRef.current += 1;
+            if (
+                watchedSecondsRef.current >= midroll.intervalMinutes * 60 &&
+                midrollCountRef.current < midroll.maxPerView &&
+                adsNotBackedOff()
+            ) {
+                watchedSecondsRef.current = 0;
+                midrollCountRef.current += 1;
+                beginAd('midroll');
+            }
+        }, 1000);
+
+        return () => clearInterval(timer);
+    }, [hasMidroll]);
+
     // When a live stream is not reachable yet, silently try again every 5s
     const scheduleAutoRetry = (url: string) => {
         if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
@@ -291,12 +393,7 @@ export default function VideoPlayer({
                 }
                 video.muted = isMuted;
                 video.volume = volume;
-                video.play().then(() => setIsPlaying(true)).catch(() => {
-                    video.muted = true;
-                    setIsMuted(true);
-                    setAutoMuted(true);
-                    video.play().then(() => setIsPlaying(true)).catch(() => {});
-                });
+                startContent();
             });
 
             hls.on(Hls.Events.LEVEL_LOADED, (_, d) => {
@@ -370,7 +467,7 @@ export default function VideoPlayer({
             video.addEventListener('loadedmetadata', () => {
                 setIsLoading(false);
                 setPlaybackError(null);
-                video.play().then(() => setIsPlaying(true)).catch(() => {});
+                startContent();
             });
             video.addEventListener('error', () => {
                 if (url.includes('_1080') && !triedFallbackRef.current) {
@@ -670,6 +767,18 @@ export default function VideoPlayer({
                         LIVE
                     </span>
                 </div>
+            )}
+
+            {/* Pre-roll / mid-roll ad: covers the player, always hands control back when it ends */}
+            {activeAd && ads && (activeAd === 'preroll' ? ads.preroll : ads.midroll) && (
+                <AdPlayer
+                    key={`${activeAd}-${midrollCountRef.current}`}
+                    placement={activeAd}
+                    vastUrl={(activeAd === 'preroll' ? ads.preroll : ads.midroll)!.url}
+                    config={ads}
+                    startMuted={isMuted}
+                    onFinish={handleAdFinished}
+                />
             )}
 
             {/* Video Controls Bar Overlay */}
