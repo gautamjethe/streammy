@@ -34,7 +34,13 @@ return [
             'path' => env('REVERB_SERVER_PATH', ''),
             'hostname' => env('REVERB_HOST'),
             'options' => [
-                'tls' => [],
+                // Set REVERB_TLS_CERT and REVERB_TLS_KEY to make Reverb serve wss:// itself
+                // (needed when the browser connects straight to Reverb on its own port).
+                // Leave both unset to run plain ws:// behind the web server proxy.
+                'tls' => array_filter([
+                    'local_cert' => env('REVERB_TLS_CERT'),
+                    'local_pk' => env('REVERB_TLS_KEY'),
+                ]),
             ],
             'max_request_size' => env('REVERB_MAX_REQUEST_SIZE', 10_000),
             'scaling' => [
