@@ -60,14 +60,8 @@ class LiveStreamController extends Controller
         $isFollowing = $channel->isFollowedBy($user);
         $isModerator = $channel->isModeratedBy($user);
 
-        // 4 Quality HLS URLs: 1080p, 720p, 480p, 360p
-        $hlsBase = rtrim(config('services.mediamtx.hls_base_url', 'https://stream.example.com'), '/');
-        $qualities = [
-            '1080p' => "{$hlsBase}/{$channel->slug}_1080/index.m3u8",
-            '720p' => "{$hlsBase}/{$channel->slug}_720/index.m3u8",
-            '480p' => "{$hlsBase}/{$channel->slug}_480/index.m3u8",
-            '360p' => "{$hlsBase}/{$channel->slug}_360/index.m3u8",
-        ];
+        // 4 Quality HLS URLs: 1080p, 720p, 480p, 360p (only for the stream that actually owns the live feed)
+        $qualities = $this->qualitiesFor($channel, $stream);
 
         // Initial recent chat messages (last 50)
         $initialMessages = ChatMessage::where('stream_id', $stream->id)
@@ -127,14 +121,8 @@ class LiveStreamController extends Controller
         $isFollowing = $channel->isFollowedBy($user);
         $isModerator = $channel->isModeratedBy($user);
 
-        // 4 Quality HLS URLs: 1080p, 720p, 480p, 360p
-        $hlsBase = rtrim(config('services.mediamtx.hls_base_url', 'https://stream.example.com'), '/');
-        $qualities = [
-            '1080p' => "{$hlsBase}/{$channel->slug}_1080/index.m3u8",
-            '720p' => "{$hlsBase}/{$channel->slug}_720/index.m3u8",
-            '480p' => "{$hlsBase}/{$channel->slug}_480/index.m3u8",
-            '360p' => "{$hlsBase}/{$channel->slug}_360/index.m3u8",
-        ];
+        // 4 Quality HLS URLs: 1080p, 720p, 480p, 360p (only for the stream that actually owns the live feed)
+        $qualities = $this->qualitiesFor($channel, $stream);
 
         // Initial recent chat messages (last 50)
         $initialMessages = $stream ? ChatMessage::where('stream_id', $stream->id)
@@ -163,6 +151,35 @@ class LiveStreamController extends Controller
             'initialMessages' => $initialMessages,
             'relatedStreams' => $relatedStreams,
         ]);
+    }
+
+    /**
+     * HLS playlist URLs for the watch page.
+     *
+     * The playlist path is per channel, so it always carries the channel's *current* broadcast. It must
+     * never be given to an ended stream's page, or to a stream that is not the live one while another
+     * stream of the same channel is live - that page would otherwise play the wrong video.
+     *
+     * @return array<string, string>
+     */
+    private function qualitiesFor(Channel $channel, ?Stream $stream): array
+    {
+        $qualities = ['1080p' => '', '720p' => '', '480p' => '', '360p' => ''];
+
+        $ownsLiveFeed = ! $stream
+            || $stream->is_live
+            || (! $stream->hasEnded() && ! $channel->is_live);
+
+        if (! $ownsLiveFeed) {
+            return $qualities;
+        }
+
+        $hlsBase = rtrim(config('services.mediamtx.hls_base_url', 'https://stream.example.com'), '/');
+        foreach (array_keys($qualities) as $quality) {
+            $qualities[$quality] = "{$hlsBase}/{$channel->slug}_".rtrim($quality, 'p')."/index.m3u8";
+        }
+
+        return $qualities;
     }
 
     /**

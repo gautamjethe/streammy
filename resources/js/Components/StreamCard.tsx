@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, usePage, router } from '@inertiajs/react';
 import { Stream, PageProps } from '@/types';
-import { Eye, Heart } from 'lucide-react';
+import { Eye, Heart, CalendarClock } from 'lucide-react';
 
 interface StreamCardProps {
     stream: Stream;
@@ -16,6 +16,17 @@ export default function StreamCard({ stream, onFollowToggle }: StreamCardProps) 
     const viewersFormatted = stream.current_viewers >= 1000
         ? `${(stream.current_viewers / 1000).toFixed(1)}K`
         : stream.current_viewers.toString();
+
+    // Scheduled stream that has not gone live yet: show when it starts instead of a viewer count
+    const isUpcoming = Boolean(stream.is_scheduled && !stream.is_live && stream.scheduled_for);
+    const scheduledLabel = stream.scheduled_for
+        ? new Date(stream.scheduled_for).toLocaleString([], {
+              month: 'short',
+              day: 'numeric',
+              hour: 'numeric',
+              minute: '2-digit',
+          })
+        : '';
 
     const isOwner = Boolean(
         auth.user && (
@@ -68,11 +79,25 @@ export default function StreamCard({ stream, onFollowToggle }: StreamCardProps) 
                     </div>
                 )}
 
-                {/* Top-Right: Dark Translucent Viewer Badge */}
-                <div className="absolute top-2 right-2 flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-sm text-white text-[10px] font-semibold shadow-sm">
-                    <Eye className="w-3 h-3 text-[#EDE3FF]" />
-                    <span>{viewersFormatted}</span>
-                </div>
+                {/* Top-Left: purple UPCOMING pill for scheduled streams */}
+                {isUpcoming && (
+                    <div className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#7C3AED] text-white text-[10px] font-extrabold uppercase shadow-sm">
+                        Upcoming
+                    </div>
+                )}
+
+                {/* Top-Right: when it starts (upcoming) or the dark translucent viewer badge */}
+                {isUpcoming ? (
+                    <div className="absolute top-2 right-2 flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-sm text-white text-[10px] font-semibold shadow-sm">
+                        <CalendarClock className="w-3 h-3 text-[#EDE3FF]" />
+                        <span>{scheduledLabel}</span>
+                    </div>
+                ) : (
+                    <div className="absolute top-2 right-2 flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-sm text-white text-[10px] font-semibold shadow-sm">
+                        <Eye className="w-3 h-3 text-[#EDE3FF]" />
+                        <span>{viewersFormatted}</span>
+                    </div>
+                )}
             </Link>
 
             {/* Info Area */}

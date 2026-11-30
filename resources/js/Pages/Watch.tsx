@@ -63,6 +63,10 @@ export default function Watch({
         )
     );
 
+    // "Live" must describe THIS stream: the channel can be live with a different stream
+    // while this page is an ended or upcoming one.
+    const isStreamLive = stream ? Boolean(stream.is_live) : Boolean(channel.is_live);
+
     // Stream was created from the dashboard but OBS has not started broadcasting yet
     const isPending = Boolean(
         stream && !stream.is_live && !stream.is_scheduled && !stream.started_at && !stream.ended_at && !channel.is_live,
@@ -71,7 +75,7 @@ export default function Watch({
     // Finished broadcast: show how many people watched in total instead of a live viewer count of 0
     const hasEnded = Boolean(stream && stream.ended_at && !stream.is_live);
     // Scheduled stream that hasn't gone live yet: viewers are "waiting", not watching
-    const isWaiting = Boolean(stream?.is_scheduled && !stream?.is_live && !channel.is_live);
+    const isWaiting = Boolean(stream?.is_scheduled && !isStreamLive);
     // Older streams may not have tracked total views; peak concurrent viewers is a safe lower bound
     const totalViews = Math.max(stream?.total_views ?? 0, stream?.peak_viewers ?? 0);
     const formatCount = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}K` : String(n));
@@ -225,10 +229,10 @@ export default function Watch({
                         <div className="w-full lg:w-[92%] max-w-[1280px] mx-auto">
                             <VideoPlayer
                                 qualities={qualities}
-                                isLive={channel.is_live}
+                                isLive={isStreamLive}
                                 isPending={isPending}
                                 onLiveDetected={isOwner && isPending ? goLiveNow : undefined}
-                                isScheduled={Boolean(stream?.is_scheduled && !channel.is_live)}
+                                isScheduled={Boolean(stream?.is_scheduled && !isStreamLive)}
                                 scheduledFor={stream?.scheduled_for}
                                 thumbnailUrl={stream?.thumbnail_url}
                                 channelName={channel.name}
@@ -245,7 +249,7 @@ export default function Watch({
                                             alt={channel.name}
                                             className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover ring-2 ring-[#7C3AED]"
                                         />
-                                        {channel.is_live ? (
+                                        {isStreamLive ? (
                                             <span className="absolute -bottom-1 -right-1 px-1.5 py-0.5 bg-[#EF4444] text-white text-[9px] font-extrabold uppercase rounded shadow-sm">
                                                 LIVE
                                             </span>
@@ -274,7 +278,7 @@ export default function Watch({
                                             )}
                                             <span>•</span>
                                             <span>{followersCount.toLocaleString()} followers</span>
-                                            {stream?.is_scheduled && stream?.scheduled_for && !channel.is_live ? (
+                                            {stream?.is_scheduled && stream?.scheduled_for && !isStreamLive ? (
                                                 <>
                                                     <span>•</span>
                                                     <span className="text-[#7C3AED] font-bold">
@@ -378,7 +382,7 @@ export default function Watch({
                                     )}
 
                                     {/* Broadcaster End Stream Button */}
-                                    {isOwner && channel.is_live && (
+                                    {isOwner && isStreamLive && (
                                         <button
                                             onClick={async () => {
                                                 if (await confirmDialog({

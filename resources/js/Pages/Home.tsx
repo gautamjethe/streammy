@@ -20,6 +20,8 @@ import {
 
 interface HomeProps {
     liveChannels?: Stream[];
+    // Scheduled streams that have not gone live yet (soonest first)
+    upcomingStreams?: Stream[];
     categories?: Category[];
     popularStreams?: Stream[];
     featuredCreators?: Channel[];
@@ -35,6 +37,7 @@ interface HomeProps {
 
 export default function Home({
     liveChannels,
+    upcomingStreams,
     categories,
     popularStreams,
     featuredCreators,
@@ -192,6 +195,26 @@ export default function Home({
                                 ))}
                             </div>
                         </section>
+
+                        {/* Section: Upcoming Streams (scheduled, below Live Channels) */}
+                        {(upcomingStreams?.length ?? 0) > 0 && (
+                            <section>
+                                <div className="flex items-center justify-between mb-3.5">
+                                    <div className="flex items-center gap-2">
+                                        <span className="w-1 h-4 bg-[#7C3AED] rounded-full inline-block" />
+                                        <h2 className="text-base sm:text-lg font-extrabold text-[#211533]">
+                                            Upcoming Streams
+                                        </h2>
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+                                    {upcomingStreams!.slice(0, 4).map((stream) => (
+                                        <StreamCard key={stream.id} stream={stream} />
+                                    ))}
+                                </div>
+                            </section>
+                        )}
 
                         {/* Section: Browse Categories */}
                         <section>

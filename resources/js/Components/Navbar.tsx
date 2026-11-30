@@ -87,8 +87,11 @@ export default function Navbar() {
     // User dropdown & mobile menu state
     const [userDropdownOpen, setUserDropdownOpen] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    // On phones the search bar is hidden until the search icon is tapped
+    const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
     const searchRef = useRef<HTMLDivElement>(null);
+    const searchInputRef = useRef<HTMLInputElement>(null);
     const notifRef = useRef<HTMLDivElement>(null);
     const debounceTimeout = useRef<NodeJS.Timeout | null>(null);
 
@@ -104,6 +107,18 @@ export default function Navbar() {
             })
             .catch(() => {});
     }, []);
+
+    // Phones: focus the search field as soon as the search bar opens
+    useEffect(() => {
+        if (mobileSearchOpen) searchInputRef.current?.focus();
+    }, [mobileSearchOpen]);
+
+    // After navigating (search results, a suggestion, a menu link) close the phone search bar and menu
+    useEffect(() => {
+        setMobileSearchOpen(false);
+        setMobileMenuOpen(false);
+        setShowSuggestions(false);
+    }, [url]);
 
     // Live search debounced typing handler
     useEffect(() => {
@@ -268,10 +283,20 @@ export default function Navbar() {
                 </div>
 
                 {/* Center: Live Interactive Search Bar */}
-                <div ref={searchRef} className="flex-1 max-w-md hidden sm:block relative">
+                {/* Phones: a full-width row under the top bar, opened with the search icon.
+                    sm and up: the usual inline search bar. */}
+                <div
+                    ref={searchRef}
+                    className={`${
+                        mobileSearchOpen
+                            ? 'absolute left-0 right-0 top-full z-40 bg-white border-b border-[#E9DDFB] px-4 py-3 shadow-md'
+                            : 'hidden'
+                    } sm:block sm:relative sm:top-auto sm:z-auto sm:flex-1 sm:max-w-md sm:bg-transparent sm:border-0 sm:p-0 sm:shadow-none`}
+                >
                     <form onSubmit={handleSearchSubmit} className="relative w-full">
                         <Search className="w-3.5 h-3.5 text-[#9B91A7] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
+                            ref={searchInputRef}
                             type="text"
                             placeholder="Search streams, games, creators..."
                             value={searchQuery}
@@ -297,7 +322,7 @@ export default function Navbar() {
 
                     {/* Live Search Suggestions Dropdown */}
                     {showSuggestions && suggestions && (
-                        <div className="absolute left-0 right-0 mt-2 bg-white rounded-2xl shadow-2xl border border-[#E9DDFB] overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150 max-h-[480px] overflow-y-auto">
+                        <div className="absolute left-0 right-0 mt-2 bg-white rounded-2xl shadow-2xl border border-[#E9DDFB] overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150 max-h-[min(480px,55vh)] overflow-y-auto">
                             {/* 1. Live Streams Matches */}
                             {suggestions.streams && suggestions.streams.length > 0 && (
                                 <div className="p-3 border-b border-[#F5F0FF]">
@@ -646,9 +671,26 @@ export default function Navbar() {
                         </div>
                     )}
 
+                    {/* Phones: search icon (the inline search bar only shows from sm up) */}
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setMobileSearchOpen(!mobileSearchOpen);
+                            setMobileMenuOpen(false);
+                        }}
+                        className="sm:hidden p-1.5 rounded-lg text-[#746783] hover:bg-[#F5F0FF]"
+                        aria-label="Search"
+                        aria-expanded={mobileSearchOpen}
+                    >
+                        {mobileSearchOpen ? <X className="w-5 h-5" /> : <Search className="w-5 h-5" />}
+                    </button>
+
                     {/* Mobile Menu Toggle */}
                     <button
-                        onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                        onClick={() => {
+                            setMobileMenuOpen(!mobileMenuOpen);
+                            setMobileSearchOpen(false);
+                        }}
                         className="md:hidden p-1.5 rounded-lg text-[#746783] hover:bg-[#F5F0FF]"
                         aria-label="Toggle mobile menu"
                     >
@@ -660,16 +702,6 @@ export default function Navbar() {
             {/* Mobile Nav Drawer */}
             {mobileMenuOpen && (
                 <div className="md:hidden border-t border-[#E9DDFB] bg-white px-4 py-3 space-y-2 animate-in slide-in-from-top duration-200">
-                    <form onSubmit={handleSearchSubmit} className="relative w-full mb-3">
-                        <Search className="w-3.5 h-3.5 text-[#9B91A7] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        <input
-                            type="text"
-                            placeholder="Search streams, games..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full pl-9 pr-4 py-1.5 text-xs bg-[#F5F0FF] rounded-full text-[#211533]"
-                        />
-                    </form>
                     <div className="flex flex-col gap-1">
                         <Link href="/" className="px-3 py-2 rounded-lg bg-[#7C3AED] text-white font-semibold text-xs flex items-center gap-2">
                             <Home className="w-3.5 h-3.5" />

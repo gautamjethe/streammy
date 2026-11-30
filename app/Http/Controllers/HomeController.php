@@ -20,6 +20,17 @@ class HomeController extends Controller
             ->limit(8)
             ->get();
 
+        // 1b. Upcoming streams (scheduled, not live yet), soonest first - shown below Live Channels
+        $upcomingStreams = Stream::where('is_scheduled', true)
+            ->where('is_live', false)
+            ->whereNull('ended_at')
+            ->whereNotNull('scheduled_for')
+            ->where('visibility', 'public')
+            ->with(['channel.user', 'category'])
+            ->orderBy('scheduled_for')
+            ->limit(4)
+            ->get();
+
         // 2. Featured live stream (top live stream for the hero metadata)
         $featuredStream = $liveChannels->first();
 
@@ -58,6 +69,7 @@ class HomeController extends Controller
         return Inertia::render('Home', [
             'featuredStream' => $featuredStream,
             'liveChannels' => $liveChannels,
+            'upcomingStreams' => $upcomingStreams,
             'categories' => $categories,
             'popularStreams' => $popularStreams,
             'featuredCreators' => $featuredCreators,

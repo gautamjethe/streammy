@@ -90,3 +90,17 @@
 .live-dot-blink {
     animation: live-dot-blink 1.2s steps(1, end) infinite;
 }
+
+/*
+ * iOS Safari zooms into any text field whose font is smaller than 16px when it is focused
+ * (login, sign up, live chat, search...). On touch screens keep fields at 16px so the page
+ * never jumps; pinch-zoom stays available because the viewport is not locked.
+ * This sits outside Tailwind's layers, so it wins over utility classes like text-xs.
+ */
+@media (pointer: coarse) {
+    input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']):not([type='button']):not([type='submit']):not([type='reset']):not([type='image']),
+    select,
+    textarea {
+        font-size: 16px;
+    }
+}
