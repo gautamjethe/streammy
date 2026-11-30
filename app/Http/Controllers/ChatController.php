@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\ChatMessageDeleted;
+use App\Events\ChatMessageSent;
+use App\Events\ChatUserCleared;
 use App\Models\AuditLog;
 use App\Models\Channel;
 use App\Models\ChatBan;
@@ -120,6 +123,9 @@ class ChatController extends Controller
 
         $message->load('user:id,name,username,avatar_url');
 
+        // Push to everyone watching (a Reverb outage must never break sending)
+        rescue(fn () => broadcast(new ChatMessageSent($message)));
+
         return response()->json($message, 201);
     }
 
@@ -145,6 +151,8 @@ class ChatController extends Controller
         ]);
 
         AuditLog::log('chat_message_deleted', 'chat_message', $message->id, null, $user->id);
+
+        rescue(fn () => broadcast(new ChatMessageDeleted((int) $message->stream_id, (int) $message->id)));
 
         return response()->json(['success' => true]);
     }
@@ -205,6 +213,15 @@ class ChatController extends Controller
                 'is_deleted' => true,
                 'deleted_by_user_id' => $moderator->id,
             ]);
+
+        // Remove the user's messages from every open chat of this channel
+        $streamIds = ChatMessage::where('channel_id', $channel->id)
+            ->where('user_id', $targetUserId)
+            ->distinct()
+            ->pluck('stream_id');
+        foreach ($streamIds as $sid) {
+            rescue(fn () => broadcast(new ChatUserCleared((int) $sid, (int) $targetUserId)));
+        }
 
         AuditLog::log('chat_user_moderated', 'user', $targetUserId, [
             'action' => $validated['action'],

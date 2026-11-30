@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { usePage } from '@inertiajs/react';
 import { PageProps, ChatMessage, Channel } from '@/types';
+import { getEcho, joinChannel, leaveChannel } from '@/echo';
 import {
     Send,
     Smile,
@@ -24,6 +25,7 @@ interface LiveChatProps {
     isEnded?: boolean;
 }
 
+const MAX_MESSAGES = 300;
 const COMMON_EMOJIS = ['🔥', '🎮', '💜', '⚡', '👏', '😂', '🎉', '❤️', '🚀', '💯'];
 
 export default function LiveChat({
@@ -33,7 +35,7 @@ export default function LiveChat({
     isModerator = false,
     isEnded = false,
 }: LiveChatProps) {
-    const { auth } = usePage<PageProps>().props;
+    const { auth, reverb } = usePage<PageProps>().props;
     const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
     const [inputText, setInputText] = useState('');
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -42,6 +44,7 @@ export default function LiveChat({
     const [selectedUserForMod, setSelectedUserForMod] = useState<{ id: number; name: string } | null>(null);
 
     const [ended, setEnded] = useState(isEnded);
+    const [socketConnected, setSocketConnected] = useState(false);
     const [hasUnseen, setHasUnseen] = useState(false);
 
     const chatContainerRef = useRef<HTMLDivElement | null>(null);
@@ -77,9 +80,11 @@ export default function LiveChat({
         }
     }, [messages]);
 
-    // Add our own message right away (the next poll returns the same message, so duplicates are ignored)
+    // Add a message (ignores duplicates, e.g. our own message arriving over both HTTP and the WebSocket)
     const addMessage = (incoming: ChatMessage) => {
-        setMessages((prev) => (prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming]));
+        setMessages((prev) =>
+            prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming].slice(-MAX_MESSAGES),
+        );
     };
 
     // Replace the list with the server's newest messages. This also drops messages moderators deleted.
@@ -99,13 +104,60 @@ export default function LiveChat({
         }
     };
 
-    // Poll for new messages every 3 seconds. Stop once the broadcast has ended, because the chat no longer changes.
+    // Real-time chat over Laravel Reverb (WebSocket)
     useEffect(() => {
-        if (ended) return;
+        const echo = getEcho(reverb);
+        if (!echo) return;
+
+        const channelName = `stream.${streamId}`;
+        const room = joinChannel(echo, channelName)
+            .listen('.message.sent', (e: { message: ChatMessage }) => addMessage(e.message))
+            .listen('.message.deleted', (e: { id: number }) =>
+                setMessages((prev) => prev.filter((m) => m.id !== e.id)),
+            )
+            .listen('.user.cleared', (e: { user_id: number }) =>
+                setMessages((prev) => prev.filter((m) => m.user.id !== e.user_id)),
+            )
+            .listen('.chat.closed', () => setEnded(true));
+
+        const connection = (echo.connector as any)?.pusher?.connection;
+        const onConnected = () => {
+            setSocketConnected(true);
+            syncMessages(); // catch up on anything missed while (re)connecting
+        };
+        const onDown = () => setSocketConnected(false);
+        connection?.bind('connected', onConnected);
+        connection?.bind('disconnected', onDown);
+        connection?.bind('unavailable', onDown);
+        connection?.bind('failed', onDown);
+        connection?.bind('error', onDown);
+        if (connection?.state === 'connected') setSocketConnected(true);
+
+        return () => {
+            room
+                .stopListening('.message.sent')
+                .stopListening('.message.deleted')
+                .stopListening('.user.cleared')
+                .stopListening('.chat.closed');
+            connection?.unbind('connected', onConnected);
+            connection?.unbind('disconnected', onDown);
+            connection?.unbind('unavailable', onDown);
+            connection?.unbind('failed', onDown);
+            connection?.unbind('error', onDown);
+            leaveChannel(echo, channelName);
+            setSocketConnected(false);
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [streamId, reverb?.key, reverb?.host, reverb?.port, reverb?.scheme]);
+
+    // Fallback: poll every 3 seconds only while the WebSocket is not connected (or not configured).
+    // Stops once the broadcast has ended, because the chat no longer changes.
+    useEffect(() => {
+        if (socketConnected || ended) return;
         const interval = setInterval(syncMessages, 3000);
         return () => clearInterval(interval);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [streamId, ended]);
+    }, [streamId, socketConnected, ended]);
 
     // Send Message
     const handleSendMessage = async (e: React.FormEvent) => {

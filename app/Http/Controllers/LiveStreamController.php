@@ -7,6 +7,7 @@ use App\Models\Channel;
 use App\Models\ChatMessage;
 use App\Models\Stream;
 use App\Models\ViewerSession;
+use App\Services\ViewerCounter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -197,21 +198,34 @@ class LiveStreamController extends Controller
             Stream::whereKey($stream->id)->increment('total_views');
         }
 
-        // Count active viewer sessions within valid heartbeat window
-        $activeCount = ViewerSession::where('stream_id', $stream->id)
-            ->where('expires_at', '>', now())
-            ->count();
-
-        // Update stream model counts efficiently
-        $updateData = ['current_viewers' => $activeCount];
-        if ($activeCount > $stream->peak_viewers) {
-            $updateData['peak_viewers'] = $activeCount;
-        }
-        $stream->update($updateData);
+        // Recount viewers inside the heartbeat window (and push the new number to everyone watching)
+        $activeCount = ViewerCounter::refresh($stream);
 
         return response()->json([
             'session_token' => $sessionToken,
             'current_viewers' => $activeCount,
         ]);
+    }
+
+    /**
+     * A viewer closed the page or navigated away (sent with navigator.sendBeacon):
+     * end their session right away so the live viewer count drops immediately.
+     */
+    public function leave(Request $request, int $streamId): JsonResponse
+    {
+        $stream = Stream::findOrFail($streamId);
+        $sessionToken = $request->header('X-Viewer-Session') ?: $request->input('session_token');
+
+        if ($sessionToken) {
+            ViewerSession::where('stream_id', $stream->id)
+                ->where('session_token', $sessionToken)
+                ->update(['expires_at' => now()]);
+
+            if ($stream->is_live) {
+                ViewerCounter::refresh($stream);
+            }
+        }
+
+        return response()->json(['success' => true]);
     }
 }

@@ -46,6 +46,7 @@ Route::post('/api/streams/{id}/messages', [ChatController::class, 'sendMessage']
 Route::delete('/api/messages/{id}', [ChatController::class, 'deleteMessage'])->name('messages.delete');
 Route::post('/api/channels/{id}/moderate', [ChatController::class, 'moderateUser'])->name('channels.moderate');
 Route::post('/api/streams/{id}/heartbeat', [LiveStreamController::class, 'heartbeat'])->name('streams.heartbeat');
+Route::post('/api/streams/{id}/leave', [LiveStreamController::class, 'leave'])->name('streams.leave');
 
 /*
 |--------------------------------------------------------------------------

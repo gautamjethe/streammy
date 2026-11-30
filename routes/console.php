@@ -1,6 +1,8 @@
 <?php
 
 use App\Jobs\GoLiveScheduledStreamJob;
+use App\Models\Stream;
+use App\Services\ViewerCounter;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -13,6 +15,15 @@ Artisan::command('inspire', function () {
  * Scheduled queue job to activate scheduled streams whose time has passed
  */
 Schedule::job(new GoLiveScheduledStreamJob)->everyMinute();
+
+/**
+ * Viewers who closed their browser without a goodbye (phones, crashes) stop sending heartbeats.
+ * Recount live streams every minute so those sessions expire from the count and the
+ * new number is pushed to everyone watching.
+ */
+Schedule::call(function () {
+    Stream::where('is_live', true)->each(fn (Stream $stream) => ViewerCounter::refresh($stream));
+})->name('streams-refresh-viewers')->everyMinute()->withoutOverlapping();
 
 Artisan::command('streams:activate-due', function () {
     $this->info('Scanning and activating due scheduled streams...');

@@ -6,6 +6,7 @@ import Footer from '@/Components/Footer';
 import VideoPlayer from '@/Components/VideoPlayer';
 import { confirmDialog } from '@/Components/ConfirmModal';
 import LiveChat from '@/Components/LiveChat';
+import { getEcho, joinChannel, leaveChannel } from '@/echo';
 import StreamCard from '@/Components/StreamCard';
 import FlashMessage from '@/Components/FlashMessage';
 import {
@@ -49,7 +50,7 @@ export default function Watch({
     initialMessages,
     relatedStreams,
 }: WatchProps) {
-    const { auth } = usePage<PageProps>().props;
+    const { auth, reverb } = usePage<PageProps>().props;
     const [isFollowing, setIsFollowing] = useState(initialFollowing);
     const [followersCount, setFollowersCount] = useState(channel.followers_count);
     const [copied, setCopied] = useState(false);
@@ -138,10 +139,42 @@ export default function Watch({
             }
         };
 
+        // Tell the server we left so the live viewer count drops immediately (sendBeacon survives page unload)
+        const sendLeave = () => {
+            if (!sessionToken || !navigator.sendBeacon) return;
+            const body = new FormData();
+            body.append('session_token', sessionToken);
+            body.append('_token', document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '');
+            navigator.sendBeacon(`/api/streams/${stream.id}/leave`, body);
+        };
+
         sendHeartbeat();
         const interval = setInterval(sendHeartbeat, 30000); // Heartbeat every 30s
-        return () => clearInterval(interval);
+        window.addEventListener('pagehide', sendLeave);
+        return () => {
+            clearInterval(interval);
+            window.removeEventListener('pagehide', sendLeave);
+            sendLeave();
+        };
     }, [stream?.id, stream?.is_live]);
+
+    // Live viewer count over Laravel Reverb (the 30s heartbeat above remains as the fallback)
+    useEffect(() => {
+        if (!stream) return;
+        const echo = getEcho(reverb);
+        if (!echo) return;
+
+        const channelName = `stream.${stream.id}`;
+        const room = joinChannel(echo, channelName).listen('.viewers.updated', (e: { current_viewers: number }) =>
+            setCurrentViewers(e.current_viewers),
+        );
+
+        return () => {
+            room.stopListening('.viewers.updated');
+            leaveChannel(echo, channelName);
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [stream?.id, reverb?.key, reverb?.host, reverb?.port, reverb?.scheme]);
 
     // Handle Follow / Unfollow
     const handleToggleFollow = async () => {

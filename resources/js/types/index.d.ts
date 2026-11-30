@@ -129,6 +129,13 @@ export type PageProps<T extends Record<string, unknown> = Record<string, unknown
         warning?: string;
     };
     appName: string;
+    /** Laravel Reverb (WebSocket) settings; null when WebSockets are not configured */
+    reverb?: {
+        key: string;
+        host: string | null;
+        port: number | string | null;
+        scheme: string | null;
+    } | null;
     streamingConfig: {
         rtmpHost: string;
         rtmpPort: number;

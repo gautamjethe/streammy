@@ -51,6 +51,15 @@ class HandleInertiaRequests extends Middleware
                 'warning' => fn () => $request->session()->get('warning'),
             ],
             'appName' => config('app.name', 'StreamVerse'),
+            // WebSocket (Laravel Reverb) settings for live chat / viewer count; null = HTTP polling only
+            'reverb' => config('broadcasting.default') === 'reverb' && config('broadcasting.connections.reverb.key')
+                ? [
+                    'key' => config('broadcasting.connections.reverb.key'),
+                    'host' => config('broadcasting.connections.reverb.client.host'),
+                    'port' => config('broadcasting.connections.reverb.client.port'),
+                    'scheme' => config('broadcasting.connections.reverb.client.scheme'),
+                ]
+                : null,
             'streamingConfig' => [
                 'rtmpHost' => config('services.mediamtx.host', env('MEDIAMTX_HOST', 'stream.example.com')),
                 'rtmpPort' => (int) config('services.mediamtx.rtmp_port', env('MEDIAMTX_RTMP_PORT', 1935)),

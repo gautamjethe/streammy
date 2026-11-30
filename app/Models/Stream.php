@@ -41,6 +41,13 @@ class Stream extends Model
                 $stream->unique_id = Str::lower(Str::random(8));
             }
         });
+
+        // When a broadcast ends, tell everyone in the chat room so it turns read-only immediately
+        static::updated(function (Stream $stream) {
+            if ($stream->wasChanged('ended_at') && $stream->ended_at) {
+                rescue(fn () => broadcast(new \App\Events\StreamChatClosed($stream->id)));
+            }
+        });
     }
 
     /**
