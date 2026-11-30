@@ -161,6 +161,33 @@ class ChatRealtimeTest extends TestCase
         Event::assertDispatched(StreamViewersUpdated::class, fn ($e) => $e->currentViewers === 1);
     }
 
+    public function test_waiting_viewers_on_a_scheduled_stream_are_counted_without_inflating_peak_or_views(): void
+    {
+        [, , $stream] = $this->setupStream([
+            'is_live' => false,
+            'is_scheduled' => true,
+            'started_at' => null,
+            'scheduled_for' => now()->addHour(),
+        ]);
+
+        Event::fake([StreamViewersUpdated::class]);
+
+        $this->postJson("/api/streams/{$stream->id}/heartbeat", ['session_token' => 'viewer-a'])->assertOk();
+        $this->postJson("/api/streams/{$stream->id}/heartbeat", ['session_token' => 'viewer-b'])->assertOk();
+
+        $fresh = $stream->fresh();
+        $this->assertSame(2, $fresh->current_viewers);
+        $this->assertSame(0, $fresh->peak_viewers);
+        $this->assertSame(0, $fresh->total_views);
+
+        // The waiting count is pushed over the WebSocket like a live count
+        Event::assertDispatched(StreamViewersUpdated::class, fn ($e) => $e->currentViewers === 2);
+
+        // Leaving while waiting drops the count right away
+        $this->postJson("/api/streams/{$stream->id}/leave", ['session_token' => 'viewer-a'])->assertOk();
+        $this->assertSame(1, $stream->fresh()->current_viewers);
+    }
+
     public function test_websocket_settings_are_only_shared_when_reverb_is_configured(): void
     {
         [, , $stream] = $this->setupStream();

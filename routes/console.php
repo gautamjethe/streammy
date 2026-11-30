@@ -22,7 +22,9 @@ Schedule::job(new GoLiveScheduledStreamJob)->everyMinute();
  * new number is pushed to everyone watching.
  */
 Schedule::call(function () {
-    Stream::where('is_live', true)->each(fn (Stream $stream) => ViewerCounter::refresh($stream));
+    Stream::where('is_live', true)
+        ->orWhere('is_scheduled', true)
+        ->each(fn (Stream $stream) => ViewerCounter::refresh($stream));
 })->name('streams-refresh-viewers')->everyMinute()->withoutOverlapping();
 
 Artisan::command('streams:activate-due', function () {

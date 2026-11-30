@@ -22,7 +22,8 @@ class ViewerCounter
         $changed = $active !== (int) $stream->current_viewers;
 
         $update = ['current_viewers' => $active];
-        if ($active > $stream->peak_viewers) {
+        // Viewers waiting for a scheduled stream don't count towards the live peak
+        if ($stream->is_live && $active > $stream->peak_viewers) {
             $update['peak_viewers'] = $active;
         }
         $stream->update($update);

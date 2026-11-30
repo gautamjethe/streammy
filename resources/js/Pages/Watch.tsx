@@ -70,6 +70,8 @@ export default function Watch({
 
     // Finished broadcast: show how many people watched in total instead of a live viewer count of 0
     const hasEnded = Boolean(stream && stream.ended_at && !stream.is_live);
+    // Scheduled stream that hasn't gone live yet: viewers are "waiting", not watching
+    const isWaiting = Boolean(stream?.is_scheduled && !stream?.is_live && !channel.is_live);
     // Older streams may not have tracked total views; peak concurrent viewers is a safe lower bound
     const totalViews = Math.max(stream?.total_views ?? 0, stream?.peak_viewers ?? 0);
     const formatCount = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}K` : String(n));
@@ -108,7 +110,8 @@ export default function Watch({
 
     // Heartbeat viewer tracking
     useEffect(() => {
-        if (!stream || !stream.is_live) return;
+        // Live streams and scheduled (waiting) streams both count viewers
+        if (!stream || !(stream.is_live || stream.is_scheduled)) return;
 
         let sessionToken = localStorage.getItem('sp_viewer_token') || '';
 
@@ -156,7 +159,7 @@ export default function Watch({
             window.removeEventListener('pagehide', sendLeave);
             sendLeave();
         };
-    }, [stream?.id, stream?.is_live]);
+    }, [stream?.id, stream?.is_live, stream?.is_scheduled]);
 
     // Live viewer count over Laravel Reverb (the 30s heartbeat above remains as the fallback)
     useEffect(() => {
@@ -305,6 +308,8 @@ export default function Watch({
                                         <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#A855F7]" strokeWidth={2.5} />
                                         {hasEnded ? (
                                             <span>{formatCount(totalViews)} {totalViews === 1 ? 'view' : 'views'}</span>
+                                        ) : isWaiting ? (
+                                            <span>{formatCount(currentViewers)} waiting</span>
                                         ) : (
                                             <span>{formatCount(currentViewers)} viewers</span>
                                         )}

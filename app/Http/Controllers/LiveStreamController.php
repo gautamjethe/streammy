@@ -193,8 +193,8 @@ class LiveStreamController extends Controller
             ]
         );
 
-        // A new viewer session for this stream counts as one view (unique per browser per stream)
-        if ($session->wasRecentlyCreated) {
+        // A new viewer session for this stream counts as one view (only while live, not while waiting)
+        if ($session->wasRecentlyCreated && $stream->is_live) {
             Stream::whereKey($stream->id)->increment('total_views');
         }
 
@@ -221,7 +221,8 @@ class LiveStreamController extends Controller
                 ->where('session_token', $sessionToken)
                 ->update(['expires_at' => now()]);
 
-            if ($stream->is_live) {
+            // Refresh for live and waiting (scheduled) streams; ended streams don't need it
+            if (! $stream->hasEnded()) {
                 ViewerCounter::refresh($stream);
             }
         }
