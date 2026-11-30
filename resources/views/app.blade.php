@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="0100f12206511bfdf3ee814660e93e1c231c5c98" content="0100f12206511bfdf3ee814660e93e1c231c5c98" />
 
     <title inertia>{{ config('app.name', 'StreamVerse') }}</title>
 
