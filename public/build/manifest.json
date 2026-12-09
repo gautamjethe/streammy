@@ -1,6 +1,6 @@
 {
-  "_index-CjFTnCFP.js": {
-    "file": "assets/index-CjFTnCFP.js",
+  "_index-BV4jWNWO.js": {
+    "file": "assets/index-BV4jWNWO.js",
     "name": "index",
     "isDynamicEntry": true,
     "imports": [
@@ -17,12 +17,12 @@
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-BMSKmN3U.js",
+    "file": "assets/app-DFLHoe3o.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
     "dynamicImports": [
-      "_index-CjFTnCFP.js"
+      "_index-BV4jWNWO.js"
     ],
     "css": [
       "assets/app-1hpQhLqI.css"
