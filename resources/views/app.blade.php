@@ -8,6 +8,40 @@
 
     <title inertia>{{ config('app.name', 'StreamVerse') }}</title>
 
+    {{-- Link previews (Discord, X, Slack, WhatsApp...). Crawlers don't run JavaScript, so these are
+         rendered on the server from the page's optional "meta" prop. --}}
+    @php
+        $appName = config('app.name', 'StreamVerse');
+        $meta = $page['props']['meta'] ?? [];
+        $metaTitle = $meta['title'] ?? $appName;
+        $metaDescription = \Illuminate\Support\Str::limit($meta['description'] ?? 'Watch live streams, chat with communities and start broadcasting on '.$appName.'.', 200);
+        $metaImage = $meta['image'] ?? null;
+        if ($metaImage && ! preg_match('#^https?://#i', $metaImage)) {
+            $metaImage = url($metaImage);
+        }
+        $metaUrl = $meta['url'] ?? url()->current();
+    @endphp
+    <meta name="description" content="{{ $metaDescription }}">
+    <link rel="canonical" href="{{ $metaUrl }}">
+    @if (! empty($meta['noindex']))
+    <meta name="robots" content="noindex">
+    @endif
+    <meta property="og:site_name" content="{{ $appName }}">
+    <meta property="og:type" content="{{ $meta['type'] ?? 'website' }}">
+    <meta property="og:title" content="{{ $metaTitle }}">
+    <meta property="og:description" content="{{ $metaDescription }}">
+    <meta property="og:url" content="{{ $metaUrl }}">
+    @if ($metaImage)
+    <meta property="og:image" content="{{ $metaImage }}">
+    <meta property="og:image:alt" content="{{ $metaTitle }}">
+    @endif
+    <meta name="twitter:card" content="{{ $metaImage ? 'summary_large_image' : 'summary' }}">
+    <meta name="twitter:title" content="{{ $metaTitle }}">
+    <meta name="twitter:description" content="{{ $metaDescription }}">
+    @if ($metaImage)
+    <meta name="twitter:image" content="{{ $metaImage }}">
+    @endif
+
     <!-- Browser UI colour (address bar / tab strip on supporting browsers) -->
     <meta name="theme-color" content="#7C3AED">
     <meta name="msapplication-TileColor" content="#7C3AED">

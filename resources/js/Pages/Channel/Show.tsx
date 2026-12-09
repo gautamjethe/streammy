@@ -4,6 +4,7 @@ import { PageProps, Channel, Recording, Stream } from '@/types';
 import Navbar from '@/Components/Navbar';
 import Footer from '@/Components/Footer';
 import FlashMessage from '@/Components/FlashMessage';
+import FollowBell from '@/Components/FollowBell';
 import {
     Heart,
     Radio,
@@ -33,6 +34,7 @@ interface ChannelShowProps {
     liveStream?: Stream | null;
     upcomingStreams?: Stream[];
     pastStreams?: Stream[];
+    alertsEnabled?: boolean | null;
 }
 
 export default function ChannelShow({
@@ -42,10 +44,12 @@ export default function ChannelShow({
     liveStream = null,
     upcomingStreams = [],
     pastStreams = [],
+    alertsEnabled = null,
 }: ChannelShowProps) {
     const { auth } = usePage<PageProps>().props;
     const [isFollowing, setIsFollowing] = useState(initialFollowing);
     const [followersCount, setFollowersCount] = useState(channel.followers_count);
+    const [bellOn, setBellOn] = useState<boolean | null>(alertsEnabled);
     const [activeTab, setActiveTab] = useState<'home' | 'videos' | 'about'>('home');
     const [subscribeModalOpen, setSubscribeModalOpen] = useState(false);
 
@@ -187,6 +191,7 @@ export default function ChannelShow({
                 const data = await res.json();
                 setIsFollowing(data.following);
                 setFollowersCount(data.followers_count);
+                setBellOn(data.following ? data.notifications_enabled ?? true : null);
             }
         } catch (e) {
             console.error('Follow error', e);
@@ -271,6 +276,9 @@ export default function ChannelShow({
                                             <Heart className={`w-4 h-4 ${isFollowing ? 'fill-[#7C3AED]' : ''}`} />
                                             <span>{isFollowing ? 'Following' : 'Follow'}</span>
                                         </button>
+                                        {isFollowing && bellOn !== null && (
+                                            <FollowBell channelSlug={channel.slug} enabled={bellOn} onChange={setBellOn} />
+                                        )}
 
                                         {/* Locked Subscribe Button */}
                                         <button

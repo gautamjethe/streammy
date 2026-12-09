@@ -242,6 +242,7 @@ class MediaMtxService
                 'recorded_path' => $filePath,
             ],
             [
+                'started_at' => self::recordingStartTime($filePath, $durationSeconds, $stream),
                 'stream_id' => $stream->id,
                 'title' => $stream->title ? "VOD: {$stream->title}" : 'Broadcast on ' . now()->toFormattedDateString(),
                 'description' => $stream->description,
@@ -254,6 +255,32 @@ class MediaMtxService
                 'finalized_at' => now(),
             ]
         );
+    }
+
+    /**
+     * When the recording file begins (lines chat replay and chapters up with the video).
+     * MediaMTX names files after their start time (recordPath ...%Y-%m-%d_%H-%M-%S-%f) in the VPS's
+     * timezone. Falls back to "finished now minus its length", then to the stream's start.
+     */
+    public static function recordingStartTime(string $filePath, int $durationSeconds, Stream $stream): \Illuminate\Support\Carbon
+    {
+        if (preg_match('/(\d{4}-\d{2}-\d{2})_(\d{2})-(\d{2})-(\d{2})/', basename($filePath), $m)) {
+            try {
+                return \Illuminate\Support\Carbon::createFromFormat(
+                    'Y-m-d H:i:s',
+                    "{$m[1]} {$m[2]}:{$m[3]}:{$m[4]}",
+                    config('services.mediamtx.recording_timezone', 'UTC')
+                )->utc();
+            } catch (\Throwable) {
+                // fall through
+            }
+        }
+
+        if ($durationSeconds > 0) {
+            return now()->subSeconds($durationSeconds);
+        }
+
+        return $stream->started_at ?? now();
     }
 
     /**
@@ -437,6 +464,116 @@ class MediaMtxService
         } catch (Exception $e) {
             Log::warning("MediaMTX kickRtmpSession failed: " . $e->getMessage());
             return false;
+        }
+    }
+
+    /**
+     * RTMP connections (newer MediaMTX: /v3/rtmp/conns, older: /v3/rtmpconns).
+     *
+     * @return array{0: array<int, array<string, mixed>>, 1: string|null} items and the base path that worked
+     */
+    protected function listRtmpConns(): array
+    {
+        foreach (['/v3/rtmp/conns', '/v3/rtmpconns'] as $base) {
+            try {
+                $response = Http::timeout(2)
+                    ->withHeaders($this->getAuthHeaders())
+                    ->get("{$this->controlUrl}{$base}/list", ['itemsPerPage' => 1000]);
+
+                if ($response->successful()) {
+                    return [$response->json('items') ?? [], $base];
+                }
+            } catch (Exception $e) {
+                Log::debug("MediaMTX listRtmpConns ({$base}): ".$e->getMessage());
+            }
+        }
+
+        return [[], null];
+    }
+
+    /**
+     * Disconnect everyone publishing to this channel's paths ({slug}_1080 ... {slug}_360).
+     * Used when a stream key is reset: a leaked key must stop working right away.
+     * Returns how many connections were kicked.
+     */
+    public function kickChannelPublishers(string $channelSlug): int
+    {
+        [$conns, $base] = $this->listRtmpConns();
+        if (! $base) {
+            return 0;
+        }
+
+        $pattern = '/^'.preg_quote($channelSlug, '/').'_(1080|720|480|360)$/';
+        $kicked = 0;
+
+        foreach ($conns as $conn) {
+            if (($conn['state'] ?? '') !== 'publish' || ! preg_match($pattern, (string) ($conn['path'] ?? ''))) {
+                continue;
+            }
+
+            try {
+                $response = Http::timeout(2)
+                    ->withHeaders($this->getAuthHeaders())
+                    ->post("{$this->controlUrl}{$base}/kick/{$conn['id']}");
+                if ($response->successful()) {
+                    $kicked++;
+                }
+            } catch (Exception $e) {
+                Log::warning('MediaMTX kick publisher failed: '.$e->getMessage());
+            }
+        }
+
+        return $kicked;
+    }
+
+    /**
+     * One path's live stats (GET /v3/paths/get/{name}), or null if nobody publishes to it / API down.
+     * Field names follow the current API; deprecated names are used as a fallback for older servers.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function getPathStats(string $pathName): ?array
+    {
+        try {
+            $response = Http::timeout(2)
+                ->withHeaders($this->getAuthHeaders())
+                ->get("{$this->controlUrl}/v3/paths/get/".rawurlencode($pathName));
+
+            if (! $response->successful()) {
+                return null;
+            }
+
+            $p = $response->json();
+            $tracks = [];
+            foreach ($p['tracks2'] ?? [] as $track) {
+                $props = $track['codecProps'] ?? [];
+                $tracks[] = array_filter([
+                    'codec' => $track['codec'] ?? null,
+                    'width' => $props['width'] ?? null,
+                    'height' => $props['height'] ?? null,
+                    'profile' => $props['profile'] ?? null,
+                    'sample_rate' => $props['sampleRate'] ?? null,
+                    'channels' => $props['channelCount'] ?? null,
+                ], fn ($v) => $v !== null);
+            }
+            if (! $tracks) {
+                $tracks = array_map(fn ($codec) => ['codec' => $codec], $p['tracks'] ?? []);
+            }
+
+            return [
+                'online' => (bool) ($p['online'] ?? $p['ready'] ?? false),
+                'online_since' => $p['onlineTime'] ?? $p['readyTime'] ?? null,
+                'inbound_bytes' => (int) ($p['inboundBytes'] ?? $p['bytesReceived'] ?? 0),
+                'frames_in_error' => isset($p['inboundFramesInError']) ? (int) $p['inboundFramesInError'] : null,
+                'readers' => (int) ($p['readerCount'] ?? count($p['readers'] ?? [])),
+                'recording' => isset($p['recording']) ? (bool) $p['recording'] : null,
+                'source_type' => $p['source']['type'] ?? null,
+                'tracks' => $tracks,
+            ];
+        } catch (Exception $e) {
+            Log::debug("MediaMTX getPathStats({$pathName}): ".$e->getMessage());
+
+            return null;
         }
     }
 

@@ -14,6 +14,7 @@ class StreamAnalytic extends Model
         'stream_id',
         'channel_id',
         'viewers_count',
+        'chat_messages_count',
         'recorded_at',
     ];
 
@@ -21,6 +22,7 @@ class StreamAnalytic extends Model
     {
         return [
             'viewers_count' => 'integer',
+            'chat_messages_count' => 'integer',
             'recorded_at' => 'datetime',
         ];
     }

@@ -12,6 +12,7 @@ interface AdminSettingsProps {
         default_recording_policy?: string;
         max_upload_size_mb?: string;
         maintenance_mode?: string;
+        require_admin_two_factor?: string;
     };
 }
 
@@ -24,6 +25,7 @@ export default function AdminSettings({ settings }: AdminSettingsProps) {
         default_recording_policy: settings.default_recording_policy || '1080p_only',
         max_upload_size_mb: parseInt(settings.max_upload_size_mb || '25'),
         maintenance_mode: settings.maintenance_mode === '1',
+        require_admin_two_factor: settings.require_admin_two_factor === '1',
     });
 
     const submit = (e: React.FormEvent) => {
@@ -111,6 +113,21 @@ export default function AdminSettings({ settings }: AdminSettingsProps) {
                                 className="rounded text-[#EF4444]"
                             />
                             <span>Enable Platform Maintenance Mode</span>
+                        </label>
+
+                        <label className="flex items-start gap-2 cursor-pointer font-bold text-[#211533]">
+                            <input
+                                type="checkbox"
+                                checked={data.require_admin_two_factor}
+                                onChange={(e) => setData('require_admin_two_factor', e.target.checked)}
+                                className="rounded text-[#7C3AED] mt-0.5"
+                            />
+                            <span>
+                                Require two-factor login for all admins
+                                <span className="block font-medium text-[#746783]">
+                                    Admins without it are sent to their profile to set it up before they can open the admin panel. Turn it on for your own account first.
+                                </span>
+                            </span>
                         </label>
                     </div>
 

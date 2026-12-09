@@ -32,6 +32,25 @@ class AuthController extends Controller
 
         $remember = $request->boolean('remember');
 
+        // Two-factor accounts: check the password without logging in, then ask for the code
+        $provider = Auth::getProvider();
+        $candidate = $provider->retrieveByCredentials($credentials);
+        if ($candidate instanceof User && $candidate->hasTwoFactorEnabled()
+            && $provider->validateCredentials($candidate, $credentials)) {
+            if ($candidate->is_banned) {
+                return back()->withErrors(['email' => 'Your account has been banned due to terms violations.']);
+            }
+
+            $request->session()->regenerate();
+            $request->session()->put([
+                'login.id' => $candidate->id,
+                'login.remember' => $remember,
+                'login.expires_at' => now()->addMinutes(TwoFactorController::CHALLENGE_MINUTES)->timestamp,
+            ]);
+
+            return redirect()->route('two-factor.challenge');
+        }
+
         if (Auth::attempt($credentials, $remember)) {
             $request->session()->regenerate();
 
@@ -193,6 +212,8 @@ class AuthController extends Controller
         $user = Auth::user()->load('channel');
         return Inertia::render('Profile/Edit', [
             'profileUser' => $user,
+            'recoveryCodesLeft' => $user->hasTwoFactorEnabled() ? count($user->two_factor_recovery_codes ?? []) : null,
+            'pushConfigured' => \App\Services\WebPushSender::isConfigured(),
         ]);
     }
 

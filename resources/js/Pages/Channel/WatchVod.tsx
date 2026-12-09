@@ -5,15 +5,38 @@ import Navbar from '@/Components/Navbar';
 import Footer from '@/Components/Footer';
 import VideoPlayer from '@/Components/VideoPlayer';
 import FlashMessage from '@/Components/FlashMessage';
-import { Film, Eye, Calendar, ArrowLeft, Play, Lock } from 'lucide-react';
+import ChatReplay, { formatOffset } from '@/Components/ChatReplay';
+import { Film, Eye, Calendar, ArrowLeft, Play, Lock, ListVideo } from 'lucide-react';
+
+interface Chapter {
+    title: string;
+    offset_seconds: number;
+}
 
 interface WatchVodProps {
     recording: Recording;
     channel: Channel;
     relatedRecordings: Recording[];
+    chapters?: Chapter[];
+    chatReplayAvailable?: boolean;
 }
 
-export default function WatchVod({ recording, channel, relatedRecordings }: WatchVodProps) {
+export default function WatchVod({ recording, channel, relatedRecordings, chapters = [], chatReplayAvailable = false }: WatchVodProps) {
+    // Whole seconds are enough for chat and chapters, and avoid re-rendering 4x a second
+    const [currentTime, setCurrentTime] = useState(0);
+    const [seekRequest, setSeekRequest] = useState<{ time: number; nonce: number } | null>(null);
+    const seekTo = (time: number) => {
+        setSeekRequest({ time, nonce: Date.now() });
+        setCurrentTime(Math.floor(time));
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    // Chapter that contains the playback position
+    let activeChapter = -1;
+    chapters.forEach((c, i) => {
+        if (c.offset_seconds <= currentTime) activeChapter = i;
+    });
+
     return (
         <div className="min-h-screen bg-[#FAF8FF] text-[#211533] flex flex-col font-sans">
             <Head title={`VOD: ${recording.title}`} />
@@ -30,8 +53,9 @@ export default function WatchVod({ recording, channel, relatedRecordings }: Watc
                         Back to {channel.name}'s Channel
                     </Link>
 
-                    {/* VOD Video Player Surface */}
-                    <div className="w-full">
+                    {/* VOD Video Player Surface, with chat replay beside it on wide screens */}
+                    <div className={chatReplayAvailable ? 'grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4' : ''}>
+                    <div className="w-full min-w-0">
                         <VideoPlayer
                             qualities={{
                                 '1080p': recording.video_url,
@@ -41,8 +65,47 @@ export default function WatchVod({ recording, channel, relatedRecordings }: Watc
                             }}
                             isLive={false}
                             channelName={channel.name}
+                            onTimeUpdate={(t) => setCurrentTime((prev) => (Math.floor(t) === prev ? prev : Math.floor(t)))}
+                            seekRequest={seekRequest}
                         />
                     </div>
+                    {chatReplayAvailable && (
+                        <div className="h-[420px] lg:h-auto lg:min-h-0 lg:relative">
+                            <div className="h-full lg:absolute lg:inset-0">
+                                <ChatReplay videoId={recording.unique_id || String(recording.id)} currentTime={currentTime} />
+                            </div>
+                        </div>
+                    )}
+                    </div>
+
+                    {/* Chapters */}
+                    {chapters.length > 0 && (
+                        <section className="bg-white rounded-3xl border border-[#E9DDFB] p-5 shadow-sm">
+                            <h3 className="flex items-center gap-2 font-extrabold text-sm text-[#211533] mb-3">
+                                <ListVideo className="w-4 h-4 text-[#7C3AED]" />
+                                Chapters
+                            </h3>
+                            <ol className="flex gap-2 overflow-x-auto pb-1">
+                                {chapters.map((c, i) => (
+                                    <li key={`${c.offset_seconds}-${i}`} className="shrink-0">
+                                        <button
+                                            type="button"
+                                            onClick={() => seekTo(c.offset_seconds)}
+                                            aria-current={i === activeChapter ? 'true' : undefined}
+                                            className={`text-left px-3 py-2 rounded-xl border transition min-w-[140px] max-w-[220px] ${
+                                                i === activeChapter
+                                                    ? 'bg-[#EDE3FF] border-[#7C3AED]'
+                                                    : 'bg-[#FAF8FF] border-[#E9DDFB] hover:border-[#7C3AED]'
+                                            }`}
+                                        >
+                                            <span className="block text-[11px] font-bold text-[#7C3AED] tabular-nums">{formatOffset(c.offset_seconds)}</span>
+                                            <span className="block text-xs font-semibold text-[#211533] truncate">{c.title}</span>
+                                        </button>
+                                    </li>
+                                ))}
+                            </ol>
+                        </section>
+                    )}
 
                     {/* VOD Details Card */}
                     <div className="bg-white rounded-3xl border border-[#E9DDFB] p-6 shadow-sm space-y-4">

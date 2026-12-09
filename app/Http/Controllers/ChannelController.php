@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\Channel;
+use App\Models\ChatMessage;
 use App\Models\Recording;
 use App\Models\Stream;
 use Illuminate\Http\JsonResponse;
@@ -106,6 +107,13 @@ class ChannelController extends Controller
             'liveStream' => $liveStream,
             'upcomingStreams' => $upcomingStreams,
             'pastStreams' => $pastStreams,
+            'alertsEnabled' => LiveStreamController::alertsEnabled($channel, $user),
+            'meta' => [
+                'title' => ($liveStream ? '🔴 LIVE: ' : '').$channel->name.($liveStream ? ' - '.$liveStream->title : ''),
+                'description' => $channel->description ?: ($channel->title ?: "Follow {$channel->name} to get notified when they go live."),
+                'image' => $channel->banner_url ?: $channel->avatar_url,
+                'type' => 'profile',
+            ],
         ]);
     }
 
@@ -139,6 +147,8 @@ class ChannelController extends Controller
         return response()->json([
             'following' => $following,
             'followers_count' => $channel->followers_count,
+            // New follows start with go-live alerts on
+            'notifications_enabled' => $following ? true : null,
         ]);
     }
 
@@ -202,10 +212,87 @@ class ChannelController extends Controller
             ->limit(4)
             ->get();
 
+        $videoStart = self::videoStartTime($recording);
+
+        // Chapters: each category the broadcast was in, as a position in this video
+        $chapters = [];
+        if ($recording->stream && $videoStart) {
+            $length = max(0, (int) $recording->duration_seconds);
+            foreach ($recording->stream->chapters()->get() as $chapter) {
+                $offset = (int) $videoStart->diffInSeconds($chapter->started_at, false);
+                if ($length > 0 && $offset >= $length) {
+                    continue; // happened after this recording file ended (e.g. after a reconnect)
+                }
+                $chapters[] = ['title' => $chapter->title, 'offset_seconds' => max(0, $offset)];
+            }
+            // Two chapters before the video starts collapse into the one shown at 0:00
+            $chapters = collect($chapters)->reverse()->unique('offset_seconds')->reverse()->values()->all();
+        }
+
         return Inertia::render('Channel/WatchVod', [
             'recording' => $recording,
             'channel' => $recording->channel,
             'relatedRecordings' => $relatedRecordings,
+            'chapters' => count($chapters) > 1 ? $chapters : [],
+            'chatReplayAvailable' => $videoStart !== null
+                && ChatMessage::where('stream_id', $recording->stream_id)->where('is_deleted', false)->exists(),
+            'meta' => [
+                'title' => $recording->title.' - '.$recording->channel->name,
+                'description' => $recording->description ?: 'Past broadcast from '.$recording->channel->name.'.',
+                'image' => $recording->thumbnail_url ?: $recording->channel->banner_url ?: $recording->channel->avatar_url,
+                'type' => 'video.other',
+                'noindex' => $recording->visibility === 'private',
+            ],
         ]);
+    }
+
+    /**
+     * Chat replay for a past broadcast: messages posted between from..to seconds into the video,
+     * each with its position in the video. The player loads it a few minutes at a time.
+     */
+    public function chatReplay(Request $request, string $id): JsonResponse
+    {
+        $recording = Recording::with(['channel', 'stream'])->where('unique_id', $id)->firstOrFail();
+
+        $user = Auth::user();
+        if ($recording->visibility === 'private' && (! $user || ($user->id !== $recording->channel->user_id && ! $user->isAdmin()))) {
+            abort(403, 'This recording is private.');
+        }
+
+        $validated = $request->validate([
+            'from' => 'required|integer|min:0',
+            'to' => 'required|integer|gt:from',
+        ]);
+        $from = (int) $validated['from'];
+        $to = min((int) $validated['to'], $from + 900); // at most 15 minutes per request
+
+        $videoStart = self::videoStartTime($recording);
+        if (! $videoStart) {
+            return response()->json(['messages' => []]);
+        }
+
+        $messages = ChatMessage::where('stream_id', $recording->stream_id)
+            ->where('is_deleted', false)
+            ->whereBetween('created_at', [$videoStart->copy()->addSeconds($from), $videoStart->copy()->addSeconds($to)])
+            ->with('user:id,name,username,avatar_url')
+            ->orderBy('created_at')->orderBy('id')
+            ->limit(3000)
+            ->get(['id', 'user_id', 'message', 'badge', 'is_highlighted', 'created_at'])
+            ->map(fn (ChatMessage $m) => [
+                'id' => $m->id,
+                'message' => $m->message,
+                'badge' => $m->badge,
+                'is_highlighted' => $m->is_highlighted,
+                'user' => $m->user,
+                'offset_seconds' => (int) $videoStart->diffInSeconds($m->created_at),
+            ]);
+
+        return response()->json(['messages' => $messages, 'from' => $from, 'to' => $to]);
+    }
+
+    /** Moment the recording file starts (older recordings: the stream's start time). */
+    private static function videoStartTime(Recording $recording): ?\Illuminate\Support\Carbon
+    {
+        return $recording->started_at ?? $recording->stream?->started_at;
     }
 }

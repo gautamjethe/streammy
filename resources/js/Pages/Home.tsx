@@ -28,6 +28,8 @@ interface HomeProps {
     featuredStream?: Stream | null;
     // Channel IDs the logged-in viewer already follows
     followedChannelIds?: number[];
+    // Live streams picked for the logged-in viewer, each with a recommendation_reason
+    recommendedForYou?: Stream[];
     // Legacy fallback props
     recommendedStreams?: Stream[];
     trendingCategories?: Category[];
@@ -43,6 +45,7 @@ export default function Home({
     featuredCreators,
     featuredStream,
     followedChannelIds,
+    recommendedForYou = [],
     recommendedStreams,
     trendingCategories,
     popularStreamers,
@@ -195,6 +198,28 @@ export default function Home({
                                 ))}
                             </div>
                         </section>
+
+                        {/* Section: You might like (personal picks for signed-in viewers) */}
+                        {recommendedForYou.length > 0 && (
+                            <section>
+                                <div className="flex items-center gap-2 mb-3.5">
+                                    <span className="w-1 h-4 bg-[#7C3AED] rounded-full inline-block" />
+                                    <h2 className="text-base sm:text-lg font-extrabold text-[#211533]">You might like</h2>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+                                    {recommendedForYou.slice(0, 8).map((stream) => (
+                                        <div key={stream.id} className="space-y-1.5">
+                                            <StreamCard stream={stream} />
+                                            {stream.recommendation_reason && (
+                                                <p className="text-[11px] font-semibold text-[#746783] px-1 truncate">
+                                                    {stream.recommendation_reason}
+                                                </p>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            </section>
+                        )}
 
                         {/* Section: Upcoming Streams (scheduled, below Live Channels) */}
                         {(upcomingStreams?.length ?? 0) > 0 && (

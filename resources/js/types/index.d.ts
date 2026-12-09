@@ -12,6 +12,9 @@ export interface User {
     is_banned: boolean;
     created_at: string;
     channel?: Channel;
+    two_factor_enabled?: boolean;
+    notify_live_email?: boolean;
+    notify_live_push?: boolean;
 }
 
 export interface Channel {
@@ -36,6 +39,12 @@ export interface Channel {
     user?: User;
     current_stream?: Stream;
     schedules?: ChannelSchedule[];
+    chat_slow_mode?: number;
+    chat_followers_only?: boolean;
+    chat_emotes_only?: boolean;
+    points_enabled?: boolean;
+    points_name?: string;
+    points_per_interval?: number;
 }
 
 export interface Category {
@@ -84,6 +93,9 @@ export interface Stream {
     is_scheduled: boolean;
     channel?: Channel;
     category?: Category;
+    created_at?: string;
+    /** Set on "You might like" streams */
+    recommendation_reason?: string;
 }
 
 export interface Recording {
@@ -110,6 +122,8 @@ export interface ChatMessage {
     user_id: number;
     message: string;
     badge: 'broadcaster' | 'moderator' | 'subscriber' | 'viewer';
+    /** Bought with channel points ("Highlight my message") */
+    is_highlighted?: boolean;
     user: {
         id: number;
         name: string;
@@ -129,6 +143,8 @@ export type PageProps<T extends Record<string, unknown> = Record<string, unknown
         warning?: string;
     };
     appName: string;
+    /** Public VAPID key for browser push; null when push is not configured on the server */
+    webPushPublicKey?: string | null;
     /** Laravel Reverb (WebSocket) settings; null when WebSockets are not configured */
     reverb?: {
         key: string;
@@ -142,3 +158,46 @@ export type PageProps<T extends Record<string, unknown> = Record<string, unknown
         hlsBaseUrl: string;
     };
 };
+
+export interface PollState {
+    id: number;
+    question: string;
+    status: 'active' | 'ended';
+    ends_at: string;
+    options: { id: number; label: string; votes: number }[];
+    total_votes: number;
+}
+
+export interface PredictionState {
+    id: number;
+    title: string;
+    status: 'active' | 'locked' | 'resolved' | 'cancelled';
+    locks_at: string;
+    winning_outcome_id: number | null;
+    outcomes: { id: number; label: string; total_points: number; users_count: number }[];
+    total_points: number;
+}
+
+export interface ChannelRewardItem {
+    id: number;
+    title: string;
+    description: string | null;
+    cost: number;
+    type: 'custom' | 'highlight_message';
+    requires_input: boolean;
+    input_prompt: string | null;
+    cooldown_seconds: number;
+    color: string;
+    is_enabled?: boolean;
+    pending_count?: number;
+}
+
+export interface InteractionState {
+    poll: PollState | null;
+    my_vote: number | null;
+    prediction: PredictionState | null;
+    my_entry: { prediction_outcome_id: number; points: number; payout: number } | null;
+    points: { enabled: boolean; name: string; balance: number };
+    rewards: ChannelRewardItem[];
+    can_manage: boolean;
+}

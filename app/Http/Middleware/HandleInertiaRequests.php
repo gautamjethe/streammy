@@ -51,6 +51,8 @@ class HandleInertiaRequests extends Middleware
                 'warning' => fn () => $request->session()->get('warning'),
             ],
             'appName' => config('app.name', 'StreamVerse'),
+            // Public VAPID key for browser push (go-live alerts); null = push not set up on this server
+            'webPushPublicKey' => config('services.webpush.public_key') ?: null,
             // WebSocket (Laravel Reverb) settings for live chat / viewer count; null = HTTP polling only
             'reverb' => config('broadcasting.default') === 'reverb' && config('broadcasting.connections.reverb.key')
                 ? [

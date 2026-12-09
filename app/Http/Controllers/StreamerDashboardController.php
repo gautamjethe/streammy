@@ -10,6 +10,7 @@ use App\Models\Recording;
 use App\Models\Stream;
 use App\Models\StreamAnalytic;
 use App\Models\StreamKey;
+use App\Services\MediaMtxService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -385,25 +386,70 @@ class StreamerDashboardController extends Controller
             'maskedKey' => $streamKey?->masked_key ?? 'live_sk_••••••••••••',
             'rtmpServerUrl' => $rtmpServerUrl,
             'obsPaths' => $obsPaths,
+            // Recently confirmed password/2FA: key actions are one click (no prompt) for a few minutes
+            'identityConfirmed' => (int) request()->session()->get('auth.identity_confirmed_at', 0)
+                > now()->subMinutes(self::IDENTITY_CONFIRMATION_MINUTES)->timestamp,
         ]);
     }
 
+    /** After confirming who they are, a streamer can manage their key with one click for this long. */
+    public const IDENTITY_CONFIRMATION_MINUTES = 15;
+
     /**
-     * Reveal stream key after password verification.
+     * Sensitive stream-key actions need proof it's really the owner: the account password, plus a
+     * two-factor code when 2FA is on. Once confirmed, further actions skip the prompt for a few minutes.
+     * Returns null when confirmed, or the error response to send back.
+     */
+    private function confirmIdentity(Request $request): ?JsonResponse
+    {
+        $confirmedAt = (int) $request->session()->get('auth.identity_confirmed_at', 0);
+        if ($confirmedAt > now()->subMinutes(self::IDENTITY_CONFIRMATION_MINUTES)->timestamp) {
+            return null;
+        }
+
+        $user = $request->user();
+        $request->validate([
+            'password' => 'nullable|string',
+            'code' => 'nullable|string|max:20',
+            'recovery_code' => 'nullable|string|max:30',
+        ]);
+
+        if (! $request->filled('password')) {
+            return response()->json([
+                'message' => 'Please confirm your password.',
+                'confirmation_required' => true,
+                'two_factor_required' => $user->hasTwoFactorEnabled(),
+            ], 403);
+        }
+
+        if (! Hash::check($request->input('password'), $user->password)) {
+            return response()->json(['message' => 'Invalid password.', 'confirmation_required' => true,
+                'two_factor_required' => $user->hasTwoFactorEnabled()], 403);
+        }
+
+        if ($user->hasTwoFactorEnabled()
+            && ! app(\App\Services\TwoFactorAuth::class)->verifyCodeOrRecoveryCode($user, $request->input('code'), $request->input('recovery_code'))) {
+            return response()->json(['message' => 'Enter the 6-digit code from your authenticator app.',
+                'confirmation_required' => true, 'two_factor_required' => true], 403);
+        }
+
+        $request->session()->put('auth.identity_confirmed_at', now()->timestamp);
+
+        return null;
+    }
+
+    /**
+     * Reveal stream key after password (and 2FA) verification.
+     * Keys are stored hashed, so "revealing" issues a fresh key and shows it once.
      */
     public function revealStreamKey(Request $request): JsonResponse
     {
         $user = Auth::user();
 
-        $request->validate([
-            'password' => 'required|string',
-        ]);
-
-        if (! Hash::check($request->password, $user->password)) {
-            return response()->json(['message' => 'Invalid password.'], 403);
+        if ($error = $this->confirmIdentity($request)) {
+            return $error;
         }
 
-        // Return a fresh temporary key or regenerated key safely
         $channel = $user->channel;
         $plainKey = StreamKey::generateForChannel($channel);
 
@@ -411,34 +457,40 @@ class StreamerDashboardController extends Controller
 
         return response()->json([
             'stream_key' => $plainKey,
+            'masked_key' => $channel->streamKey()->first()?->masked_key,
             'message' => 'Copy your stream key now. It will not be shown again.',
         ]);
     }
 
     /**
-     * Regenerate stream key (invalidates previous key).
+     * Reset a leaked stream key: the old key stops working immediately, anyone streaming with it
+     * is disconnected, and the owner gets a security email.
      */
-    public function regenerateStreamKey(Request $request): JsonResponse
+    public function regenerateStreamKey(Request $request, MediaMtxService $mediaMtx): JsonResponse
     {
         $user = Auth::user();
 
-        $request->validate([
-            'password' => 'required|string',
-        ]);
-
-        if (! Hash::check($request->password, $user->password)) {
-            return response()->json(['message' => 'Invalid password verification.'], 403);
+        if ($error = $this->confirmIdentity($request)) {
+            return $error;
         }
 
         $channel = $user->channel;
         $newKey = StreamKey::generateForChannel($channel);
 
-        AuditLog::log('stream_key_regenerated', 'channel', $channel->id, null, $user->id);
+        // Cut off whoever is publishing with the old key (it may be the leaked one)
+        $kicked = $mediaMtx->kickChannelPublishers($channel->slug);
+
+        AuditLog::log('stream_key_regenerated', 'channel', $channel->id, ['publishers_disconnected' => $kicked], $user->id);
+
+        rescue(fn () => $user->notify(new \App\Notifications\StreamKeyWasReset($request->ip(), $kicked)));
 
         return response()->json([
             'stream_key' => $newKey,
-            'masked_key' => $channel->streamKey->masked_key,
-            'message' => 'Stream key regenerated successfully! Update your OBS configuration immediately.',
+            'masked_key' => $channel->streamKey()->first()?->masked_key,
+            'publishers_disconnected' => $kicked,
+            'message' => $kicked > 0
+                ? "Stream key reset. {$kicked} active connection(s) using the old key were disconnected. Put the new key in OBS to go live again."
+                : 'Stream key reset. The old key no longer works. Update your OBS settings.',
         ]);
     }
 
@@ -526,9 +578,15 @@ class StreamerDashboardController extends Controller
             ->latest()
             ->get();
 
+        $moderators = $channel->moderators()
+            ->select('users.id', 'users.name', 'users.username', 'users.avatar_url', 'chat_moderators.created_at as added_at')
+            ->orderBy('users.username')
+            ->get();
+
         return Inertia::render('Dashboard/ChatModeration', [
             'channel' => $channel,
             'bannedUsers' => $bannedUsers,
+            'moderators' => $moderators,
         ]);
     }
 

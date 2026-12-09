@@ -5,7 +5,7 @@ import Navbar from '@/Components/Navbar';
 import Footer from '@/Components/Footer';
 import StreamCard from '@/Components/StreamCard';
 import FlashMessage from '@/Components/FlashMessage';
-import { Compass, Filter, Search } from 'lucide-react';
+import { Compass, Filter, Search, Hash, X } from 'lucide-react';
 
 interface BrowseProps {
     streams: {
@@ -16,19 +16,51 @@ interface BrowseProps {
         total: number;
     };
     categories: Category[];
+    // Languages being streamed in right now, most streams first
+    languages?: { code: string; count: number }[];
+    // Most used tags across live streams
+    popularTags?: { tag: string; count: number }[];
     filters: {
         category?: string;
         language?: string;
+        tag?: string;
         sort?: string;
         q?: string;
     };
 }
 
-export default function Browse({ streams, categories, filters }: BrowseProps) {
+// "es" -> "Spanish", falling back to the code where the browser has no name for it
+const languageNames = (() => {
+    try {
+        return new Intl.DisplayNames(undefined, { type: 'language' });
+    } catch {
+        return null;
+    }
+})();
+function languageLabel(code: string): string {
+    try {
+        return languageNames?.of(code) ?? code.toUpperCase();
+    } catch {
+        return code.toUpperCase();
+    }
+}
+
+export default function Browse({ streams, categories, languages = [], popularTags = [], filters }: BrowseProps) {
     const [categoryFilter, setCategoryFilter] = useState(filters.category || '');
     const [languageFilter, setLanguageFilter] = useState(filters.language || '');
     const [sortFilter, setSortFilter] = useState(filters.sort || 'viewers');
     const [searchQuery, setSearchQuery] = useState(filters.q || '');
+    const [tagFilter, setTagFilter] = useState(filters.tag || '');
+
+    // Keep the selected language in the list even when no one is streaming in it now
+    const languageOptions = languages.some((l) => l.code === languageFilter) || !languageFilter
+        ? languages
+        : [{ code: languageFilter, count: 0 }, ...languages];
+
+    const chooseTag = (tag: string) => {
+        setTagFilter(tag);
+        applyFilters({ tag });
+    };
 
     // Live search on type in Browse page
     useEffect(() => {
@@ -48,6 +80,7 @@ export default function Browse({ streams, categories, filters }: BrowseProps) {
                 language: newFilters.language !== undefined ? newFilters.language : languageFilter,
                 sort: newFilters.sort !== undefined ? newFilters.sort : sortFilter,
                 q: newFilters.q !== undefined ? newFilters.q : searchQuery,
+                tag: newFilters.tag !== undefined ? newFilters.tag : tagFilter,
             },
             { preserveState: true }
         );
@@ -122,11 +155,11 @@ export default function Browse({ streams, categories, filters }: BrowseProps) {
                             className="text-xs bg-[#FAF8FF] border border-[#E9DDFB] rounded-xl px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
                         >
                             <option value="">All Languages</option>
-                            <option value="en">English (EN)</option>
-                            <option value="es">Spanish (ES)</option>
-                            <option value="de">German (DE)</option>
-                            <option value="fr">French (FR)</option>
-                            <option value="ja">Japanese (JA)</option>
+                            {languageOptions.map((l) => (
+                                <option key={l.code} value={l.code}>
+                                    {languageLabel(l.code)}{l.count > 0 ? ` (${l.count})` : ''}
+                                </option>
+                            ))}
                         </select>
 
                         {/* Sort */}
@@ -146,20 +179,53 @@ export default function Browse({ streams, categories, filters }: BrowseProps) {
                         </div>
                     </div>
 
+                    {/* Tags: the active one first, then popular ones */}
+                    {(tagFilter || popularTags.length > 0) && (
+                        <div className="flex flex-wrap items-center gap-2">
+                            {tagFilter && (
+                                <button
+                                    type="button"
+                                    onClick={() => chooseTag('')}
+                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#7C3AED] text-white text-xs font-bold"
+                                    aria-label={`Remove tag filter ${tagFilter}`}
+                                >
+                                    <Hash className="w-3 h-3" />
+                                    {tagFilter}
+                                    <X className="w-3 h-3 ml-0.5" />
+                                </button>
+                            )}
+                            {popularTags
+                                .filter((t) => t.tag.toLowerCase() !== tagFilter.toLowerCase())
+                                .map((t) => (
+                                    <button
+                                        key={t.tag}
+                                        type="button"
+                                        onClick={() => chooseTag(t.tag)}
+                                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white border border-[#E9DDFB] text-[#746783] hover:border-[#7C3AED] hover:text-[#7C3AED] text-xs font-semibold transition"
+                                    >
+                                        <Hash className="w-3 h-3" />
+                                        {t.tag}
+                                        <span className="text-[10px] text-[#9B91A7]">{t.count}</span>
+                                    </button>
+                                ))}
+                        </div>
+                    )}
+
                     {/* Streams Grid */}
                     {streams.data.length === 0 ? (
                         <div className="bg-white rounded-3xl border border-[#E9DDFB] p-12 text-center max-w-lg mx-auto space-y-3">
                             <Compass className="w-12 h-12 text-[#C084FC] mx-auto stroke-1" />
                             <h3 className="font-extrabold text-lg text-[#211533]">No live streams match your filter</h3>
                             <p className="text-xs text-[#746783]">
-                                Try clearing the category or language filter to discover other live creators.
+                                Try clearing the category, language or tag filter to discover other live creators.
                             </p>
                             <button
                                 onClick={() => {
                                     setCategoryFilter('');
                                     setLanguageFilter('');
                                     setSearchQuery('');
-                                    applyFilters({ category: '', language: '', q: '' });
+                                    setTagFilter('');
+                                    applyFilters({ category: '', language: '', q: '', tag: '' });
                                 }}
                                 className="px-4 py-2 bg-gradient-primary text-white text-xs font-bold rounded-xl shadow-md"
                             >

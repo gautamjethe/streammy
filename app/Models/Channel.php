@@ -30,6 +30,14 @@ class Channel extends Model
         'chat_followers_only',
         'chat_subscribers_only',
         'chat_emotes_only',
+        'points_enabled',
+        'points_name',
+        'points_per_interval',
+        'overlay_token',
+    ];
+
+    protected $hidden = [
+        'overlay_token',
     ];
 
     protected function casts(): array
@@ -43,6 +51,8 @@ class Channel extends Model
             'chat_subscribers_only' => 'boolean',
             'chat_emotes_only' => 'boolean',
             'followers_count' => 'integer',
+            'points_enabled' => 'boolean',
+            'points_per_interval' => 'integer',
         ];
     }
 
@@ -74,6 +84,7 @@ class Channel extends Model
     public function followers(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'followers', 'channel_id', 'user_id')
+            ->withPivot('notifications_enabled')
             ->withTimestamps();
     }
 
@@ -91,6 +102,30 @@ class Channel extends Model
     public function schedules(): HasMany
     {
         return $this->hasMany(ChannelSchedule::class)->orderBy('day_of_week')->orderBy('start_time');
+    }
+
+    public function rewards(): HasMany
+    {
+        return $this->hasMany(ChannelReward::class);
+    }
+
+    /** Secret token for the OBS overlay URL, created on first use. */
+    public function ensureOverlayToken(): string
+    {
+        if (! $this->overlay_token) {
+            $this->forceFill(['overlay_token' => \Illuminate\Support\Str::random(32)])->save();
+        }
+
+        return $this->overlay_token;
+    }
+
+    /**
+     * Owner, platform admins and the channel's own moderators may moderate chat and run polls/predictions.
+     * Only the owner and admins may manage moderators or ban another moderator.
+     */
+    public function isOwnedOrAdministeredBy(?User $user): bool
+    {
+        return $user !== null && ($this->user_id === $user->id || $user->isAdmin());
     }
 
     public function isFollowedBy(?User $user): bool

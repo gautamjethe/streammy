@@ -3,13 +3,17 @@ import { Head, useForm } from '@inertiajs/react';
 import { User } from '@/types';
 import DashboardLayout from '@/Components/DashboardLayout';
 import ImageUploader from '@/Components/ImageUploader';
+import TwoFactorSettings from '@/Components/TwoFactorSettings';
+import NotificationSettings from '@/Components/NotificationSettings';
 import { User as UserIcon, Lock, Save, Link as LinkIcon, Tv } from 'lucide-react';
 
 interface ProfileEditProps {
     profileUser: User;
+    recoveryCodesLeft: number | null;
+    pushConfigured: boolean;
 }
 
-export default function ProfileEdit({ profileUser }: ProfileEditProps) {
+export default function ProfileEdit({ profileUser, recoveryCodesLeft, pushConfigured }: ProfileEditProps) {
     const channel = profileUser.channel;
 
     // Profile Details Form
@@ -237,6 +241,16 @@ export default function ProfileEdit({ profileUser }: ProfileEditProps) {
                         </div>
                     </form>
                 </div>
+
+                {/* Security: two-factor login */}
+                <TwoFactorSettings enabled={Boolean(profileUser.two_factor_enabled)} recoveryCodesLeft={recoveryCodesLeft} />
+
+                {/* Go-live alerts */}
+                <NotificationSettings
+                    notifyLiveEmail={profileUser.notify_live_email ?? true}
+                    notifyLivePush={profileUser.notify_live_push ?? true}
+                    pushConfigured={pushConfigured}
+                />
             </div>
         </DashboardLayout>
     );

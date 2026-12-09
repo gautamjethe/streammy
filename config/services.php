@@ -43,8 +43,18 @@ return [
         'control_user' => env('MEDIAMTX_CONTROL_USER', null),
         'control_password' => env('MEDIAMTX_CONTROL_PASSWORD', null),
         'control_secret' => env('MEDIAMTX_CONTROL_SECRET', 'secret'),
-        'webhook_secret' => env('MEDIAMTX_WEBHOOK_SECRET', null),        'recording_disk' => env('RECORDING_DISK', 'local'),
+        'webhook_secret' => env('MEDIAMTX_WEBHOOK_SECRET', null),
+        'recording_disk' => env('RECORDING_DISK', 'local'),
         'recording_path' => env('RECORDING_PATH', '/var/lib/mediamtx/recordings'),
+        // Timezone MediaMTX uses for the timestamp in recording file names (the VPS clock)
+        'recording_timezone' => env('RECORDING_TIMEZONE', 'UTC'),
+    ],
+
+    // Browser push notifications (go-live alerts). Generate keys with: php artisan webpush:vapid
+    'webpush' => [
+        'public_key' => env('VAPID_PUBLIC_KEY'),
+        'private_key' => env('VAPID_PRIVATE_KEY'),
+        'subject' => env('VAPID_SUBJECT', env('APP_URL', 'http://localhost')),
     ],
 
 ];

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { usePage } from '@inertiajs/react';
 import { PageProps, ChatMessage, Channel } from '@/types';
 import { getEcho, joinChannel, leaveChannel } from '@/echo';
+import { api, errorMessage as describeError } from '@/lib/http';
 import {
     Send,
     Smile,
@@ -14,6 +15,8 @@ import {
     Users,
     MessageSquare,
     ChevronDown,
+    Sparkles,
+    UserPlus,
 } from 'lucide-react';
 
 interface LiveChatProps {
@@ -41,6 +44,7 @@ export default function LiveChat({
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
     const [isSending, setIsSending] = useState(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const [notice, setNotice] = useState<string | null>(null);
     const [selectedUserForMod, setSelectedUserForMod] = useState<{ id: number; name: string } | null>(null);
 
     const [ended, setEnded] = useState(isEnded);
@@ -225,26 +229,31 @@ export default function LiveChat({
         if (!selectedUserForMod) return;
 
         try {
-            const res = await fetch(`/api/channels/${channel.id}/moderate`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-                },
-                body: JSON.stringify({
-                    user_id: selectedUserForMod.id,
-                    action,
-                    duration_minutes: durationMinutes,
-                }),
+            await api(`/api/channels/${channel.id}/moderate`, {
+                body: { user_id: selectedUserForMod.id, action, duration_minutes: durationMinutes },
             });
-
-            if (res.ok) {
-                // remove target's messages from view
-                setMessages((prev) => prev.filter((m) => m.user.id !== selectedUserForMod.id));
-                setSelectedUserForMod(null);
-            }
+            // remove target's messages from view
+            setMessages((prev) => prev.filter((m) => m.user.id !== selectedUserForMod.id));
+            setSelectedUserForMod(null);
         } catch (e) {
-            console.error('Moderation error', e);
+            setErrorMessage(describeError(e));
+        }
+    };
+
+    // Broadcaster: make this viewer a channel moderator
+    const isBroadcaster = Boolean(auth.user && auth.user.id === channel.user_id);
+    const handleMakeModerator = async () => {
+        if (!selectedUserForMod) return;
+        try {
+            const data = await api<{ message: string }>(`/api/channels/${channel.id}/moderators`, {
+                body: { user_id: selectedUserForMod.id },
+            });
+            setErrorMessage(null);
+            setSelectedUserForMod(null);
+            setNotice(data.message);
+            setTimeout(() => setNotice(null), 4000);
+        } catch (e) {
+            setErrorMessage(describeError(e));
         }
     };
 
@@ -258,7 +267,7 @@ export default function LiveChat({
                 </div>
 
                 <div className="flex items-center gap-2 text-xs text-[#746783]">
-                    {channel.chat_slow_mode > 0 && (
+                    {(channel.chat_slow_mode ?? 0) > 0 && (
                         <span className="flex items-center gap-1 bg-[#EDE3FF] text-[#7C3AED] px-2 py-0.5 rounded-full font-semibold">
                             <Clock className="w-3 h-3" />
                             {channel.chat_slow_mode}s
@@ -280,13 +289,31 @@ export default function LiveChat({
                         <span className="font-bold text-[#211533]">Moderate: </span>
                         <span className="text-[#7C3AED] font-semibold">@{selectedUserForMod.name}</span>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <button
-                            onClick={() => handleModerateUser('timeout', 10)}
-                            className="px-2 py-1 bg-[#F59E0B]/10 text-[#F59E0B] font-bold rounded hover:bg-[#F59E0B]/20 transition"
-                        >
-                            Timeout 10m
-                        </button>
+                    <div className="flex flex-wrap items-center justify-end gap-1.5">
+                        {[
+                            { label: '1m', minutes: 1 },
+                            { label: '10m', minutes: 10 },
+                            { label: '1h', minutes: 60 },
+                            { label: '24h', minutes: 1440 },
+                        ].map((t) => (
+                            <button
+                                key={t.label}
+                                onClick={() => handleModerateUser('timeout', t.minutes)}
+                                className="px-2 py-1 bg-[#F59E0B]/10 text-[#B45309] font-bold rounded hover:bg-[#F59E0B]/20 transition"
+                                title={`Time out for ${t.label}`}
+                            >
+                                {t.label}
+                            </button>
+                        ))}
+                        {isBroadcaster && (
+                            <button
+                                onClick={handleMakeModerator}
+                                className="px-2 py-1 bg-[#16A34A]/10 text-[#16A34A] font-bold rounded hover:bg-[#16A34A]/20 transition inline-flex items-center gap-1"
+                            >
+                                <UserPlus className="w-3 h-3" />
+                                Mod
+                            </button>
+                        )}
                         <button
                             onClick={() => handleModerateUser('ban')}
                             className="px-2 py-1 bg-[#EF4444]/10 text-[#EF4444] font-bold rounded hover:bg-[#EF4444]/20 transition"
@@ -320,7 +347,12 @@ export default function LiveChat({
                     messages.map((msg) => (
                         <div
                             key={msg.id}
-                            className="group flex items-start gap-2 leading-relaxed hover:bg-[#FAF8FF] -mx-2 px-2 py-1 rounded-lg transition"
+                            className={`group flex items-start gap-2 leading-relaxed -mx-2 px-2 py-1 rounded-lg transition ${
+                                msg.is_highlighted
+                                    ? 'bg-gradient-to-r from-[#EDE3FF] to-[#FDF2F8] border-l-4 border-[#7C3AED] py-2'
+                                    : 'hover:bg-[#FAF8FF]'
+                            }`}
+                            title={msg.is_highlighted ? 'Highlighted with channel points' : undefined}
                         >
                             {/* Badges */}
                             <span className="inline-flex items-center gap-1 shrink-0 mt-0.5">
@@ -330,6 +362,11 @@ export default function LiveChat({
                                         title="Broadcaster"
                                     >
                                         <Crown className="w-3 h-3 fill-white" />
+                                    </span>
+                                )}
+                                {msg.is_highlighted && (
+                                    <span className="inline-flex items-center justify-center p-0.5 bg-[#7C3AED] text-white rounded text-[10px]" title="Highlighted message">
+                                        <Sparkles className="w-3 h-3" />
                                     </span>
                                 )}
                                 {msg.badge === 'moderator' && (
@@ -389,6 +426,12 @@ export default function LiveChat({
                 </button>
             )}
             </div>
+
+            {notice && (
+                <div className="px-4 py-2 bg-[#16A34A]/10 border-t border-[#16A34A]/20 text-[#16A34A] text-xs font-semibold">
+                    {notice}
+                </div>
+            )}
 
             {/* Error Notice */}
             {errorMessage && (

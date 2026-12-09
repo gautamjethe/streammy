@@ -92,6 +92,8 @@ class LiveStreamController extends Controller
             'isModerator' => $isModerator,
             'initialMessages' => $initialMessages,
             'relatedStreams' => $relatedStreams,
+            'alertsEnabled' => self::alertsEnabled($channel, $user),
+            'meta' => self::shareMeta($channel, $stream),
         ]);
     }
 
@@ -155,7 +157,51 @@ class LiveStreamController extends Controller
             'isModerator' => $isModerator,
             'initialMessages' => $initialMessages,
             'relatedStreams' => $relatedStreams,
+            'alertsEnabled' => self::alertsEnabled($channel, $user),
+            'meta' => self::shareMeta($channel, $stream),
         ]);
+    }
+
+    /**
+     * Link preview for a stream page: "🔴 LIVE" while live, otherwise the title and channel.
+     *
+     * @return array<string, mixed>
+     */
+    public static function shareMeta(Channel $channel, ?Stream $stream): array
+    {
+        $title = $stream?->title ?: ($channel->title ?: "{$channel->name}'s stream");
+        $category = $stream?->category?->name;
+
+        if ($stream?->is_live) {
+            $headline = "🔴 LIVE: {$title} - {$channel->name}";
+            $description = "{$channel->name} is live".($category ? " playing {$category}" : '').'. Join the stream and chat.';
+        } elseif ($stream?->is_scheduled && $stream->scheduled_for) {
+            $headline = "Upcoming: {$title} - {$channel->name}";
+            $description = "{$channel->name} goes live ".$stream->scheduled_for->toDayDateTimeString().' (UTC).';
+        } else {
+            $headline = "{$title} - {$channel->name}";
+            $description = $stream?->description ?: ($channel->description ?: "Watch {$channel->name}'s streams.");
+        }
+
+        return [
+            'title' => $headline,
+            'description' => $description,
+            'image' => $stream?->thumbnail_url ?: ($channel->banner_url ?: $channel->avatar_url),
+            'type' => 'video.other',
+            'noindex' => $stream && $stream->visibility !== 'public',
+        ];
+    }
+
+    /** Is this viewer's go-live bell on for the channel? (null when not following) */
+    public static function alertsEnabled(Channel $channel, ?\App\Models\User $user): ?bool
+    {
+        if (! $user) {
+            return null;
+        }
+
+        $follow = $channel->followers()->where('user_id', $user->id)->first();
+
+        return $follow ? (bool) $follow->pivot->notifications_enabled : null;
     }
 
     /**
@@ -201,6 +247,15 @@ class LiveStreamController extends Controller
             $sessionToken = Str::random(40);
         }
 
+        $existing = ViewerSession::where('stream_id', $stream->id)->where('session_token', $sessionToken)->first();
+
+        // Watch time: the time since this session's previous heartbeat, capped so a laptop that slept
+        // for an hour doesn't count as an hour of watching
+        $watchIncrement = 0;
+        if ($existing && $existing->last_heartbeat_at && $stream->is_live && $existing->expires_at?->isFuture()) {
+            $watchIncrement = min(45, max(0, (int) $existing->last_heartbeat_at->diffInSeconds(now())));
+        }
+
         // Upsert viewer session with 90s expiration window
         $session = ViewerSession::updateOrCreate(
             [
@@ -212,6 +267,9 @@ class LiveStreamController extends Controller
                 'ip_address' => $request->ip(),
                 'last_heartbeat_at' => now(),
                 'expires_at' => now()->addSeconds(90),
+                'watch_seconds' => ($existing->watch_seconds ?? 0) + $watchIncrement,
+                // Traffic source is recorded once, when the viewer arrives
+                'source' => $existing?->source ?? self::cleanSource($request->input('source')),
             ]
         );
 
@@ -220,13 +278,40 @@ class LiveStreamController extends Controller
             Stream::whereKey($stream->id)->increment('total_views');
         }
 
+        // Channel points for watching live (logged-in viewers, at most once per interval per channel)
+        $stream->loadMissing('channel');
+        $pointsAwarded = \App\Services\ChannelPoints::awardWatchTime($stream, $user);
+
         // Recount viewers inside the heartbeat window (and push the new number to everyone watching)
         $activeCount = ViewerCounter::refresh($stream);
 
         return response()->json([
             'session_token' => $sessionToken,
             'current_viewers' => $activeCount,
+            'points_awarded' => $pointsAwarded,
         ]);
+    }
+
+    /**
+     * Normalise the traffic source the player reports: direct, home, browse, following, category,
+     * search, channel, video, stream, or external:<domain>. Anything else is stored as "other".
+     */
+    public static function cleanSource(mixed $source): ?string
+    {
+        if (! is_string($source) || $source === '') {
+            return 'direct';
+        }
+
+        $source = strtolower(trim($source));
+        if (in_array($source, ['direct', 'home', 'browse', 'following', 'category', 'search', 'channel', 'video', 'stream', 'notification'], true)) {
+            return $source;
+        }
+
+        if (preg_match('/^external:([a-z0-9.-]{1,70})$/', $source, $m)) {
+            return 'external:'.preg_replace('/^www\./', '', $m[1]);
+        }
+
+        return 'other';
     }
 
     /**

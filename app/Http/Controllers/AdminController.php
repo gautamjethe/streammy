@@ -341,7 +341,16 @@ class AdminController extends Controller
             'default_recording_policy' => 'required|string',
             'max_upload_size_mb' => 'required|integer|min:1',
             'maintenance_mode' => 'required|boolean',
+            'require_admin_two_factor' => 'nullable|boolean',
         ]);
+
+        // Requiring 2FA for admins: the admin turning it on must have it, or they'd lock themselves out
+        $requireTwoFactor = $request->boolean('require_admin_two_factor');
+        unset($validated['require_admin_two_factor']);
+        if ($requireTwoFactor && ! $request->user()->hasTwoFactorEnabled()) {
+            return back()->with('error', 'Turn on two-factor login for your own account (Profile → Security) before requiring it for all admins.');
+        }
+        PlatformSetting::set('require_admin_two_factor', $requireTwoFactor, 'boolean');
 
         foreach ($validated as $key => $value) {
             $type = is_bool($value) ? 'boolean' : (is_numeric($value) ? 'integer' : 'string');

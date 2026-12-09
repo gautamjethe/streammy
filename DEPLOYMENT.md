@@ -101,6 +101,24 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now laravel-worker
 ```
 
+The worker is required: go-live emails/push, poll closing and prediction locking all run as queued jobs.
+The scheduler must also run (viewer counts, per-minute analytics snapshots, and a safety net that closes
+expired polls/predictions):
+```bash
+# crontab -e (as www-data)
+* * * * * cd /var/www/twitch-stream && php artisan schedule:run >> /dev/null 2>&1
+```
+
+### Step 6: Go-live alerts, 2FA and recordings
+```bash
+# Browser push keys: copy the two printed lines into .env, then php artisan config:cache
+php artisan webpush:vapid
+```
+- Set a real mailer (`MAIL_MAILER=smtp` + credentials); with `log`, go-live and stream-key-reset emails only go to the log.
+- Set `RECORDING_TIMEZONE` to the streaming server's timezone if it isn't UTC (VOD chapters and chat replay depend on it).
+- Admin two-factor: each admin turns it on under Profile → Security; then Admin → Settings → "Require two-factor login for all admins".
+- OBS overlay for polls/predictions/redemptions: Dashboard → Channel Points → copy the overlay URL into an OBS Browser source (1920×1080).
+
 ---
 
 ## 3. VPS 2 — STREAMING SERVER SETUP (Ubuntu 24.04 LTS)

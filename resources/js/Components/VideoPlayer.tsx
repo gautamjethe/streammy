@@ -39,6 +39,10 @@ interface VideoPlayerProps {
     onStreamError?: (err: string) => void;
     // Video ad (VAST) rules from the admin panel; null/undefined = no ads
     ads?: AdConfig | null;
+    // VOD only: reports the playback position (seconds) as the video plays
+    onTimeUpdate?: (seconds: number) => void;
+    // VOD only: jump to a position. Bump `nonce` to seek to the same time again.
+    seekRequest?: { time: number; nonce: number } | null;
 }
 
 type QualityKey = '1080p' | '720p' | '480p' | '360p';
@@ -53,8 +57,31 @@ export default function VideoPlayer({
     thumbnailUrl = null,
     channelName = 'Streamer',
     ads = null,
+    onTimeUpdate,
+    seekRequest = null,
 }: VideoPlayerProps) {
     const videoRef = useRef<HTMLVideoElement | null>(null);
+
+    const onTimeUpdateRef = useRef(onTimeUpdate);
+    onTimeUpdateRef.current = onTimeUpdate;
+
+    // Seek when the page asks (chapter click etc.)
+    useEffect(() => {
+        const video = videoRef.current;
+        if (!video || !seekRequest) return;
+        const target = Math.max(0, seekRequest.time);
+        const doSeek = () => {
+            video.currentTime = target;
+            video.play().catch(() => {});
+        };
+        // Metadata may not be loaded yet right after the page opens
+        if (video.readyState >= 1) {
+            doSeek();
+        } else {
+            video.addEventListener('loadedmetadata', doSeek, { once: true });
+            return () => video.removeEventListener('loadedmetadata', doSeek);
+        }
+    }, [seekRequest]);
     const containerRef = useRef<HTMLDivElement | null>(null);
     const hlsRef = useRef<Hls | null>(null);
 
@@ -608,6 +635,8 @@ export default function VideoPlayer({
                 controlsList="nodownload"
                 playsInline
                 muted={isMuted}
+                onTimeUpdate={(e) => onTimeUpdateRef.current?.(e.currentTarget.currentTime)}
+                onSeeked={(e) => onTimeUpdateRef.current?.(e.currentTarget.currentTime)}
             />
 
             {/* Loading Indicator */}

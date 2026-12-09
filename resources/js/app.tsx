@@ -5,6 +5,9 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { createInertiaApp } from '@inertiajs/react';
 import { ConfirmHost } from '@/Components/ConfirmModal';
+import { trackNavigation } from '@/lib/trafficSource';
+
+trackNavigation();
 
 const appName = window.document.getElementsByTagName('title')[0]?.innerText || 'StreamVerse';
 

@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Head, usePage } from '@inertiajs/react';
 import { Channel } from '@/types';
 import DashboardLayout from '@/Components/DashboardLayout';
+import { confirmDialog } from '@/Components/ConfirmModal';
+import { api, ApiError, errorMessage as describeError } from '@/lib/http';
 import {
     Sliders,
     Key,
@@ -32,7 +34,10 @@ interface StreamSettingsProps {
     maskedKey: string;
     rtmpServerUrl: string;
     obsPaths: ObsPathInfo[];
+    identityConfirmed?: boolean;
 }
+
+type KeyAction = 'reveal' | 'reset';
 
 export default function StreamSettings({
     channel,
@@ -41,75 +46,67 @@ export default function StreamSettings({
     obsPaths,
 }: StreamSettingsProps) {
     const [revealedKey, setRevealedKey] = useState<string | null>(null);
-    const [passwordModalOpen, setPasswordModalOpen] = useState(false);
-    const [regenModalOpen, setRegenModalOpen] = useState(false);
+    const [maskedKey, setMaskedKey] = useState(initialMaskedKey);
+    // Which key action is waiting for the password (and 2FA code) prompt
+    const [pendingAction, setPendingAction] = useState<KeyAction | null>(null);
+    const [needsTwoFactor, setNeedsTwoFactor] = useState(false);
     const [passwordInput, setPasswordInput] = useState('');
+    const [codeInput, setCodeInput] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const [notice, setNotice] = useState<string | null>(null);
     const [copiedKey, setCopiedKey] = useState(false);
     const [copiedRtmp, setCopiedRtmp] = useState(false);
     const [copiedObsKey, setCopiedObsKey] = useState(false);
 
-    // Reveal Key Handler
-    const handleRevealKey = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const closePrompt = () => {
+        setPendingAction(null);
+        setPasswordInput('');
+        setCodeInput('');
+        setErrorMessage(null);
+    };
+
+    /**
+     * Reveal (issue a fresh key and show it once) or reset a leaked key.
+     * Tries without a prompt first: right after confirming your password the server allows it in one click.
+     */
+    const runKeyAction = async (action: KeyAction, withCredentials = false) => {
         setIsSubmitting(true);
         setErrorMessage(null);
-
         try {
-            const res = await fetch('/dashboard/reveal-key', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-                },
-                body: JSON.stringify({ password: passwordInput }),
-            });
-
-            const data = await res.json();
-            if (!res.ok) {
-                setErrorMessage(data.message || 'Incorrect password.');
+            const data = await api<{ stream_key: string; masked_key?: string; message: string }>(
+                action === 'reveal' ? '/dashboard/reveal-key' : '/dashboard/regenerate-key',
+                { body: withCredentials ? { password: passwordInput, code: codeInput || undefined } : {} },
+            );
+            setRevealedKey(data.stream_key);
+            if (data.masked_key) setMaskedKey(data.masked_key);
+            setNotice(data.message);
+            closePrompt();
+        } catch (e) {
+            if (e instanceof ApiError && e.data?.confirmation_required) {
+                setNeedsTwoFactor(Boolean(e.data.two_factor_required));
+                setPendingAction(action);
+                // Only show an error once the user actually typed something
+                if (withCredentials) setErrorMessage(e.message);
             } else {
-                setRevealedKey(data.stream_key);
-                setPasswordModalOpen(false);
-                setPasswordInput('');
+                setErrorMessage(describeError(e));
+                if (!withCredentials) setNotice(describeError(e));
             }
-        } catch (err) {
-            setErrorMessage('Network error revealing key.');
         } finally {
             setIsSubmitting(false);
         }
     };
 
-    // Regenerate Key Handler
-    const handleRegenerateKey = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setIsSubmitting(true);
-        setErrorMessage(null);
-
-        try {
-            const res = await fetch('/dashboard/regenerate-key', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-                },
-                body: JSON.stringify({ password: passwordInput }),
-            });
-
-            const data = await res.json();
-            if (!res.ok) {
-                setErrorMessage(data.message || 'Incorrect password verification.');
-            } else {
-                setRevealedKey(data.stream_key);
-                setRegenModalOpen(false);
-                setPasswordInput('');
-            }
-        } catch (err) {
-            setErrorMessage('Network error regenerating key.');
-        } finally {
-            setIsSubmitting(false);
-        }
+    const resetKey = async () => {
+        const ok = await confirmDialog({
+            title: 'Reset your stream key?',
+            message:
+                'The current key stops working right away and anyone streaming with it is disconnected. Use this if your key leaked (for example it was shown on stream). Then paste the new key into OBS.',
+            confirmText: 'Reset key',
+            cancelText: 'Cancel',
+            variant: 'danger',
+        });
+        if (ok) runKeyAction('reset');
     };
 
     const copyToClipboard = (text: string, type: 'key' | 'rtmp' | 'obs') => {
@@ -191,7 +188,7 @@ export default function StreamSettings({
                                 <div className="flex items-center gap-2">
                                     <input
                                         type="text"
-                                        value={revealedKey ? `${channel.slug}_1080?key=${revealedKey}` : `${channel.slug}_1080?key=${initialMaskedKey}`}
+                                        value={revealedKey ? `${channel.slug}_1080?key=${revealedKey}` : `${channel.slug}_1080?key=${maskedKey}`}
                                         readOnly
                                         className="flex-1 px-3 py-2 text-xs bg-white border border-[#E9DDFB] rounded-xl font-mono text-[#211533]"
                                     />
@@ -204,7 +201,7 @@ export default function StreamSettings({
                                         </button>
                                     ) : (
                                         <button
-                                            onClick={() => setPasswordModalOpen(true)}
+                                            onClick={() => runKeyAction('reveal')}
                                             className="px-3.5 py-2 bg-[#7C3AED] text-white rounded-xl text-xs font-bold shadow hover:bg-[#6D28D9] transition shrink-0"
                                         >
                                             Reveal Key
@@ -246,7 +243,7 @@ export default function StreamSettings({
                             <div className="flex items-center gap-2">
                                 <input
                                     type="text"
-                                    value={revealedKey || initialMaskedKey}
+                                    value={revealedKey || maskedKey}
                                     readOnly
                                     className="flex-1 px-3.5 py-2.5 text-xs bg-[#FAF8FF] border border-[#E9DDFB] rounded-xl font-mono text-[#211533]"
                                 />
@@ -260,7 +257,7 @@ export default function StreamSettings({
                                     </button>
                                 ) : (
                                     <button
-                                        onClick={() => setPasswordModalOpen(true)}
+                                        onClick={() => runKeyAction('reveal')}
                                         className="flex items-center gap-1.5 px-4 py-2.5 bg-[#F5F0FF] border border-[#E9DDFB] hover:bg-[#EDE3FF] rounded-xl text-xs font-bold text-[#7C3AED] transition"
                                     >
                                         <Eye className="w-4 h-4" />
@@ -268,15 +265,23 @@ export default function StreamSettings({
                                     </button>
                                 )}
                                 <button
-                                    onClick={() => setRegenModalOpen(true)}
-                                    className="p-2.5 bg-[#FAF8FF] border border-[#E9DDFB] hover:bg-[#EF4444]/10 rounded-xl text-[#746783] hover:text-[#EF4444] transition"
-                                    title="Regenerate Stream Key"
+                                    onClick={resetKey}
+                                    disabled={isSubmitting}
+                                    className="flex items-center gap-1.5 px-3.5 py-2.5 bg-[#FAF8FF] border border-[#E9DDFB] hover:bg-[#EF4444]/10 rounded-xl text-xs font-bold text-[#746783] hover:text-[#EF4444] disabled:opacity-50 transition"
+                                    title="Reset a leaked stream key"
                                 >
                                     <RotateCw className="w-4 h-4" />
+                                    <span>Reset key</span>
                                 </button>
                             </div>
+                            {notice && (
+                                <p className="mt-2 px-3 py-2 rounded-xl bg-[#F5F0FF] border border-[#E9DDFB] text-[11px] font-semibold text-[#211533]">
+                                    {notice}
+                                </p>
+                            )}
                             <p className="text-[11px] text-[#9B91A7] mt-1">
-                                Secure hash stored in database. The raw key is never stored in plaintext.
+                                Only a secure hash of your key is stored. Key leaked (shown on stream, shared by mistake)? Press Reset key:
+                                the old key stops working and anyone using it is disconnected.
                             </p>
                         </div>
                     </div>
@@ -363,85 +368,69 @@ export default function StreamSettings({
                 </div>
             </div>
 
-            {/* Modal: Reveal Stream Key (Requires Password Verification) */}
-            {passwordModalOpen && (
+            {/* Prompt: confirm it's really you (password, plus the 2FA code when two-factor login is on) */}
+            {pendingAction && (
                 <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                    <div className="bg-white rounded-3xl border border-[#E9DDFB] p-6 max-w-md w-full shadow-2xl animate-in zoom-in-95">
-                        <h3 className="font-extrabold text-lg text-[#211533] mb-1">Verify Password to Reveal Key</h3>
+                    <div
+                        className={`bg-white rounded-3xl border p-6 max-w-md w-full shadow-2xl animate-in zoom-in-95 ${
+                            pendingAction === 'reset' ? 'border-[#EF4444]/30' : 'border-[#E9DDFB]'
+                        }`}
+                    >
+                        {pendingAction === 'reset' ? (
+                            <div className="flex items-center gap-2 text-[#EF4444] mb-2 font-bold">
+                                <AlertTriangle className="w-5 h-5" />
+                                <span>Confirm to reset your stream key</span>
+                            </div>
+                        ) : (
+                            <h3 className="font-extrabold text-lg text-[#211533] mb-1">Confirm it's you</h3>
+                        )}
                         <p className="text-xs text-[#746783] mb-4">
-                            For security reasons, please confirm your current account password to view your unmasked stream key.
+                            {pendingAction === 'reset'
+                                ? 'The old key stops working immediately and anyone streaming with it is disconnected.'
+                                : 'Your key is stored securely, so a fresh key is created and shown once. Update OBS with it.'}{' '}
+                            After confirming, key actions are one click for 15 minutes.
                         </p>
-                        <form onSubmit={handleRevealKey} className="space-y-4">
+                        <form
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                runKeyAction(pendingAction, true);
+                            }}
+                            className="space-y-3"
+                        >
                             <input
                                 type="password"
                                 placeholder="Your account password"
+                                autoComplete="current-password"
                                 value={passwordInput}
                                 onChange={(e) => setPasswordInput(e.target.value)}
                                 className="w-full px-3.5 py-2.5 text-xs bg-[#FAF8FF] border border-[#E9DDFB] rounded-xl focus:ring-2 focus:ring-[#7C3AED]"
                                 required
                                 autoFocus
                             />
-                            {errorMessage && (
-                                <p className="text-[#EF4444] text-xs font-semibold">{errorMessage}</p>
+                            {needsTwoFactor && (
+                                <input
+                                    inputMode="numeric"
+                                    autoComplete="one-time-code"
+                                    placeholder="6-digit code from your authenticator app"
+                                    value={codeInput}
+                                    onChange={(e) => setCodeInput(e.target.value.trim())}
+                                    className="w-full px-3.5 py-2.5 text-xs font-mono bg-[#FAF8FF] border border-[#E9DDFB] rounded-xl focus:ring-2 focus:ring-[#7C3AED]"
+                                    required
+                                />
                             )}
+                            {errorMessage && <p className="text-[#EF4444] text-xs font-semibold">{errorMessage}</p>}
                             <div className="flex items-center justify-end gap-2 pt-2">
-                                <button
-                                    type="button"
-                                    onClick={() => (setPasswordModalOpen(false), setPasswordInput(''), setErrorMessage(null))}
-                                    className="px-4 py-2 text-xs font-semibold text-[#746783] hover:text-[#211533]"
-                                >
+                                <button type="button" onClick={closePrompt} className="px-4 py-2 text-xs font-semibold text-[#746783] hover:text-[#211533]">
                                     Cancel
                                 </button>
                                 <button
                                     type="submit"
-                                    disabled={isSubmitting || !passwordInput}
-                                    className="px-5 py-2 bg-gradient-primary text-white text-xs font-bold rounded-xl shadow-md hover:opacity-95 disabled:opacity-50"
+                                    disabled={isSubmitting || !passwordInput || (needsTwoFactor && !codeInput)}
+                                    className={`px-5 py-2 text-white text-xs font-bold rounded-xl shadow-md disabled:opacity-50 ${
+                                        pendingAction === 'reset' ? 'bg-[#EF4444] hover:bg-[#DC2626]' : 'bg-gradient-primary hover:opacity-95'
+                                    }`}
                                 >
-                                    Verify & Reveal
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            )}
-
-            {/* Modal: Regenerate Stream Key (Warning) */}
-            {regenModalOpen && (
-                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                    <div className="bg-white rounded-3xl border border-[#EF4444]/30 p-6 max-w-md w-full shadow-2xl animate-in zoom-in-95">
-                        <div className="flex items-center gap-2 text-[#EF4444] mb-2 font-bold">
-                            <AlertTriangle className="w-5 h-5" />
-                            <span>Warning: Invalidate Stream Key</span>
-                        </div>
-                        <p className="text-xs text-[#746783] mb-4">
-                            Regenerating your key will immediately invalidate your existing key. Any active broadcasts will terminate until you update your OBS configuration.
-                        </p>
-                        <form onSubmit={handleRegenerateKey} className="space-y-4">
-                            <input
-                                type="password"
-                                placeholder="Confirm account password to proceed"
-                                value={passwordInput}
-                                onChange={(e) => setPasswordInput(e.target.value)}
-                                className="w-full px-3.5 py-2.5 text-xs bg-[#FAF8FF] border border-[#E9DDFB] rounded-xl focus:ring-2 focus:ring-[#EF4444]"
-                                required
-                            />
-                            {errorMessage && (
-                                <p className="text-[#EF4444] text-xs font-semibold">{errorMessage}</p>
-                            )}
-                            <div className="flex items-center justify-end gap-2 pt-2">
-                                <button
-                                    type="button"
-                                    onClick={() => (setRegenModalOpen(false), setPasswordInput(''), setErrorMessage(null))}
-                                    className="px-4 py-2 text-xs font-semibold text-[#746783]"
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    type="submit"
-                                    disabled={isSubmitting || !passwordInput}
-                                    className="px-5 py-2 bg-[#EF4444] text-white text-xs font-bold rounded-xl shadow-md hover:bg-[#DC2626] disabled:opacity-50"
-                                >
-                                    Regenerate Key
+                                    {pendingAction === 'reset' ? 'Reset Key' : 'Show New Key'}
                                 </button>
                             </div>
                         </form>

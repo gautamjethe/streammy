@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Channel;
 use App\Models\Stream;
+use App\Services\Recommendations;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -62,8 +63,11 @@ class HomeController extends Controller
 
         // 6. Channels the logged-in viewer already follows (so the Follow buttons start in the right state)
         $followedChannelIds = [];
+        $recommendedForYou = collect();
         if ($user = auth()->user()) {
             $followedChannelIds = $user->following()->pluck('channels.id')->map(fn ($id) => (int) $id)->all();
+            // 7. "You might like": live streams matching what this viewer watches
+            $recommendedForYou = app(Recommendations::class)->forUser($user);
         }
 
         return Inertia::render('Home', [
@@ -74,6 +78,7 @@ class HomeController extends Controller
             'popularStreams' => $popularStreams,
             'featuredCreators' => $featuredCreators,
             'followedChannelIds' => $followedChannelIds,
+            'recommendedForYou' => $recommendedForYou,
             // Legacy / backward-compatible props:
             'recommendedStreams' => $liveChannels,
             'trendingCategories' => $categories,

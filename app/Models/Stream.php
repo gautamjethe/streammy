@@ -32,6 +32,7 @@ class Stream extends Model
         'ended_at',
         'scheduled_for',
         'is_scheduled',
+        'live_notified_at',
     ];
 
     protected static function booted(): void
@@ -42,10 +43,25 @@ class Stream extends Model
             }
         });
 
-        // When a broadcast ends, tell everyone in the chat room so it turns read-only immediately
+        // A stream can be created already live (OBS published with no prepared stream)
+        static::created(function (Stream $stream) {
+            if ($stream->is_live) {
+                $stream->handleWentLive();
+            }
+        });
+
         static::updated(function (Stream $stream) {
+            // When a broadcast ends, tell everyone in the chat room so it turns read-only immediately
             if ($stream->wasChanged('ended_at') && $stream->ended_at) {
                 rescue(fn () => broadcast(new \App\Events\StreamChatClosed($stream->id)));
+                rescue(fn () => app(\App\Services\StreamInteractions::class)->onStreamEnded($stream));
+            }
+
+            if ($stream->wasChanged('is_live') && $stream->is_live) {
+                $stream->handleWentLive();
+            } elseif ($stream->is_live && $stream->wasChanged('category_id')) {
+                // Category changed mid-broadcast: start a new chapter for the past broadcast
+                $stream->startChapter(now());
             }
         });
     }
@@ -80,7 +96,35 @@ class Stream extends Model
             'ended_at' => 'datetime',
             'scheduled_for' => 'datetime',
             'is_scheduled' => 'boolean',
+            'live_notified_at' => 'datetime',
         ];
+    }
+
+    /** First chapter + go-live alerts for followers. */
+    protected function handleWentLive(): void
+    {
+        if (! $this->chapters()->exists()) {
+            $this->startChapter($this->started_at ?? now());
+        }
+
+        \App\Jobs\NotifyFollowersOfLiveStream::dispatch($this->id)->afterCommit();
+    }
+
+    public function startChapter(\DateTimeInterface $at): StreamChapter
+    {
+        // Not the cached relation: the category may have just changed
+        $category = $this->category_id ? Category::find($this->category_id) : null;
+
+        return $this->chapters()->create([
+            'category_id' => $this->category_id,
+            'title' => $category?->name ?? 'Just Chatting',
+            'started_at' => $at,
+        ]);
+    }
+
+    public function chapters(): HasMany
+    {
+        return $this->hasMany(StreamChapter::class)->orderBy('started_at');
     }
 
     public function channel(): BelongsTo

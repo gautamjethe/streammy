@@ -57,48 +57,8 @@ class ChatController extends Controller
         $stream = Stream::with('channel')->findOrFail($streamId);
         $channel = $stream->channel;
 
-        // Chat is read-only once the broadcast has ended
-        if ($stream->hasEnded()) {
-            return response()->json([
-                'message' => 'This stream has ended. Chat is read-only.',
-                'code' => 'stream_ended',
-            ], 403);
-        }
-
-        // 1. Check if user is banned or timed out
-        $activeBan = ChatBan::where('channel_id', $channel->id)
-            ->where('user_id', $user->id)
-            ->where(function ($q) {
-                $q->whereNull('expires_at')
-                  ->orWhere('expires_at', '>', now());
-            })
-            ->first();
-
-        if ($activeBan) {
-            $msg = $activeBan->expires_at
-                ? "You are timed out until {$activeBan->expires_at->diffForHumans()}."
-                : "You are banned from chatting in this channel.";
-            return response()->json(['message' => $msg], 403);
-        }
-
-        // 2. Check Followers-only mode
-        if ($channel->chat_followers_only && $channel->user_id !== $user->id && ! $user->isAdmin()) {
-            if (! $channel->isFollowedBy($user)) {
-                return response()->json(['message' => 'Chat is in followers-only mode.'], 403);
-            }
-        }
-
-        // 3. Check Slow mode
-        if ($channel->chat_slow_mode > 0 && $channel->user_id !== $user->id && ! $user->isAdmin()) {
-            $lastMessage = ChatMessage::where('stream_id', $stream->id)
-                ->where('user_id', $user->id)
-                ->latest()
-                ->first();
-
-            if ($lastMessage && $lastMessage->created_at->diffInSeconds(now()) < $channel->chat_slow_mode) {
-                $wait = $channel->chat_slow_mode - $lastMessage->created_at->diffInSeconds(now());
-                return response()->json(['message' => "Slow mode is enabled. Wait {$wait}s."], 429);
-            }
+        if ($blocked = self::chatBlockReason($user, $stream)) {
+            return response()->json(array_filter(['message' => $blocked['message'], 'code' => $blocked['code'] ?? null]), $blocked['status']);
         }
 
         $validated = $request->validate([
@@ -130,6 +90,60 @@ class ChatController extends Controller
     }
 
     /**
+     * Why this user can't post in this stream's chat right now (null = they can).
+     * Shared by normal chat and the "highlight my message" channel points reward.
+     *
+     * @return array{message: string, status: int, code?: string}|null
+     */
+    public static function chatBlockReason(User $user, Stream $stream, bool $checkSlowMode = true): ?array
+    {
+        $channel = $stream->channel;
+
+        // Chat is read-only once the broadcast has ended
+        if ($stream->hasEnded()) {
+            return ['message' => 'This stream has ended. Chat is read-only.', 'status' => 403, 'code' => 'stream_ended'];
+        }
+
+        // 1. Banned or timed out
+        $activeBan = ChatBan::where('channel_id', $channel->id)
+            ->where('user_id', $user->id)
+            ->where(function ($q) {
+                $q->whereNull('expires_at')
+                  ->orWhere('expires_at', '>', now());
+            })
+            ->first();
+
+        if ($activeBan) {
+            return ['message' => $activeBan->expires_at
+                ? "You are timed out until {$activeBan->expires_at->diffForHumans()}."
+                : 'You are banned from chatting in this channel.', 'status' => 403];
+        }
+
+        $exempt = $channel->user_id === $user->id || $user->isAdmin() || $channel->isModeratedBy($user);
+
+        // 2. Followers-only mode
+        if ($channel->chat_followers_only && ! $exempt && ! $channel->isFollowedBy($user)) {
+            return ['message' => 'Chat is in followers-only mode.', 'status' => 403];
+        }
+
+        // 3. Slow mode
+        if ($checkSlowMode && $channel->chat_slow_mode > 0 && ! $exempt) {
+            $lastMessage = ChatMessage::where('stream_id', $stream->id)
+                ->where('user_id', $user->id)
+                ->latest()
+                ->first();
+
+            if ($lastMessage && $lastMessage->created_at->diffInSeconds(now()) < $channel->chat_slow_mode) {
+                $wait = (int) ceil($channel->chat_slow_mode - $lastMessage->created_at->diffInSeconds(now()));
+
+                return ['message' => "Slow mode is enabled. Wait {$wait}s.", 'status' => 429];
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Delete a chat message (Moderators and Broadcaster only).
      */
     public function deleteMessage(int $messageId): JsonResponse
@@ -143,6 +157,11 @@ class ChatController extends Controller
 
         if (! $message->channel->isModeratedBy($user)) {
             return response()->json(['message' => 'Unauthorized moderation action.'], 403);
+        }
+
+        // Moderators can't remove the broadcaster's or another moderator's messages (their own are fine)
+        if ($message->user_id !== $user->id && ! $this->outranks($user, (int) $message->user_id, $message->channel)) {
+            return response()->json(['message' => 'You cannot delete messages from the broadcaster or other moderators.'], 403);
         }
 
         $message->update([
@@ -179,7 +198,14 @@ class ChatController extends Controller
             'reason' => 'nullable|string|max:255',
         ]);
 
-        $targetUserId = $validated['user_id'];
+        $targetUserId = (int) $validated['user_id'];
+
+        if ($targetUserId === $moderator->id) {
+            return response()->json(['message' => 'You cannot moderate yourself.'], 422);
+        }
+        if (! $this->outranks($moderator, $targetUserId, $channel)) {
+            return response()->json(['message' => 'Moderators cannot time out or ban the broadcaster or other moderators.'], 403);
+        }
 
         if ($validated['action'] === 'unban') {
             ChatBan::where('channel_id', $channel->id)
@@ -231,8 +257,26 @@ class ChatController extends Controller
 
         return response()->json([
             'message' => $validated['action'] === 'timeout'
-                ? "User timed out for {$validated['duration_minutes']} minutes."
+                ? 'User timed out for '.($validated['duration_minutes'] ?? 10).' minutes.'
                 : 'User permanently banned from chat.',
         ]);
+    }
+
+    /**
+     * Owner and platform admins can act on anyone except the owner; channel moderators only on regular viewers.
+     */
+    private function outranks(User $actor, int $targetUserId, Channel $channel): bool
+    {
+        if ($targetUserId === (int) $channel->user_id) {
+            return $actor->id === (int) $channel->user_id || $actor->isAdmin();
+        }
+
+        if ($channel->isOwnedOrAdministeredBy($actor)) {
+            return true;
+        }
+
+        $target = User::find($targetUserId);
+
+        return $target && ! $target->isAdmin() && ! $channel->moderators()->where('user_id', $targetUserId)->exists();
     }
 }

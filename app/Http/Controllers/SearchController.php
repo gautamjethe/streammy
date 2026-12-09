@@ -23,6 +23,7 @@ class SearchController extends Controller
                 'streams' => [],
                 'channels' => [],
                 'categories' => [],
+                'tags' => [],
             ]);
         }
 
@@ -32,7 +33,8 @@ class SearchController extends Controller
             ->where(function ($q) use ($query) {
                 $q->where('title', 'like', "%{$query}%")
                   ->orWhereHas('channel', fn ($cq) => $cq->where('name', 'like', "%{$query}%")->orWhere('slug', 'like', "%{$query}%"))
-                  ->orWhereHas('category', fn ($kq) => $kq->where('name', 'like', "%{$query}%"));
+                  ->orWhereHas('category', fn ($kq) => $kq->where('name', 'like', "%{$query}%"))
+                  ->orWhere(fn ($tq) => BrowseController::whereHasTag($tq, $query));
             })
             ->with(['channel:id,name,slug,avatar_url', 'category:id,name,slug'])
             ->orderByDesc('current_viewers')
@@ -56,11 +58,19 @@ class SearchController extends Controller
             ->limit(4)
             ->get(['id', 'name', 'slug', 'thumbnail_url', 'live_channels_count', 'total_viewers']);
 
+        // 4. Tags on live streams that match (click -> Browse filtered by that tag)
+        $needle = mb_strtolower($query);
+        $tags = collect(BrowseController::liveFacets()[1])
+            ->filter(fn ($t) => str_contains(mb_strtolower($t['tag']), $needle))
+            ->take(5)
+            ->values();
+
         return response()->json([
             'query' => $query,
             'streams' => $streams,
             'channels' => $channels,
             'categories' => $categories,
+            'tags' => $tags,
         ]);
     }
 

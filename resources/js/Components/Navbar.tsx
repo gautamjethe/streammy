@@ -25,6 +25,7 @@ import {
     Heart,
     LogIn,
     UserPlus,
+    Hash,
 } from 'lucide-react';
 
 interface NotificationItem {
@@ -69,6 +70,8 @@ interface SearchSuggestionsData {
         thumbnail_url?: string;
         live_channels_count?: number;
     }>;
+    // Tags on live streams matching the query
+    tags?: Array<{ tag: string; count: number }>;
 }
 
 export default function Navbar() {
@@ -443,10 +446,34 @@ export default function Navbar() {
                                 </div>
                             )}
 
+                            {/* 4. Tags Matches */}
+                            {suggestions.tags && suggestions.tags.length > 0 && (
+                                <div className="p-3 border-b border-[#F5F0FF]">
+                                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#9B91A7] mb-2 px-1">
+                                        Tags
+                                    </div>
+                                    <div className="flex flex-wrap gap-1.5 px-1">
+                                        {suggestions.tags.map((t) => (
+                                            <Link
+                                                key={t.tag}
+                                                href={`/browse?tag=${encodeURIComponent(t.tag)}`}
+                                                onClick={() => setShowSuggestions(false)}
+                                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F5F0FF] hover:bg-[#EDE3FF] text-[#7C3AED] text-xs font-semibold transition"
+                                            >
+                                                <Hash className="w-3 h-3" />
+                                                {t.tag}
+                                                <span className="text-[10px] text-[#9B91A7]">{t.count} live</span>
+                                            </Link>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
                             {/* No results message */}
                             {(!suggestions.streams || suggestions.streams.length === 0) &&
                              (!suggestions.channels || suggestions.channels.length === 0) &&
-                             (!suggestions.categories || suggestions.categories.length === 0) && (
+                             (!suggestions.categories || suggestions.categories.length === 0) &&
+                             (!suggestions.tags || suggestions.tags.length === 0) && (
                                 <div className="p-6 text-center text-[#9B91A7] text-xs">
                                     No live matches found for "{searchQuery}".
                                 </div>

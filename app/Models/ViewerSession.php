@@ -16,6 +16,8 @@ class ViewerSession extends Model
         'ip_address',
         'user_id',
         'last_heartbeat_at',
+        'watch_seconds',
+        'source',
         'expires_at',
     ];
 
@@ -24,6 +26,7 @@ class ViewerSession extends Model
         return [
             'last_heartbeat_at' => 'datetime',
             'expires_at' => 'datetime',
+            'watch_seconds' => 'integer',
         ];
     }
 

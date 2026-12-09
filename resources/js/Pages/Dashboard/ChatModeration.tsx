@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { api, errorMessage } from '@/lib/http';
+import { confirmDialog } from '@/Components/ConfirmModal';
 import { Head, useForm, router } from '@inertiajs/react';
 import { Channel } from '@/types';
 import DashboardLayout from '@/Components/DashboardLayout';
-import { Shield, Clock, Users, Ban, Trash2, Save } from 'lucide-react';
+import { Shield, Clock, Users, Ban, Trash2, Save, ShieldCheck, UserPlus } from 'lucide-react';
 
 interface ChatModerationProps {
     channel: Channel;
@@ -14,9 +16,54 @@ interface ChatModerationProps {
         user: { id: number; name: string; username: string };
         banned_by: { id: number; username: string };
     }>;
+    moderators?: Array<{
+        id: number;
+        name: string;
+        username: string;
+        avatar_url?: string | null;
+        added_at?: string | null;
+    }>;
 }
 
-export default function ChatModeration({ channel, bannedUsers }: ChatModerationProps) {
+export default function ChatModeration({ channel, bannedUsers, moderators = [] }: ChatModerationProps) {
+    const [modUsername, setModUsername] = useState('');
+    const [modBusy, setModBusy] = useState(false);
+    const [modError, setModError] = useState<string | null>(null);
+
+    const addModerator = async (e: React.FormEvent) => {
+        e.preventDefault();
+        const username = modUsername.trim().replace(/^@/, '');
+        if (!username) return;
+        setModBusy(true);
+        setModError(null);
+        try {
+            await api(`/api/channels/${channel.id}/moderators`, { body: { username } });
+            setModUsername('');
+            router.reload({ only: ['moderators', 'bannedUsers'] });
+        } catch (err) {
+            setModError(errorMessage(err));
+        } finally {
+            setModBusy(false);
+        }
+    };
+
+    const removeModerator = async (userId: number, username: string) => {
+        const ok = await confirmDialog({
+            title: `Remove @${username} as a moderator?`,
+            message: 'They will no longer be able to delete messages or time out viewers in your chat.',
+            confirmText: 'Remove',
+            variant: 'danger',
+        });
+        if (!ok) return;
+        setModError(null);
+        try {
+            await api(`/api/channels/${channel.id}/moderators/${userId}`, { method: 'DELETE' });
+            router.reload({ only: ['moderators'] });
+        } catch (err) {
+            setModError(errorMessage(err));
+        }
+    };
+
     const { data, setData, post, processing } = useForm({
         chat_slow_mode: channel.chat_slow_mode || 0,
         chat_followers_only: channel.chat_followers_only || false,
@@ -116,6 +163,74 @@ export default function ChatModeration({ channel, bannedUsers }: ChatModerationP
                             </button>
                         </div>
                     </form>
+                </div>
+
+                {/* Moderators */}
+                <div className="bg-white rounded-3xl border border-[#E9DDFB] p-6 md:p-8 shadow-sm space-y-4">
+                    <div className="flex items-center gap-3 pb-4 border-b border-[#F5F0FF]">
+                        <div className="p-2.5 rounded-xl bg-[#16A34A]/10 text-[#16A34A]">
+                            <ShieldCheck className="w-5 h-5" />
+                        </div>
+                        <div>
+                            <h2 className="text-lg font-extrabold text-[#211533]">Moderators ({moderators.length})</h2>
+                            <p className="text-xs text-[#746783]">
+                                Moderators can delete messages and time out or ban viewers in your chat. Slow mode and followers-only don't apply to them.
+                            </p>
+                        </div>
+                    </div>
+
+                    <form onSubmit={addModerator} className="flex flex-col sm:flex-row gap-2">
+                        <label htmlFor="mod-username" className="sr-only">Username</label>
+                        <input
+                            id="mod-username"
+                            type="text"
+                            value={modUsername}
+                            onChange={(e) => setModUsername(e.target.value)}
+                            placeholder="Username, e.g. @viewer123"
+                            autoComplete="off"
+                            className="flex-1 text-xs bg-[#FAF8FF] border border-[#E9DDFB] rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
+                        />
+                        <button
+                            type="submit"
+                            disabled={modBusy || !modUsername.trim()}
+                            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-primary text-white text-xs font-bold rounded-xl shadow-md disabled:opacity-50 transition"
+                        >
+                            <UserPlus className="w-4 h-4" />
+                            {modBusy ? 'Adding…' : 'Add moderator'}
+                        </button>
+                    </form>
+                    {modError && <p className="text-xs font-semibold text-[#EF4444]">{modError}</p>}
+
+                    {moderators.length === 0 ? (
+                        <p className="text-xs text-[#9B91A7] text-center py-4">
+                            No moderators yet. Add one above, or click a name in your live chat and choose Mod.
+                        </p>
+                    ) : (
+                        <div className="divide-y divide-[#F5F0FF]">
+                            {moderators.map((m) => (
+                                <div key={m.id} className="py-3 flex items-center justify-between gap-3">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        <div className="w-8 h-8 rounded-lg bg-[#EDE3FF] text-[#7C3AED] flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden">
+                                            {m.avatar_url ? <img src={m.avatar_url} alt="" className="w-full h-full object-cover" /> : m.name.charAt(0).toUpperCase()}
+                                        </div>
+                                        <div className="min-w-0">
+                                            <h4 className="font-bold text-xs text-[#211533] truncate">{m.name}</h4>
+                                            <p className="text-[11px] text-[#746783] truncate">
+                                                @{m.username}
+                                                {m.added_at && ` • added ${new Date(m.added_at).toLocaleDateString()}`}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <button
+                                        onClick={() => removeModerator(m.id, m.username)}
+                                        className="px-3 py-1 bg-[#EF4444]/10 text-[#EF4444] text-xs font-bold rounded-lg hover:bg-[#EF4444]/20 transition shrink-0"
+                                    >
+                                        Remove
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                    )}
                 </div>
 
                 {/* Banned Users & Timeouts */}

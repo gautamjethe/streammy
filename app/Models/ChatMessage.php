@@ -16,6 +16,7 @@ class ChatMessage extends Model
         'user_id',
         'message',
         'badge',
+        'is_highlighted',
         'is_deleted',
         'deleted_by_user_id',
     ];
@@ -24,6 +25,7 @@ class ChatMessage extends Model
     {
         return [
             'is_deleted' => 'boolean',
+            'is_highlighted' => 'boolean',
         ];
     }
 

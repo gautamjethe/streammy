@@ -2,7 +2,10 @@
 
 use App\Jobs\GoLiveScheduledStreamJob;
 use App\Models\AdEvent;
+use App\Models\ChatMessage;
 use App\Models\Stream;
+use App\Models\StreamAnalytic;
+use App\Services\StreamInteractions;
 use App\Services\ViewerCounter;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -25,8 +28,30 @@ Schedule::job(new GoLiveScheduledStreamJob)->everyMinute();
 Schedule::call(function () {
     Stream::where('is_live', true)
         ->orWhere('is_scheduled', true)
-        ->each(fn (Stream $stream) => ViewerCounter::refresh($stream));
+        ->each(function (Stream $stream) {
+            $viewers = ViewerCounter::refresh($stream);
+
+            // One analytics snapshot per minute while live: viewers + chat messages in that minute
+            if ($stream->is_live) {
+                StreamAnalytic::create([
+                    'stream_id' => $stream->id,
+                    'channel_id' => $stream->channel_id,
+                    'viewers_count' => $viewers,
+                    'chat_messages_count' => ChatMessage::where('stream_id', $stream->id)
+                        ->where('created_at', '>', now()->subMinute())->count(),
+                    'recorded_at' => now(),
+                ]);
+            }
+        });
 })->name('streams-refresh-viewers')->everyMinute()->withoutOverlapping();
+
+/**
+ * Safety net for polls and predictions whose timer job didn't run (queue worker down).
+ */
+Schedule::call(function () {
+    $interactions = app(StreamInteractions::class);
+    Stream::where('is_live', true)->each(fn (Stream $stream) => $interactions->closeExpired($stream));
+})->name('stream-interactions-expire')->everyMinute()->withoutOverlapping();
 
 /**
  * Ad analytics only need a rolling window (the admin report covers at most 90 days).

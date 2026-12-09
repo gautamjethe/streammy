@@ -10,6 +10,9 @@ import LiveChat from '@/Components/LiveChat';
 import { getEcho, joinChannel, leaveChannel } from '@/echo';
 import StreamCard from '@/Components/StreamCard';
 import FlashMessage from '@/Components/FlashMessage';
+import StreamInteractionPanel from '@/Components/StreamInteractionPanel';
+import FollowBell from '@/Components/FollowBell';
+import { currentTrafficSource } from '@/lib/trafficSource';
 import {
     Heart,
     Share2,
@@ -42,6 +45,8 @@ interface WatchProps {
     relatedStreams: Stream[];
     // Video ad rules from the admin panel (null = no ads for this viewer/stream)
     ads?: AdConfig | null;
+    /** Go-live bell for this channel: true/false while following, null when not following */
+    alertsEnabled?: boolean | null;
 }
 
 export default function Watch({
@@ -53,12 +58,16 @@ export default function Watch({
     initialMessages,
     relatedStreams,
     ads = null,
+    alertsEnabled = null,
 }: WatchProps) {
     const { auth, reverb } = usePage<PageProps>().props;
     const [isFollowing, setIsFollowing] = useState(initialFollowing);
     const [followersCount, setFollowersCount] = useState(channel.followers_count);
     const [copied, setCopied] = useState(false);
     const [currentViewers, setCurrentViewers] = useState(stream?.current_viewers ?? 0);
+    const [bellOn, setBellOn] = useState<boolean | null>(alertsEnabled);
+    // Bumped when the heartbeat earned channel points, so the points balance reloads
+    const [pointsVersion, setPointsVersion] = useState(0);
 
     const isOwner = Boolean(
         auth?.user && (
@@ -122,6 +131,7 @@ export default function Watch({
         if (!stream || !(stream.is_live || stream.is_scheduled)) return;
 
         let sessionToken = localStorage.getItem('sp_viewer_token') || '';
+        const source = currentTrafficSource();
 
         const sendHeartbeat = async () => {
             try {
@@ -132,7 +142,7 @@ export default function Watch({
                         'X-Viewer-Session': sessionToken,
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
                     },
-                    body: JSON.stringify({ session_token: sessionToken }),
+                    body: JSON.stringify({ session_token: sessionToken, source }),
                 });
 
                 if (res.ok) {
@@ -143,6 +153,9 @@ export default function Watch({
                     }
                     if (typeof data.current_viewers === 'number') {
                         setCurrentViewers(data.current_viewers);
+                    }
+                    if (data.points_awarded > 0) {
+                        setPointsVersion((v) => v + 1);
                     }
                 }
             } catch (e) {
@@ -207,6 +220,7 @@ export default function Watch({
                 const data = await res.json();
                 setIsFollowing(data.following);
                 setFollowersCount(data.followers_count);
+                setBellOn(data.following ? data.notifications_enabled ?? true : null);
             }
         } catch (e) {
             console.error('Follow error', e);
@@ -346,7 +360,11 @@ export default function Watch({
                                             <Heart className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isFollowing ? 'fill-[#7C3AED]' : ''}`} />
                                             <span>{isFollowing ? 'Following' : 'Follow'}</span>
                                         </button>
-                                    ) : (
+                                    ) : null}
+                                    {!isOwner && isFollowing && bellOn !== null && (
+                                        <FollowBell channelSlug={channel.slug} enabled={bellOn} onChange={setBellOn} />
+                                    )}
+                                    {isOwner && (
                                         <Link
                                             href="/dashboard/create-stream"
                                             className="flex items-center gap-1.5 px-4 py-1.5 sm:px-5 sm:py-2 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-bold bg-[#FAF8FF] border border-[#E9DDFB] text-[#7C3AED] hover:bg-[#EDE3FF] transition shadow-sm"
@@ -414,12 +432,13 @@ export default function Watch({
                                 <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#F5F0FF]">
                                     <Tag className="w-3.5 h-3.5 text-[#9B91A7] mr-1" />
                                     {stream.tags.map((tag, idx) => (
-                                        <span
+                                        <Link
                                             key={idx}
-                                            className="px-2.5 py-0.5 text-xs font-semibold rounded-lg bg-[#FAF8FF] text-[#7C3AED] border border-[#E9DDFB]"
+                                            href={`/browse?tag=${encodeURIComponent(tag)}`}
+                                            className="px-2.5 py-0.5 text-xs font-semibold rounded-lg bg-[#FAF8FF] text-[#7C3AED] border border-[#E9DDFB] hover:bg-[#EDE3FF] transition"
                                         >
                                             {tag}
-                                        </span>
+                                        </Link>
                                     ))}
                                 </div>
                             )}
@@ -456,16 +475,23 @@ export default function Watch({
 
                     {/* Right: Live Chat Box (sticky on desktop) */}
                     <div className="w-full lg:w-80 xl:w-96 p-4 lg:p-6 lg:pl-0 shrink-0">
-                        <div className="lg:sticky lg:top-20 h-[550px] lg:h-[calc(100vh-6rem)]">
+                        <div className="lg:sticky lg:top-20 flex flex-col gap-3 lg:h-[calc(100vh-6rem)]">
                             {stream && (
-                                <LiveChat
-                                    streamId={stream.id}
-                                    channel={channel}
-                                    initialMessages={initialMessages}
-                                    isModerator={isModerator}
-                                    isEnded={hasEnded}
-                                />
+                                <div className="shrink-0 max-h-[45vh] overflow-y-auto">
+                                    <StreamInteractionPanel streamId={stream.id} isLive={isStreamLive} pointsVersion={pointsVersion} />
+                                </div>
                             )}
+                            <div className="h-[550px] lg:h-auto lg:flex-1 min-h-[320px]">
+                                {stream && (
+                                    <LiveChat
+                                        streamId={stream.id}
+                                        channel={channel}
+                                        initialMessages={initialMessages}
+                                        isModerator={isModerator}
+                                        isEnded={hasEnded}
+                                    />
+                                )}
+                            </div>
                         </div>
                     </div>
                 </div>

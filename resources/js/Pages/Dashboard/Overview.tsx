@@ -3,6 +3,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Channel, Stream, Recording } from '@/types';
 import DashboardLayout from '@/Components/DashboardLayout';
 import { confirmDialog } from '@/Components/ConfirmModal';
+import StreamHealthPanel from '@/Components/StreamHealthPanel';
 import {
     Users,
     Eye,
@@ -159,6 +160,9 @@ export default function Overview({
                         </Link>
                     </div>
                 </div>
+
+                {/* Live encoder health from the media server */}
+                <StreamHealthPanel />
 
                 {/* Key Metrics Grid */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

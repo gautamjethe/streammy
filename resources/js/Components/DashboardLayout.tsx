@@ -17,6 +17,8 @@ import {
     X,
     ExternalLink,
     Calendar,
+    BarChart3,
+    Sparkles,
 } from 'lucide-react';
 
 interface DashboardLayoutProps {
@@ -35,9 +37,11 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
         { name: 'Create Stream', href: '/dashboard/create-stream', icon: Video },
         { name: 'Weekly Schedule', href: '/dashboard/schedule', icon: Calendar },
         { name: 'Recordings / VOD', href: '/dashboard/recordings', icon: Film },
+        { name: 'Analytics', href: '/dashboard/analytics', icon: BarChart3 },
+        { name: 'Channel Points', href: '/dashboard/channel-points', icon: Sparkles },
         { name: 'Stream Settings', href: '/dashboard/settings', icon: Sliders },
         { name: 'Followers', href: '/dashboard/followers', icon: Users },
-        { name: 'Chat Moderation', href: '/dashboard/chat', icon: Shield },
+        { name: 'Chat & Moderators', href: '/dashboard/chat', icon: Shield },
         { name: 'My Channel', href: `/channel/${channel?.slug || auth.user?.username}`, icon: Tv, external: true },
         { name: 'Account Settings', href: '/profile', icon: Settings },
     ];

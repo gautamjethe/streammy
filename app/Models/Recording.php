@@ -27,6 +27,7 @@ class Recording extends Model
         'visibility',
         'views_count',
         'finalized_at',
+        'started_at',
     ];
 
     protected static function booted(): void
@@ -59,6 +60,7 @@ class Recording extends Model
             'file_size_bytes' => 'integer',
             'views_count' => 'integer',
             'finalized_at' => 'datetime',
+            'started_at' => 'datetime',
         ];
     }
 
