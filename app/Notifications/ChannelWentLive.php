@@ -24,7 +24,8 @@ class ChannelWentLive extends Notification implements ShouldQueue
     /** @return array<int, string> */
     public function via(User $notifiable): array
     {
-        $channels = [];
+        // Always listed in the notification centre; email and push follow the user's preferences
+        $channels = ['database'];
 
         if ($notifiable->notify_live_email && $notifiable->hasVerifiedEmail()) {
             $channels[] = 'mail';
@@ -61,6 +62,20 @@ class ChannelWentLive extends Notification implements ShouldQueue
             ->action('Watch now', $this->watchUrl())
             ->line('You get this email because you follow '.$channelName.'.')
             ->line('[Turn off go-live emails]('.URL::signedRoute('notifications.unsubscribe', ['user' => $notifiable->id]).')');
+    }
+
+    /** Notification centre entry. @return array<string, mixed> */
+    public function toArray(User $notifiable): array
+    {
+        $this->stream->loadMissing('channel');
+
+        return [
+            'kind' => 'live',
+            'title' => ($this->stream->channel?->name ?? 'A channel you follow').' went live',
+            'body' => $this->stream->title,
+            'avatar' => $this->stream->channel?->avatar_url,
+            'link' => '/stream/'.$this->stream->unique_id,
+        ];
     }
 
     /** @return array<string, mixed> */

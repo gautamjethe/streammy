@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\Channel;
+use App\Models\ChannelEmote;
 use App\Models\ChatMessage;
 use App\Models\Stream;
 use App\Models\ViewerSession;
@@ -67,7 +68,7 @@ class LiveStreamController extends Controller
         // Initial recent chat messages (last 50)
         $initialMessages = ChatMessage::where('stream_id', $stream->id)
             ->where('is_deleted', false)
-            ->with('user:id,name,username,avatar_url')
+            ->with(['user:id,name,username,avatar_url', 'parent.user:id,username'])
             ->orderByDesc('id')
             ->limit(50)
             ->get()
@@ -91,6 +92,8 @@ class LiveStreamController extends Controller
             'isFollowing' => $isFollowing,
             'isModerator' => $isModerator,
             'initialMessages' => $initialMessages,
+            // Custom emotes for this channel's chat
+            'emotes' => ChannelEmote::forChannel($channel->id),
             'relatedStreams' => $relatedStreams,
             'alertsEnabled' => self::alertsEnabled($channel, $user),
             'meta' => self::shareMeta($channel, $stream),
@@ -132,7 +135,7 @@ class LiveStreamController extends Controller
         // Initial recent chat messages (last 50)
         $initialMessages = $stream ? ChatMessage::where('stream_id', $stream->id)
             ->where('is_deleted', false)
-            ->with('user:id,name,username,avatar_url')
+            ->with(['user:id,name,username,avatar_url', 'parent.user:id,username'])
             ->orderByDesc('id')
             ->limit(50)
             ->get()
@@ -156,6 +159,8 @@ class LiveStreamController extends Controller
             'isFollowing' => $isFollowing,
             'isModerator' => $isModerator,
             'initialMessages' => $initialMessages,
+            // Custom emotes for this channel's chat
+            'emotes' => ChannelEmote::forChannel($channel->id),
             'relatedStreams' => $relatedStreams,
             'alertsEnabled' => self::alertsEnabled($channel, $user),
             'meta' => self::shareMeta($channel, $stream),
@@ -239,8 +244,11 @@ class LiveStreamController extends Controller
      */
     public function heartbeat(Request $request, int $streamId): JsonResponse
     {
-        $stream = Stream::findOrFail($streamId);
-        $user = Auth::user();
+        return $this->recordHeartbeat($request, Stream::findOrFail($streamId), Auth::user(), $request->input('source'));
+    }
+
+    private function recordHeartbeat(Request $request, Stream $stream, ?\App\Models\User $user, mixed $source): JsonResponse
+    {
         $sessionToken = $request->header('X-Viewer-Session') ?: $request->input('session_token');
 
         if (! $sessionToken) {
@@ -269,7 +277,7 @@ class LiveStreamController extends Controller
                 'expires_at' => now()->addSeconds(90),
                 'watch_seconds' => ($existing->watch_seconds ?? 0) + $watchIncrement,
                 // Traffic source is recorded once, when the viewer arrives
-                'source' => $existing?->source ?? self::cleanSource($request->input('source')),
+                'source' => $existing?->source ?? self::cleanSource($source),
             ]
         );
 
@@ -293,6 +301,39 @@ class LiveStreamController extends Controller
     }
 
     /**
+     * Embeddable player (/embed/{channel}) for streamers' own websites: just the video, no chat or
+     * navigation. Shows the channel's live stream when it is public, otherwise an offline card.
+     */
+    public function embed(string $username): Response
+    {
+        $channel = Channel::where('slug', $username)->with('currentStream')->firstOrFail();
+        $stream = $channel->currentStream;
+        if (! $stream || ! $stream->is_live || $stream->visibility !== 'public') {
+            $stream = null;
+        }
+
+        return Inertia::render('Embed', [
+            'channel' => $channel->only(['id', 'name', 'slug', 'avatar_url', 'is_verified']),
+            'stream' => $stream?->only(['id', 'unique_id', 'title', 'thumbnail_url', 'current_viewers', 'is_live']),
+            'qualities' => $stream ? $this->qualitiesFor($channel, $stream) : ['1080p' => '', '720p' => '', '480p' => '', '360p' => ''],
+            'watchUrl' => $stream ? url('/stream/'.$stream->unique_id) : url('/channel/'.$channel->slug),
+            'meta' => ['title' => "{$channel->name} - live player", 'noindex' => true],
+        ]);
+    }
+
+    /** Viewer heartbeat from the embedded player: stateless (no cookies in third-party iframes), never earns points. */
+    public function embedHeartbeat(Request $request, int $streamId): JsonResponse
+    {
+        return $this->recordHeartbeat($request, Stream::findOrFail($streamId), null, 'embed');
+    }
+
+    /** Embedded player closed. */
+    public function embedLeave(Request $request, int $streamId): JsonResponse
+    {
+        return $this->leave($request, $streamId);
+    }
+
+    /**
      * Normalise the traffic source the player reports: direct, home, browse, following, category,
      * search, channel, video, stream, or external:<domain>. Anything else is stored as "other".
      */
@@ -303,7 +344,7 @@ class LiveStreamController extends Controller
         }
 
         $source = strtolower(trim($source));
-        if (in_array($source, ['direct', 'home', 'browse', 'following', 'category', 'search', 'channel', 'video', 'stream', 'notification'], true)) {
+        if (in_array($source, ['direct', 'home', 'browse', 'following', 'category', 'search', 'channel', 'video', 'stream', 'notification', 'embed'], true)) {
             return $source;
         }
 

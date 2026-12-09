@@ -46,10 +46,36 @@ export function getEcho(config?: ReverbClientConfig | null): Echo<'reverb'> | nu
         wssPort: port,
         forceTLS: scheme === 'https',
         enabledTransports: ['ws', 'wss'],
+        // Private channels (the user's own notifications). Reads the CSRF token at the moment of
+        // authorising, so it is never stale after logging in or out without a full page load.
+        authorizer: (channel: { name: string }) => ({
+            authorize: (socketId: string, callback: (error: Error | null, data: any) => void) => {
+                fetch('/broadcasting/auth', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        Accept: 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        ...csrfHeaders(),
+                    },
+                    body: JSON.stringify({ socket_id: socketId, channel_name: channel.name }),
+                })
+                    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`Channel auth failed (${r.status})`))))
+                    .then((data) => callback(null, data))
+                    .catch((error) => callback(error, null));
+            },
+        }),
     });
     echoKey = cacheKey;
 
     return echo;
+}
+
+function csrfHeaders(): Record<string, string> {
+    const cookie = document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN='));
+    if (cookie) return { 'X-XSRF-TOKEN': decodeURIComponent(cookie.slice('XSRF-TOKEN='.length)) };
+    return { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '' };
 }
 
 /** Subscribe to a public channel. Several components can share it; call leaveChannel() when done. */

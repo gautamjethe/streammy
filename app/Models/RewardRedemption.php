@@ -29,6 +29,11 @@ class RewardRedemption extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function channel(): BelongsTo
+    {
+        return $this->belongsTo(Channel::class);
+    }
+
     public function stream(): BelongsTo
     {
         return $this->belongsTo(Stream::class);

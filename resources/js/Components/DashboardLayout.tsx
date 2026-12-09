@@ -19,6 +19,8 @@ import {
     Calendar,
     BarChart3,
     Sparkles,
+    Smile,
+    MonitorPlay,
 } from 'lucide-react';
 
 interface DashboardLayoutProps {
@@ -39,6 +41,8 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
         { name: 'Recordings / VOD', href: '/dashboard/recordings', icon: Film },
         { name: 'Analytics', href: '/dashboard/analytics', icon: BarChart3 },
         { name: 'Channel Points', href: '/dashboard/channel-points', icon: Sparkles },
+        { name: 'Chat Emotes', href: '/dashboard/emotes', icon: Smile },
+        { name: 'Overlays & Embed', href: '/dashboard/overlays', icon: MonitorPlay },
         { name: 'Stream Settings', href: '/dashboard/settings', icon: Sliders },
         { name: 'Followers', href: '/dashboard/followers', icon: Users },
         { name: 'Chat & Moderators', href: '/dashboard/chat', icon: Shield },

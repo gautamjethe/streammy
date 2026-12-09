@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import DashboardLayout from '@/Components/DashboardLayout';
 import { confirmDialog } from '@/Components/ConfirmModal';
 import { ChannelRewardItem } from '@/types';
-import { Sparkles, Gift, Plus, Pencil, Trash2, Check, X, Copy, RefreshCw, MonitorPlay, Save, Clock } from 'lucide-react';
+import { Sparkles, Gift, Plus, Pencil, Trash2, Check, X, MonitorPlay, Save, Clock } from 'lucide-react';
 
 interface RedemptionUser {
     id: number;
@@ -35,7 +35,6 @@ interface Props {
     rewards: ChannelRewardItem[];
     pendingRedemptions: Redemption[];
     recentRedemptions: Redemption[];
-    overlayUrl: string;
     watchIntervalMinutes: number;
 }
 
@@ -75,7 +74,7 @@ function timeAgo(iso: string | null): string {
     return new Date(iso).toLocaleDateString();
 }
 
-export default function ChannelPoints({ channel, rewards, pendingRedemptions, recentRedemptions, overlayUrl, watchIntervalMinutes }: Props) {
+export default function ChannelPoints({ channel, rewards, pendingRedemptions, recentRedemptions, watchIntervalMinutes }: Props) {
     const settings = useForm({
         points_enabled: channel.points_enabled,
         points_name: channel.points_name,
@@ -86,7 +85,6 @@ export default function ChannelPoints({ channel, rewards, pendingRedemptions, re
     const [editing, setEditing] = useState<null | 'new' | number>(null);
     const rewardForm = useForm<RewardForm>(emptyReward);
     const editingReward = typeof editing === 'number' ? rewards.find((r) => r.id === editing) : undefined;
-    const [copied, setCopied] = useState(false);
 
     const openNew = () => {
         rewardForm.clearErrors();
@@ -154,26 +152,6 @@ export default function ChannelPoints({ channel, rewards, pendingRedemptions, re
             if (!ok) return;
         }
         router.post(`/dashboard/channel-points/redemptions/${r.id}/${action}`, {}, { preserveScroll: true });
-    };
-
-    const copyOverlay = async () => {
-        try {
-            await navigator.clipboard.writeText(overlayUrl);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-        } catch {
-            window.prompt('Copy the overlay URL', overlayUrl);
-        }
-    };
-
-    const resetOverlay = async () => {
-        const ok = await confirmDialog({
-            title: 'Create a new overlay URL?',
-            message: 'The current URL stops working right away. Paste the new one into your OBS browser source.',
-            confirmText: 'Create new URL',
-            variant: 'danger',
-        });
-        if (ok) router.post('/dashboard/channel-points/overlay/reset', {}, { preserveScroll: true });
     };
 
     const isHighlightReward = editingReward?.type === 'highlight_message';
@@ -424,21 +402,15 @@ export default function ChannelPoints({ channel, rewards, pendingRedemptions, re
                             <h2 id="overlay-heading" className="text-lg font-extrabold text-[#211533]">Stream overlay</h2>
                         </div>
                         <p className="text-xs text-[#746783] leading-relaxed">
-                            Shows live polls, predictions and reward redemptions on your stream. In OBS add a <strong>Browser</strong> source
-                            with this URL, size 1920×1080. Keep the URL private: anyone with it can see your overlay.
+                            Show reward redemptions, polls and predictions on your stream with the <strong>Alerts</strong> overlay. Its link,
+                            plus the follower goal bar and chat box, are on the Overlays page.
                         </p>
-                        <div className="flex gap-2">
-                            <input readOnly value={overlayUrl} onFocus={(e) => e.currentTarget.select()} aria-label="Overlay URL"
-                                className={`${inputClass} font-mono`} />
-                            <button onClick={copyOverlay}
-                                className="inline-flex items-center gap-1 px-3 py-2 bg-[#EDE3FF] text-[#7C3AED] text-xs font-bold rounded-xl shrink-0">
-                                {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                                {copied ? 'Copied' : 'Copy'}
-                            </button>
-                        </div>
-                        <button onClick={resetOverlay} className="inline-flex items-center gap-1.5 text-xs font-bold text-[#EF4444] hover:underline">
-                            <RefreshCw className="w-3.5 h-3.5" /> Create a new URL (if this one leaked)
-                        </button>
+                        <Link
+                            href="/dashboard/overlays"
+                            className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#EDE3FF] text-[#7C3AED] text-xs font-bold rounded-xl hover:bg-[#E9DDFB] transition"
+                        >
+                            <MonitorPlay className="w-4 h-4" /> Open Overlays &amp; Embed
+                        </Link>
                     </section>
                 </div>
 

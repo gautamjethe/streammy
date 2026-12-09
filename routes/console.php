@@ -60,6 +60,13 @@ Schedule::call(function () {
     AdEvent::where('created_at', '<', now()->subDays(120))->delete();
 })->name('ad-events-prune')->daily();
 
+/**
+ * Notification centre keeps the last couple of months.
+ */
+Schedule::call(function () {
+    \Illuminate\Notifications\DatabaseNotification::where('created_at', '<', now()->subDays(\App\Services\NotificationCentre::KEEP_DAYS))->delete();
+})->name('notifications-prune')->daily();
+
 Artisan::command('streams:activate-due', function () {
     $this->info('Scanning and activating due scheduled streams...');
     (new GoLiveScheduledStreamJob)->handle();

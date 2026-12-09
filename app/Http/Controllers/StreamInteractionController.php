@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Realtime;
 use App\Events\ChatMessageSent;
 use App\Events\StreamRoomEvent;
 use App\Exceptions\InsufficientPointsException;
@@ -16,6 +17,7 @@ use App\Models\PredictionEntry;
 use App\Models\RewardRedemption;
 use App\Models\Stream;
 use App\Models\User;
+use App\Notifications\RewardRedeemedNotification;
 use App\Services\ChannelPoints;
 use App\Services\StreamInteractions;
 use Illuminate\Http\JsonResponse;
@@ -263,7 +265,7 @@ class StreamInteractionController extends Controller
 
         if ($message) {
             $message->load('user:id,name,username,avatar_url');
-            rescue(fn () => broadcast(new ChatMessageSent($message)), report: false);
+            Realtime::send(new ChatMessageSent($message), report: false);
         } else {
             StreamRoomEvent::send($stream->id, 'reward.redeemed', [
                 'user' => $user->username,
@@ -271,6 +273,11 @@ class StreamInteractionController extends Controller
                 'input' => $redemption->user_input,
                 'color' => $reward->color,
             ]);
+
+            // New request in the streamer's queue
+            if ($channel->user) {
+                rescue(fn () => $channel->user->notify(new RewardRedeemedNotification($redemption, 'redeemed')), report: true);
+            }
         }
 
         return response()->json([

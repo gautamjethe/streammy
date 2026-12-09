@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Realtime;
 use App\Events\ChatMessageDeleted;
 use App\Events\ChatMessageSent;
 use App\Events\ChatUserCleared;
@@ -11,6 +12,7 @@ use App\Models\ChatBan;
 use App\Models\ChatMessage;
 use App\Models\Stream;
 use App\Models\User;
+use App\Services\ChatMentions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -26,7 +28,7 @@ class ChatController extends Controller
 
         $messages = ChatMessage::where('stream_id', $streamId)
             ->where('is_deleted', false)
-            ->with('user:id,name,username,avatar_url')
+            ->with(['user:id,name,username,avatar_url', 'parent.user:id,username'])
             ->orderByDesc('id')
             ->limit(100)
             ->get()
@@ -37,6 +39,25 @@ class ChatController extends Controller
             'messages' => $messages,
             // Lets open chats switch to read-only as soon as the broadcast ends
             'stream_ended' => $stream->hasEnded(),
+        ]);
+    }
+
+    /** A message and every reply to it (for the thread view in chat). */
+    public function thread(int $messageId): JsonResponse
+    {
+        $root = ChatMessage::with('user:id,name,username,avatar_url')->findOrFail($messageId);
+        // Opening a reply shows the whole conversation it belongs to
+        if ($root->reply_to_id && ($parent = ChatMessage::with('user:id,name,username,avatar_url')->find($root->reply_to_id))) {
+            $root = $parent;
+        }
+
+        $replies = ChatMessage::where('reply_to_id', $root->id)->where('is_deleted', false)
+            ->with(['user:id,name,username,avatar_url', 'parent.user:id,username'])
+            ->orderBy('id')->limit(100)->get();
+
+        return response()->json([
+            'root' => $root->is_deleted ? null : $root,
+            'replies' => $replies,
         ]);
     }
 
@@ -63,7 +84,18 @@ class ChatController extends Controller
 
         $validated = $request->validate([
             'message' => 'required|string|max:500',
+            'reply_to_id' => 'nullable|integer',
         ]);
+
+        // Replies must point at a visible message in this same stream
+        $replyToId = null;
+        if (! empty($validated['reply_to_id'])) {
+            $replyToId = ChatMessage::where('stream_id', $stream->id)->where('is_deleted', false)
+                ->whereKey($validated['reply_to_id'])->value('id');
+            if (! $replyToId) {
+                return response()->json(['message' => 'That message is no longer available to reply to.'], 422);
+            }
+        }
 
         // Determine user badge
         $badge = 'viewer';
@@ -77,14 +109,18 @@ class ChatController extends Controller
             'stream_id' => $stream->id,
             'channel_id' => $channel->id,
             'user_id' => $user->id,
+            'reply_to_id' => $replyToId,
             'message' => strip_tags($validated['message']),
             'badge' => $badge,
         ]);
 
-        $message->load('user:id,name,username,avatar_url');
+        $message->load(['user:id,name,username,avatar_url', 'parent.user:id,username']);
+
+        // @mentions and replies land in people's notification centre
+        ChatMentions::notify($message);
 
         // Push to everyone watching (a Reverb outage must never break sending)
-        rescue(fn () => broadcast(new ChatMessageSent($message)));
+        Realtime::send(new ChatMessageSent($message));
 
         return response()->json($message, 201);
     }
@@ -171,7 +207,7 @@ class ChatController extends Controller
 
         AuditLog::log('chat_message_deleted', 'chat_message', $message->id, null, $user->id);
 
-        rescue(fn () => broadcast(new ChatMessageDeleted((int) $message->stream_id, (int) $message->id)));
+        Realtime::send(new ChatMessageDeleted((int) $message->stream_id, (int) $message->id));
 
         return response()->json(['success' => true]);
     }
@@ -246,7 +282,7 @@ class ChatController extends Controller
             ->distinct()
             ->pluck('stream_id');
         foreach ($streamIds as $sid) {
-            rescue(fn () => broadcast(new ChatUserCleared((int) $sid, (int) $targetUserId)));
+            Realtime::send(new ChatUserCleared((int) $sid, (int) $targetUserId));
         }
 
         AuditLog::log('chat_user_moderated', 'user', $targetUserId, [

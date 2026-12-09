@@ -54,7 +54,8 @@ class GoLiveAlertsTest extends TestCase
 
         Notification::assertSentTo($fan, ChannelWentLive::class);
         Notification::assertNotSentTo($muted, ChannelWentLive::class);
-        Notification::assertNotSentTo($optedOut, ChannelWentLive::class);
+        // Email and push turned off: still listed in the notification centre, nothing else
+        Notification::assertSentTo($optedOut, ChannelWentLive::class, fn ($n, array $channels) => $channels === ['database']);
         Notification::assertNotSentTo($stranger, ChannelWentLive::class);
     }
 

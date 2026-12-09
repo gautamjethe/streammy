@@ -300,6 +300,11 @@ class ChannelPointsAndPredictionsTest extends TestCase
         $props = $this->actingAs($this->owner)->get('/dashboard/channel-points')->assertOk()->viewData('page')['props'];
 
         $this->assertSame(ChannelReward::TYPE_HIGHLIGHT, $props['rewards'][0]['type']);
-        $this->assertStringContainsString('/overlay/', $props['overlayUrl']);
+
+        // The overlay links moved to the Overlays page
+        $urls = $this->actingAs($this->owner)->get('/dashboard/overlays')->assertOk()->viewData('page')['props']['urls'];
+        $this->assertStringContainsString('/overlay/', $urls['alerts']);
+        $this->assertStringEndsWith('/goal', $urls['goal']);
+        $this->assertStringEndsWith('/chat', $urls['chat']);
     }
 }

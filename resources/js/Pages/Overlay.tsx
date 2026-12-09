@@ -2,16 +2,25 @@ import { useEffect, useRef, useState } from 'react';
 import { Head, usePage } from '@inertiajs/react';
 import { PageProps, PollState, PredictionState } from '@/types';
 import { getEcho, joinChannel, leaveChannel } from '@/echo';
+import { useTransparentBackground } from '@/lib/overlay';
 
 /**
  * OBS browser source (1920x1080, transparent). Shows the running poll / prediction and
- * pops up reward redemptions. Polls the state endpoint and also listens live when WebSockets are on.
+ * pops up reward redemptions and new followers. Polls the state endpoint and also listens live when WebSockets are on.
  */
+
+interface FollowAlert {
+    id: number;
+    type: 'follow';
+    user: string;
+    at: string;
+}
 
 interface OverlayState {
     stream_id: number | null;
     poll: PollState | null;
     prediction: PredictionState | null;
+    alerts?: FollowAlert[];
 }
 
 interface RedemptionToast {
@@ -22,10 +31,16 @@ interface RedemptionToast {
     color?: string;
 }
 
+interface FollowToast {
+    key: number;
+    user: string;
+}
+
 const POLL_MS = 5000;
 // How long finished polls / predictions stay on screen
 const RESULT_LINGER_MS = 20000;
 const TOAST_MS = 8000;
+const FOLLOW_MS = 6000;
 
 function secondsLeft(iso: string, now: number): number {
     return Math.max(0, Math.ceil((new Date(iso).getTime() - now) / 1000));
@@ -35,22 +50,34 @@ export default function Overlay({ token, pointsName }: { token: string; pointsNa
     const { reverb } = usePage<PageProps>().props;
     const [state, setState] = useState<OverlayState>({ stream_id: null, poll: null, prediction: null });
     const [toasts, setToasts] = useState<RedemptionToast[]>([]);
+    const [follows, setFollows] = useState<FollowToast[]>([]);
+    // Highest follower alert already shown (null until the first load, so old alerts don't replay)
+    const lastFollowId = useRef<number | null>(null);
     const [now, setNow] = useState(Date.now());
     // When each finished item was first seen, so it can fade after a while
     const finishedAt = useRef<Map<string, number>>(new Map());
 
-    // Transparent page so only the cards show over the video
-    useEffect(() => {
-        const html = document.documentElement;
-        const body = document.body;
-        const prev = [html.style.background, body.style.background];
-        html.style.background = 'transparent';
-        body.style.background = 'transparent';
-        return () => {
-            html.style.background = prev[0];
-            body.style.background = prev[1];
-        };
-    }, []);
+    useTransparentBackground();
+
+    // Show follower alerts we haven't shown yet (they come from both polling and the WebSocket)
+    const showFollows = (alerts: FollowAlert[] | undefined) => {
+        if (!alerts) return;
+        if (lastFollowId.current === null) {
+            lastFollowId.current = alerts.reduce((max, a) => Math.max(max, a.id), 0);
+            return;
+        }
+        const fresh = alerts.filter((a) => a.id > (lastFollowId.current ?? 0)).sort((a, b) => a.id - b.id);
+        if (fresh.length === 0) return;
+        lastFollowId.current = fresh[fresh.length - 1].id;
+        fresh.slice(-3).forEach((a, i) => {
+            const key = a.id;
+            // One after another, not all at once
+            setTimeout(() => {
+                setFollows((f) => [...f.slice(-2), { key, user: a.user }]);
+                setTimeout(() => setFollows((f) => f.filter((x) => x.key !== key)), FOLLOW_MS);
+            }, i * 1500);
+        });
+    };
 
     useEffect(() => {
         let cancelled = false;
@@ -58,7 +85,10 @@ export default function Overlay({ token, pointsName }: { token: string; pointsNa
             fetch(`/overlay/${encodeURIComponent(token)}/state`, { headers: { Accept: 'application/json' } })
                 .then((r) => (r.ok ? r.json() : null))
                 .then((data: OverlayState | null) => {
-                    if (data && !cancelled) setState(data);
+                    if (data && !cancelled) {
+                        setState(data);
+                        showFollows(data.alerts);
+                    }
                 })
                 .catch(() => {});
         load();
@@ -83,13 +113,14 @@ export default function Overlay({ token, pointsName }: { token: string; pointsNa
         const room = joinChannel(echo, name)
             .listen('.poll.updated', (e: { poll: PollState }) => setState((s) => ({ ...s, poll: e.poll })))
             .listen('.prediction.updated', (e: { prediction: PredictionState }) => setState((s) => ({ ...s, prediction: e.prediction })))
+            .listen('.follower.new', (e: FollowAlert) => showFollows([e]))
             .listen('.reward.redeemed', (e: Omit<RedemptionToast, 'key'>) => {
                 const key = Date.now() + Math.random();
                 setToasts((t) => [...t.slice(-2), { ...e, key }]);
                 setTimeout(() => setToasts((t) => t.filter((x) => x.key !== key)), TOAST_MS);
             });
         return () => {
-            room.stopListening('.poll.updated').stopListening('.prediction.updated').stopListening('.reward.redeemed');
+            room.stopListening('.poll.updated').stopListening('.prediction.updated').stopListening('.reward.redeemed').stopListening('.follower.new');
             leaveChannel(echo, name);
         };
     }, [state.stream_id, reverb]);
@@ -115,6 +146,19 @@ export default function Overlay({ token, pointsName }: { token: string; pointsNa
     return (
         <div className="fixed inset-0 pointer-events-none font-sans text-white p-10 flex flex-col justify-end items-start gap-4">
             <Head title="Stream overlay" />
+
+            {/* New followers, top centre */}
+            <div className="fixed top-10 left-1/2 -translate-x-1/2 flex flex-col gap-3 items-center">
+                {follows.map((f) => (
+                    <div
+                        key={f.key}
+                        className="overlay-pop rounded-3xl bg-gradient-to-r from-[#7C3AED] to-[#DB2777] px-8 py-5 shadow-2xl text-center"
+                    >
+                        <p className="text-sm font-bold uppercase tracking-[0.2em] text-white/80">New follower</p>
+                        <p className="text-4xl font-extrabold mt-1 break-all">{f.user}</p>
+                    </div>
+                ))}
+            </div>
 
             {/* Reward redemptions, top right */}
             <div className="fixed top-10 right-10 flex flex-col gap-3 items-end">

@@ -117,7 +117,16 @@ php artisan webpush:vapid
 - Set a real mailer (`MAIL_MAILER=smtp` + credentials); with `log`, go-live and stream-key-reset emails only go to the log.
 - Set `RECORDING_TIMEZONE` to the streaming server's timezone if it isn't UTC (VOD chapters and chat replay depend on it).
 - Admin two-factor: each admin turns it on under Profile → Security; then Admin → Settings → "Require two-factor login for all admins".
-- OBS overlay for polls/predictions/redemptions: Dashboard → Channel Points → copy the overlay URL into an OBS Browser source (1920×1080).
+- OBS overlays (alerts, follower goal, chat box) and the embed code: Dashboard → Overlays & Embed.
+
+### Step 7: Emotes, notification centre and embeddable player
+```bash
+php artisan migrate --force   # emotes, chat replies, follower goal, notifications table
+php artisan storage:link      # emote images are served from /storage (skip if public/storage already exists)
+```
+- The notification bell updates instantly over Reverb on a private channel (`/broadcasting/auth`); without Reverb it refreshes every 2 minutes.
+- The embeddable player (`/embed/{channel}`) must be allowed in iframes on other sites: make sure nginx does **not** send
+  `X-Frame-Options` or a `frame-ancestors` CSP for `/embed/` (check with `curl -sI https://example.com/embed/your-channel`).
 
 ---
 

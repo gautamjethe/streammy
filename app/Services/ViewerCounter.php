@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\Realtime;
 use App\Events\StreamViewersUpdated;
 use App\Models\Stream;
 use App\Models\ViewerSession;
@@ -30,11 +31,11 @@ class ViewerCounter
 
         if ($changed) {
             // A WebSocket outage must never break the request that triggered the recount
-            rescue(fn () => broadcast(new StreamViewersUpdated(
+            Realtime::send(new StreamViewersUpdated(
                 $stream->id,
                 $active,
                 (int) $stream->peak_viewers,
-            )));
+            ));
         }
 
         return $active;

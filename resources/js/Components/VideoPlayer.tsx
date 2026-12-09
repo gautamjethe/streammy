@@ -43,6 +43,8 @@ interface VideoPlayerProps {
     onTimeUpdate?: (seconds: number) => void;
     // VOD only: jump to a position. Bump `nonce` to seek to the same time again.
     seekRequest?: { time: number; nonce: number } | null;
+    /** Start with the sound off (embedded players) */
+    startMuted?: boolean;
 }
 
 type QualityKey = '1080p' | '720p' | '480p' | '360p';
@@ -59,6 +61,7 @@ export default function VideoPlayer({
     ads = null,
     onTimeUpdate,
     seekRequest = null,
+    startMuted = false,
 }: VideoPlayerProps) {
     const videoRef = useRef<HTMLVideoElement | null>(null);
 
@@ -88,7 +91,7 @@ export default function VideoPlayer({
     // Only the 1080p (HD) feed is published for now, so there is nothing to switch
     const selectedQuality: QualityKey = '1080p';
     const [isPlaying, setIsPlaying] = useState(false);
-    const [isMuted, setIsMuted] = useState(false);
+    const [isMuted, setIsMuted] = useState(startMuted);
     const [volume, setVolume] = useState(1);
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [showControls, setShowControls] = useState(true);

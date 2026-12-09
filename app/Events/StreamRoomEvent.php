@@ -2,6 +2,7 @@
 
 namespace App\Events;
 
+use App\Support\Realtime;
 use Illuminate\Broadcasting\Channel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
@@ -40,6 +41,6 @@ class StreamRoomEvent implements ShouldBroadcastNow
     /** Broadcast without ever failing the request (a Reverb outage must not break voting or betting). */
     public static function send(int $streamId, string $name, array $payload): void
     {
-        rescue(fn () => broadcast(new self($streamId, $name, $payload)), report: false);
+        Realtime::send(new self($streamId, $name, $payload), report: false);
     }
 }

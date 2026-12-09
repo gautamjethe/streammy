@@ -10,10 +10,14 @@ use App\Http\Controllers\ChannelController;
 use App\Http\Controllers\ChannelModeratorController;
 use App\Http\Controllers\ChannelPointsDashboardController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\EmoteController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\LeaderboardController;
 use App\Http\Controllers\LiveStreamController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\NotificationSettingsController;
 use App\Http\Controllers\OverlayController;
+use App\Http\Controllers\OverlayDashboardController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\StreamAnalyticsController;
 use App\Http\Controllers\StreamerDashboardController;
@@ -36,9 +40,12 @@ Route::get('/category/{slug}', [CategoryController::class, 'show'])->name('categ
 
 // Live Search & Notifications API (session/web aware)
 Route::get('/api/search/suggestions', [SearchController::class, 'suggestions'])->name('search.suggestions');
-Route::get('/api/notifications', [SearchController::class, 'notifications'])->name('notifications.index');
-Route::post('/api/notifications/mark-all-read', [SearchController::class, 'markAllRead'])->name('notifications.markAllRead');
-Route::post('/api/notifications/{id}/read', [SearchController::class, 'markRead'])->name('notifications.markRead');
+Route::get('/api/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+Route::middleware('auth')->group(function () {
+    Route::post('/api/notifications/mark-all-read', [NotificationController::class, 'markAllRead'])->name('notifications.markAllRead');
+    Route::post('/api/notifications/{id}/read', [NotificationController::class, 'markRead'])->name('notifications.markRead');
+    Route::delete('/api/notifications', [NotificationController::class, 'destroyAll'])->name('notifications.destroyAll');
+});
 
 // Image upload with progress tracking support
 Route::post('/api/upload/image', [UploadController::class, 'uploadImage'])->name('upload.image');
@@ -47,6 +54,8 @@ Route::post('/api/upload/image', [UploadController::class, 'uploadImage'])->name
 Route::get('/stream/{code}', [LiveStreamController::class, 'watchByCode'])->name('stream.watch.code');
 Route::get('/watch/{username}', [LiveStreamController::class, 'watch'])->name('stream.watch');
 Route::get('/channel/{username}', [ChannelController::class, 'show'])->name('channel.show');
+// Embeddable player for streamers' own websites (iframe)
+Route::get('/embed/{username}', [LiveStreamController::class, 'embed'])->name('stream.embed');
 Route::get('/channel/{username}/videos', [ChannelController::class, 'videos'])->name('channel.videos');
 Route::get('/videos/{id}', [ChannelController::class, 'watchVod'])->name('vod.watch');
 Route::get('/api/videos/{id}/chat', [ChannelController::class, 'chatReplay'])->middleware('throttle:120,1')->name('vod.chat');
@@ -54,9 +63,13 @@ Route::get('/api/videos/{id}/chat', [ChannelController::class, 'chatReplay'])->m
 // OBS browser-source overlay (polls & predictions on stream). The token in the URL is the secret.
 Route::get('/overlay/{token}', [OverlayController::class, 'show'])->name('overlay.show');
 Route::get('/overlay/{token}/state', [OverlayController::class, 'state'])->middleware('throttle:60,1')->name('overlay.state');
+Route::get('/overlay/{token}/goal', [OverlayController::class, 'goal'])->name('overlay.goal');
+Route::get('/overlay/{token}/chat', [OverlayController::class, 'chat'])->name('overlay.chat');
+Route::get('/overlay/{token}/chat/messages', [OverlayController::class, 'chatState'])->middleware('throttle:60,1')->name('overlay.chat.messages');
 
 // Polls, predictions and channel points on the watch page
 Route::get('/api/streams/{id}/interactions', [StreamInteractionController::class, 'state'])->name('streams.interactions');
+Route::get('/api/streams/{id}/leaderboards', [LeaderboardController::class, 'show'])->middleware('throttle:60,1')->name('streams.leaderboards');
 Route::middleware(['auth', 'verified', 'throttle:60,1'])->group(function () {
     Route::post('/api/streams/{id}/polls', [StreamInteractionController::class, 'storePoll'])->name('polls.store');
     Route::post('/api/polls/{id}/vote', [StreamInteractionController::class, 'vote'])->name('polls.vote');
@@ -81,6 +94,7 @@ Route::get('/notifications/unsubscribe/{user}', [NotificationSettingsController:
 Route::get('/api/streams/{id}/messages', [ChatController::class, 'messages'])->name('streams.messages');
 Route::post('/api/streams/{id}/messages', [ChatController::class, 'sendMessage'])->name('streams.messages.send');
 Route::delete('/api/messages/{id}', [ChatController::class, 'deleteMessage'])->name('messages.delete');
+Route::get('/api/messages/{id}/thread', [ChatController::class, 'thread'])->middleware('throttle:60,1')->name('messages.thread');
 Route::post('/api/channels/{id}/moderate', [ChatController::class, 'moderateUser'])->name('channels.moderate');
 Route::post('/api/streams/{id}/heartbeat', [LiveStreamController::class, 'heartbeat'])->name('streams.heartbeat');
 Route::post('/api/streams/{id}/leave', [LiveStreamController::class, 'leave'])->name('streams.leave');
@@ -170,6 +184,11 @@ Route::middleware(['auth', 'verified'])->prefix('dashboard')->name('dashboard.')
     Route::post('/channel-points/redemptions/{id}/fulfil', [ChannelPointsDashboardController::class, 'fulfil'])->name('channel-points.redemptions.fulfil');
     Route::post('/channel-points/redemptions/{id}/reject', [ChannelPointsDashboardController::class, 'reject'])->name('channel-points.redemptions.reject');
     Route::post('/channel-points/overlay/reset', [ChannelPointsDashboardController::class, 'resetOverlayToken'])->name('channel-points.overlay.reset');
+    Route::get('/emotes', [EmoteController::class, 'index'])->name('emotes');
+    Route::post('/emotes', [EmoteController::class, 'store'])->name('emotes.store');
+    Route::delete('/emotes/{id}', [EmoteController::class, 'destroy'])->name('emotes.destroy');
+    Route::get('/overlays', [OverlayDashboardController::class, 'index'])->name('overlays');
+    Route::put('/overlays/goal', [OverlayDashboardController::class, 'updateGoal'])->name('overlays.goal');
     Route::get('/recordings', [StreamerDashboardController::class, 'recordings'])->name('recordings');
     Route::put('/recordings/{id}', [StreamerDashboardController::class, 'updateRecording'])->name('recordings.update');
     Route::delete('/recordings/{id}', [StreamerDashboardController::class, 'deleteRecording'])->name('recordings.delete');

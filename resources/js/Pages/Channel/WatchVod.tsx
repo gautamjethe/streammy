@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
-import { Recording, Channel } from '@/types';
+import { Recording, Channel, Emote } from '@/types';
 import Navbar from '@/Components/Navbar';
 import Footer from '@/Components/Footer';
 import VideoPlayer from '@/Components/VideoPlayer';
@@ -19,9 +19,10 @@ interface WatchVodProps {
     relatedRecordings: Recording[];
     chapters?: Chapter[];
     chatReplayAvailable?: boolean;
+    emotes?: Emote[];
 }
 
-export default function WatchVod({ recording, channel, relatedRecordings, chapters = [], chatReplayAvailable = false }: WatchVodProps) {
+export default function WatchVod({ recording, channel, relatedRecordings, chapters = [], chatReplayAvailable = false, emotes = [] }: WatchVodProps) {
     // Whole seconds are enough for chat and chapters, and avoid re-rendering 4x a second
     const [currentTime, setCurrentTime] = useState(0);
     const [seekRequest, setSeekRequest] = useState<{ time: number; nonce: number } | null>(null);
@@ -72,7 +73,7 @@ export default function WatchVod({ recording, channel, relatedRecordings, chapte
                     {chatReplayAvailable && (
                         <div className="h-[420px] lg:h-auto lg:min-h-0 lg:relative">
                             <div className="h-full lg:absolute lg:inset-0">
-                                <ChatReplay videoId={recording.unique_id || String(recording.id)} currentTime={currentTime} />
+                                <ChatReplay videoId={recording.unique_id || String(recording.id)} currentTime={currentTime} emotes={emotes} />
                             </div>
                         </div>
                     )}

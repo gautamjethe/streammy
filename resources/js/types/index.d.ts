@@ -131,6 +131,35 @@ export interface ChatMessage {
         avatar_url: string | null;
     };
     created_at: string;
+    reply_to_id?: number | null;
+    /** Summary of the message this one replies to; message is null when that one was deleted */
+    reply_to?: ChatReplyContext | null;
+}
+
+export interface ChatReplyContext {
+    id: number;
+    user_id: number;
+    username: string | null;
+    message: string | null;
+}
+
+/** A channel's custom chat emote */
+export interface Emote {
+    id: number;
+    code: string;
+    url: string;
+}
+
+/** Entry in the navbar notification centre */
+export interface AppNotification {
+    id: string;
+    kind: 'live' | 'mention' | 'reply' | 'redemption' | 'system' | string;
+    title: string;
+    body: string | null;
+    avatar: string | null;
+    link: string;
+    created_at: string | null;
+    unread: boolean;
 }
 
 export type PageProps<T extends Record<string, unknown> = Record<string, unknown>> = T & {

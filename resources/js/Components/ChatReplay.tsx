@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MessageSquare, Shield, Sparkles, Video } from 'lucide-react';
 import { api } from '@/lib/http';
+import { ChatReplyContext, Emote } from '@/types';
+import ChatText, { useEmoteMap } from '@/Components/ChatText';
 
 export interface ReplayMessage {
     id: number;
@@ -9,6 +11,7 @@ export interface ReplayMessage {
     is_highlighted?: boolean;
     offset_seconds: number;
     user: { id: number; name: string; username?: string; avatar_url?: string | null };
+    reply_to?: ChatReplyContext | null;
 }
 
 // Messages are fetched in 5-minute slices of the video as playback reaches them.
@@ -21,9 +24,12 @@ const MAX_VISIBLE = 200;
 interface Props {
     videoId: string;
     currentTime: number;
+    /** The channel's custom emotes */
+    emotes?: Emote[];
 }
 
-export default function ChatReplay({ videoId, currentTime }: Props) {
+export default function ChatReplay({ videoId, currentTime, emotes = [] }: Props) {
+    const emoteMap = useEmoteMap(emotes);
     const [messagesById, setMessagesById] = useState<Map<number, ReplayMessage>>(new Map());
     const [failed, setFailed] = useState(false);
     const loadedWindows = useRef<Set<number>>(new Set());
@@ -99,11 +105,16 @@ export default function ChatReplay({ videoId, currentTime }: Props) {
                         >
                             <span className="text-[10px] text-[#9B91A7] tabular-nums pt-0.5 shrink-0">{formatOffset(m.offset_seconds)}</span>
                             <p className="min-w-0 break-words">
+                                {m.reply_to?.username && (
+                                    <span className="block text-[10px] text-[#9B91A7] truncate">↳ replying to @{m.reply_to.username}</span>
+                                )}
                                 {m.is_highlighted && <Sparkles className="inline w-3 h-3 text-[#7C3AED] mr-1 -mt-0.5" />}
                                 {m.badge === 'moderator' && <Shield className="inline w-3 h-3 text-[#16A34A] mr-1 -mt-0.5" />}
                                 <span className="font-bold text-[#7C3AED]">{m.user?.name ?? 'Viewer'}</span>
                                 <span className="text-[#746783]">: </span>
-                                <span className="text-[#211533]">{m.message}</span>
+                                <span className="text-[#211533]">
+                                    <ChatText text={m.message} emotes={emoteMap} />
+                                </span>
                             </p>
                         </div>
                     ))

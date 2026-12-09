@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\Channel;
+use App\Services\OverlayAlerts;
+use App\Models\ChannelEmote;
 use App\Models\ChatMessage;
 use App\Models\Recording;
 use App\Models\Stream;
@@ -144,6 +146,9 @@ class ChannelController extends Controller
 
         AuditLog::log($following ? 'channel_followed' : 'channel_unfollowed', 'channel', $channel->id, null, $user->id);
 
+        // OBS overlays: follower alert + goal bar
+        rescue(fn () => $following ? OverlayAlerts::followed($channel, $user) : OverlayAlerts::goalChanged($channel), report: true);
+
         return response()->json([
             'following' => $following,
             'followers_count' => $channel->followers_count,
@@ -234,6 +239,7 @@ class ChannelController extends Controller
             'channel' => $recording->channel,
             'relatedRecordings' => $relatedRecordings,
             'chapters' => count($chapters) > 1 ? $chapters : [],
+            'emotes' => ChannelEmote::forChannel($recording->channel_id),
             'chatReplayAvailable' => $videoStart !== null
                 && ChatMessage::where('stream_id', $recording->stream_id)->where('is_deleted', false)->exists(),
             'meta' => [
@@ -274,16 +280,17 @@ class ChannelController extends Controller
         $messages = ChatMessage::where('stream_id', $recording->stream_id)
             ->where('is_deleted', false)
             ->whereBetween('created_at', [$videoStart->copy()->addSeconds($from), $videoStart->copy()->addSeconds($to)])
-            ->with('user:id,name,username,avatar_url')
+            ->with(['user:id,name,username,avatar_url', 'parent.user:id,username'])
             ->orderBy('created_at')->orderBy('id')
             ->limit(3000)
-            ->get(['id', 'user_id', 'message', 'badge', 'is_highlighted', 'created_at'])
+            ->get(['id', 'user_id', 'reply_to_id', 'message', 'badge', 'is_highlighted', 'created_at'])
             ->map(fn (ChatMessage $m) => [
                 'id' => $m->id,
                 'message' => $m->message,
                 'badge' => $m->badge,
                 'is_highlighted' => $m->is_highlighted,
                 'user' => $m->user,
+                'reply_to' => $m->reply_to,
                 'offset_seconds' => (int) $videoStart->diffInSeconds($m->created_at),
             ]);
 

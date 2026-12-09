@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { PageProps, Channel, Stream, ChatMessage } from '@/types';
+import { PageProps, Channel, Stream, ChatMessage, Emote } from '@/types';
 import Navbar from '@/Components/Navbar';
 import Footer from '@/Components/Footer';
 import VideoPlayer from '@/Components/VideoPlayer';
@@ -12,6 +12,8 @@ import StreamCard from '@/Components/StreamCard';
 import FlashMessage from '@/Components/FlashMessage';
 import StreamInteractionPanel from '@/Components/StreamInteractionPanel';
 import FollowBell from '@/Components/FollowBell';
+import CommunityLeaderboards from '@/Components/CommunityLeaderboards';
+import EmbedCodeButton from '@/Components/EmbedCodeButton';
 import { currentTrafficSource } from '@/lib/trafficSource';
 import {
     Heart,
@@ -47,6 +49,8 @@ interface WatchProps {
     ads?: AdConfig | null;
     /** Go-live bell for this channel: true/false while following, null when not following */
     alertsEnabled?: boolean | null;
+    /** The channel's custom chat emotes */
+    emotes?: Emote[];
 }
 
 export default function Watch({
@@ -59,6 +63,7 @@ export default function Watch({
     relatedStreams,
     ads = null,
     alertsEnabled = null,
+    emotes = [],
 }: WatchProps) {
     const { auth, reverb } = usePage<PageProps>().props;
     const [isFollowing, setIsFollowing] = useState(initialFollowing);
@@ -347,6 +352,8 @@ export default function Watch({
                                         <span>{copied ? 'Link Copied' : 'Share'}</span>
                                     </button>
 
+                                    <EmbedCodeButton channelSlug={channel.slug} channelName={channel.name} />
+
                                     {/* Follow Button - only show if NOT owner */}
                                     {!isOwner ? (
                                         <button
@@ -460,6 +467,9 @@ export default function Watch({
                             )}
                         </div>
 
+                        {/* Top chatters & points leaderboard */}
+                        {stream && <CommunityLeaderboards streamId={stream.id} isLive={isStreamLive} />}
+
                         {/* Related Live Streams */}
                         {relatedStreams.length > 0 && (
                             <section className="space-y-4 pt-4">
@@ -489,6 +499,7 @@ export default function Watch({
                                         initialMessages={initialMessages}
                                         isModerator={isModerator}
                                         isEnded={hasEnded}
+                                        emotes={emotes}
                                     />
                                 )}
                             </div>

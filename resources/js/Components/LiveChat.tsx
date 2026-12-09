@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { usePage } from '@inertiajs/react';
-import { PageProps, ChatMessage, Channel } from '@/types';
+import { PageProps, ChatMessage, Channel, Emote } from '@/types';
+import ChatText, { mentionsUser, useEmoteMap } from '@/Components/ChatText';
 import { getEcho, joinChannel, leaveChannel } from '@/echo';
 import { api, errorMessage as describeError } from '@/lib/http';
 import {
@@ -17,6 +18,9 @@ import {
     ChevronDown,
     Sparkles,
     UserPlus,
+    CornerUpLeft,
+    X,
+    MessagesSquare,
 } from 'lucide-react';
 
 interface LiveChatProps {
@@ -26,6 +30,14 @@ interface LiveChatProps {
     isModerator?: boolean;
     /** Broadcast finished: chat stays visible but nobody can post */
     isEnded?: boolean;
+    /** The channel's custom emotes */
+    emotes?: Emote[];
+}
+
+interface ThreadView {
+    loading: boolean;
+    root: ChatMessage | null;
+    replies: ChatMessage[];
 }
 
 const MAX_MESSAGES = 300;
@@ -46,6 +58,7 @@ export default function LiveChat({
     initialMessages = [],
     isModerator = false,
     isEnded = false,
+    emotes = [],
 }: LiveChatProps) {
     const { auth, reverb } = usePage<PageProps>().props;
     const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
@@ -55,6 +68,66 @@ export default function LiveChat({
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [selectedUserForMod, setSelectedUserForMod] = useState<{ id: number; name: string } | null>(null);
+    const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+    const [thread, setThread] = useState<ThreadView | null>(null);
+    const [mentionIndex, setMentionIndex] = useState(0);
+    const inputRef = useRef<HTMLInputElement | null>(null);
+    const emoteMap = useEmoteMap(emotes);
+    const myUsername = auth.user?.username ?? null;
+
+    // How many replies each loaded message has (for the "N replies" link)
+    const replyCounts = useMemo(() => {
+        const counts = new Map<number, number>();
+        for (const m of messages) {
+            if (m.reply_to_id) counts.set(m.reply_to_id, (counts.get(m.reply_to_id) ?? 0) + 1);
+        }
+        return counts;
+    }, [messages]);
+
+    // @mention autocomplete: the word being typed at the end of the input, if it starts with @
+    const mentionQuery = /(?:^|\s)@([A-Za-z0-9_-]{0,30})$/.exec(inputText)?.[1] ?? null;
+    const mentionSuggestions = useMemo(() => {
+        if (mentionQuery === null) return [];
+        const q = mentionQuery.toLowerCase();
+        const seen = new Set<string>();
+        const names: string[] = [];
+        for (let i = messages.length - 1; i >= 0 && names.length < 5; i--) {
+            const name = messages[i].user.username;
+            const key = name.toLowerCase();
+            if (seen.has(key) || key === myUsername?.toLowerCase()) continue;
+            seen.add(key);
+            if (key.startsWith(q)) names.push(name);
+        }
+        return names;
+    }, [mentionQuery, messages, myUsername]);
+
+    const completeMention = (name: string) => {
+        setInputText((prev) => prev.replace(/@([A-Za-z0-9_-]{0,30})$/, `@${name} `));
+        setMentionIndex(0);
+        inputRef.current?.focus();
+    };
+
+    const insertText = (text: string) => {
+        setInputText((prev) => (prev && !/\s$/.test(prev) ? `${prev} ${text} ` : `${prev}${text} `));
+        inputRef.current?.focus();
+    };
+
+    const startReply = (msg: ChatMessage) => {
+        setReplyTo(msg);
+        setThread(null);
+        inputRef.current?.focus();
+    };
+
+    const openThread = async (messageId: number) => {
+        setThread({ loading: true, root: null, replies: [] });
+        try {
+            const data = await api<{ root: ChatMessage | null; replies: ChatMessage[] }>(`/api/messages/${messageId}/thread`);
+            setThread({ loading: false, root: data.root, replies: data.replies });
+        } catch (e) {
+            setThread(null);
+            setErrorMessage(describeError(e));
+        }
+    };
 
     const [ended, setEnded] = useState(isEnded);
     const [socketConnected, setSocketConnected] = useState(false);
@@ -124,7 +197,15 @@ export default function LiveChat({
 
         const channelName = `stream.${streamId}`;
         const room = joinChannel(echo, channelName)
-            .listen('.message.sent', (e: { message: ChatMessage }) => addMessage(e.message))
+            .listen('.message.sent', (e: { message: ChatMessage }) => {
+                addMessage(e.message);
+                // Keep an open thread up to date
+                setThread((t) =>
+                    t && t.root && e.message.reply_to_id === t.root.id && !t.replies.some((r) => r.id === e.message.id)
+                        ? { ...t, replies: [...t.replies, e.message] }
+                        : t,
+                );
+            })
             .listen('.message.deleted', (e: { id: number }) =>
                 setMessages((prev) => prev.filter((m) => m.id !== e.id)),
             )
@@ -192,7 +273,7 @@ export default function LiveChat({
                     'Content-Type': 'application/json',
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
                 },
-                body: JSON.stringify({ message: inputText }),
+                body: JSON.stringify({ message: inputText, reply_to_id: replyTo?.id ?? null }),
             });
 
             const data = await response.json();
@@ -206,7 +287,11 @@ export default function LiveChat({
             } else {
                 stickToBottomRef.current = true; // jump to our own message
                 addMessage(data);
+                setThread((t) =>
+                    t && t.root && data.reply_to_id === t.root.id ? { ...t, replies: [...t.replies, data] } : t,
+                );
                 setInputText('');
+                setReplyTo(null);
                 setShowEmojiPicker(false);
             }
         } catch (err) {
@@ -353,84 +438,192 @@ export default function LiveChat({
                         <p className="text-xs">Say hello and start the conversation.</p>
                     </div>
                 ) : (
-                    messages.map((msg) => (
-                        <div
-                            key={msg.id}
-                            className={`group flex items-start gap-2 leading-relaxed -mx-2 px-2 py-1 rounded-lg transition ${
-                                msg.is_highlighted
-                                    ? 'bg-gradient-to-r from-[#EDE3FF] to-[#FDF2F8] border-l-4 border-[#7C3AED] py-2'
-                                    : 'hover:bg-[#FAF8FF]'
-                            }`}
-                            title={msg.is_highlighted ? 'Highlighted with channel points' : undefined}
-                        >
-                            <time
-                                dateTime={msg.created_at}
-                                title={new Date(msg.created_at).toLocaleString()}
-                                className="shrink-0 mt-[3px] text-[10px] tabular-nums text-[#9B91A7]"
+                    messages.map((msg) => {
+                        const isMine = msg.user.id === auth.user?.id;
+                        // Someone talking to me: @mentioned me or replied to my message
+                        const forMe =
+                            !isMine &&
+                            Boolean(auth.user) &&
+                            (msg.reply_to?.user_id === auth.user?.id || mentionsUser(msg.message, myUsername));
+                        const replies = replyCounts.get(msg.id) ?? 0;
+
+                        return (
+                            <div
+                                key={msg.id}
+                                className={`group -mx-2 px-2 py-1 rounded-lg transition ${
+                                    msg.is_highlighted
+                                        ? 'bg-gradient-to-r from-[#EDE3FF] to-[#FDF2F8] border-l-4 border-[#7C3AED] py-2'
+                                        : forMe
+                                          ? 'bg-[#FEF3C7] border-l-4 border-[#F59E0B]'
+                                          : 'hover:bg-[#FAF8FF]'
+                                }`}
+                                title={msg.is_highlighted ? 'Highlighted with channel points' : undefined}
                             >
-                                {formatChatTime(msg.created_at)}
-                            </time>
-
-                            {/* Badges */}
-                            <span className="inline-flex items-center gap-1 shrink-0 mt-0.5">
-                                {msg.badge === 'broadcaster' && (
-                                    <span
-                                        className="inline-flex items-center justify-center p-0.5 bg-[#EF4444] text-white rounded text-[10px]"
-                                        title="Broadcaster"
+                                {msg.reply_to && (
+                                    <button
+                                        type="button"
+                                        onClick={() => openThread(msg.reply_to!.id)}
+                                        className="flex items-center gap-1 mb-0.5 ml-1 max-w-full text-[10px] text-[#746783] hover:text-[#7C3AED] transition"
+                                        title="Show the conversation"
                                     >
-                                        <Crown className="w-3 h-3 fill-white" />
-                                    </span>
+                                        <CornerUpLeft className="w-3 h-3 shrink-0 -scale-y-100" />
+                                        <span className="truncate">
+                                            Replying to <span className="font-bold">@{msg.reply_to.username ?? 'unknown'}</span>
+                                            {msg.reply_to.message ? `: ${msg.reply_to.message}` : ' (message removed)'}
+                                        </span>
+                                    </button>
                                 )}
-                                {msg.is_highlighted && (
-                                    <span className="inline-flex items-center justify-center p-0.5 bg-[#7C3AED] text-white rounded text-[10px]" title="Highlighted message">
-                                        <Sparkles className="w-3 h-3" />
-                                    </span>
-                                )}
-                                {msg.badge === 'moderator' && (
-                                    <span
-                                        className="inline-flex items-center justify-center p-0.5 bg-[#16A34A] text-white rounded text-[10px]"
-                                        title="Moderator"
-                                    >
-                                        <Shield className="w-3 h-3 fill-white" />
-                                    </span>
-                                )}
-                            </span>
 
-                            {/* Author & Message */}
-                            <div className="flex-1 min-w-0">
-                                <button
-                                    onClick={() => {
-                                        if (isModerator && msg.user.id !== auth.user?.id) {
-                                            setSelectedUserForMod({ id: msg.user.id, name: msg.user.username });
-                                        }
-                                    }}
-                                    className={`font-bold hover:underline mr-1.5 ${
-                                        msg.badge === 'broadcaster'
-                                            ? 'text-[#EF4444]'
-                                            : msg.badge === 'moderator'
-                                            ? 'text-[#16A34A]'
-                                            : 'text-[#7C3AED]'
-                                    }`}
-                                >
-                                    {msg.user.username}:
-                                </button>
-                                <span className="text-[#211533] break-words">{msg.message}</span>
+                                <div className="flex items-start gap-2 leading-relaxed">
+                                    <time
+                                        dateTime={msg.created_at}
+                                        title={new Date(msg.created_at).toLocaleString()}
+                                        className="shrink-0 mt-[3px] text-[10px] tabular-nums text-[#9B91A7]"
+                                    >
+                                        {formatChatTime(msg.created_at)}
+                                    </time>
+
+                                    {/* Badges */}
+                                    <span className="inline-flex items-center gap-1 shrink-0 mt-0.5">
+                                        {msg.badge === 'broadcaster' && (
+                                            <span
+                                                className="inline-flex items-center justify-center p-0.5 bg-[#EF4444] text-white rounded text-[10px]"
+                                                title="Broadcaster"
+                                            >
+                                                <Crown className="w-3 h-3 fill-white" />
+                                            </span>
+                                        )}
+                                        {msg.is_highlighted && (
+                                            <span className="inline-flex items-center justify-center p-0.5 bg-[#7C3AED] text-white rounded text-[10px]" title="Highlighted message">
+                                                <Sparkles className="w-3 h-3" />
+                                            </span>
+                                        )}
+                                        {msg.badge === 'moderator' && (
+                                            <span
+                                                className="inline-flex items-center justify-center p-0.5 bg-[#16A34A] text-white rounded text-[10px]"
+                                                title="Moderator"
+                                            >
+                                                <Shield className="w-3 h-3 fill-white" />
+                                            </span>
+                                        )}
+                                    </span>
+
+                                    {/* Author & Message */}
+                                    <div className="flex-1 min-w-0">
+                                        <button
+                                            onClick={() => {
+                                                if (isModerator && !isMine) {
+                                                    setSelectedUserForMod({ id: msg.user.id, name: msg.user.username });
+                                                } else if (auth.user && !isMine && !ended) {
+                                                    insertText(`@${msg.user.username}`);
+                                                }
+                                            }}
+                                            className={`font-bold hover:underline mr-1.5 ${
+                                                msg.badge === 'broadcaster'
+                                                    ? 'text-[#EF4444]'
+                                                    : msg.badge === 'moderator'
+                                                    ? 'text-[#16A34A]'
+                                                    : 'text-[#7C3AED]'
+                                            }`}
+                                        >
+                                            {msg.user.username}:
+                                        </button>
+                                        <span className="text-[#211533] break-words">
+                                            <ChatText text={msg.message} emotes={emoteMap} currentUsername={myUsername} />
+                                        </span>
+                                        {replies > 0 && (
+                                            <button
+                                                type="button"
+                                                onClick={() => openThread(msg.id)}
+                                                className="block mt-0.5 text-[10px] font-bold text-[#7C3AED] hover:underline"
+                                            >
+                                                {replies === 1 ? '1 reply' : `${replies} replies`}
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    {/* Hover actions */}
+                                    <div className="flex items-center shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition">
+                                        {auth.user && !ended && (
+                                            <button
+                                                onClick={() => startReply(msg)}
+                                                className="p-1 text-[#9B91A7] hover:text-[#7C3AED] transition"
+                                                title={`Reply to ${msg.user.username}`}
+                                                aria-label={`Reply to ${msg.user.username}`}
+                                            >
+                                                <CornerUpLeft className="w-3.5 h-3.5" />
+                                            </button>
+                                        )}
+                                        {isModerator && (
+                                            <button
+                                                onClick={() => handleDeleteMessage(msg.id)}
+                                                className="p-1 text-[#9B91A7] hover:text-[#EF4444] transition"
+                                                title="Delete Message"
+                                                aria-label="Delete message"
+                                            >
+                                                <Trash2 className="w-3.5 h-3.5" />
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
                             </div>
-
-                            {/* Moderator Quick Delete */}
-                            {isModerator && (
-                                <button
-                                    onClick={() => handleDeleteMessage(msg.id)}
-                                    className="opacity-0 group-hover:opacity-100 p-1 text-[#9B91A7] hover:text-[#EF4444] transition shrink-0"
-                                    title="Delete Message"
-                                >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                            )}
-                        </div>
-                    ))
+                        );
+                    })
                 )}
             </div>
+
+            {/* Thread: a message and its replies */}
+            {thread && (
+                <div className="absolute inset-0 z-10 bg-white flex flex-col">
+                    <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#E9DDFB] bg-[#FAF8FF]">
+                        <span className="flex items-center gap-1.5 text-xs font-extrabold text-[#211533]">
+                            <MessagesSquare className="w-3.5 h-3.5 text-[#7C3AED]" /> Thread
+                        </span>
+                        <button onClick={() => setThread(null)} className="p-1 text-[#9B91A7] hover:text-[#211533]" aria-label="Close thread">
+                            <X className="w-4 h-4" />
+                        </button>
+                    </div>
+                    <div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
+                        {thread.loading ? (
+                            <p className="text-center text-[#9B91A7] py-6">Loading…</p>
+                        ) : (
+                            <>
+                                {thread.root ? (
+                                    <div className="pb-3 border-b border-[#F5F0FF]">
+                                        <p className="text-[10px] text-[#9B91A7] mb-0.5">{formatChatTime(thread.root.created_at)}</p>
+                                        <span className="font-bold text-[#7C3AED] mr-1.5">{thread.root.user.username}:</span>
+                                        <span className="text-[#211533] break-words">
+                                            <ChatText text={thread.root.message} emotes={emoteMap} currentUsername={myUsername} />
+                                        </span>
+                                    </div>
+                                ) : (
+                                    <p className="pb-3 border-b border-[#F5F0FF] text-[#9B91A7] italic">The original message was removed.</p>
+                                )}
+                                {thread.replies.length === 0 && <p className="text-[#9B91A7]">No replies yet.</p>}
+                                {thread.replies.map((r) => (
+                                    <div key={r.id} className="pl-3 border-l-2 border-[#E9DDFB]">
+                                        <p className="text-[10px] text-[#9B91A7] mb-0.5">{formatChatTime(r.created_at)}</p>
+                                        <span className="font-bold text-[#7C3AED] mr-1.5">{r.user.username}:</span>
+                                        <span className="text-[#211533] break-words">
+                                            <ChatText text={r.message} emotes={emoteMap} currentUsername={myUsername} />
+                                        </span>
+                                    </div>
+                                ))}
+                            </>
+                        )}
+                    </div>
+                    {thread.root && auth.user && !ended && (
+                        <div className="p-3 border-t border-[#E9DDFB]">
+                            <button
+                                onClick={() => startReply(thread.root!)}
+                                className="w-full py-2 rounded-xl bg-[#7C3AED] text-white text-xs font-bold hover:bg-[#6D28D9] transition inline-flex items-center justify-center gap-1.5"
+                            >
+                                <CornerUpLeft className="w-3.5 h-3.5" /> Reply in thread
+                            </button>
+                        </div>
+                    )}
+                </div>
+            )}
 
             {hasUnseen && (
                 <button
@@ -457,19 +650,40 @@ export default function LiveChat({
                 </div>
             )}
 
-            {/* Emoji Quick Bar */}
+            {/* Emote & Emoji Picker */}
             {showEmojiPicker && (
-                <div className="px-3 py-2 bg-[#FAF8FF] border-t border-[#E9DDFB] flex items-center gap-1.5 overflow-x-auto">
-                    {COMMON_EMOJIS.map((emoji) => (
-                        <button
-                            key={emoji}
-                            type="button"
-                            onClick={() => setInputText((prev) => prev + emoji)}
-                            className="p-1 hover:bg-white rounded-lg text-base transition hover:scale-110"
-                        >
-                            {emoji}
-                        </button>
-                    ))}
+                <div className="px-3 py-2 bg-[#FAF8FF] border-t border-[#E9DDFB] space-y-2">
+                    {emotes.length > 0 && (
+                        <div>
+                            <p className="text-[10px] font-bold uppercase tracking-wide text-[#9B91A7] mb-1">{channel.name} emotes</p>
+                            <div className="flex flex-wrap gap-1 max-h-28 overflow-y-auto">
+                                {emotes.map((emote) => (
+                                    <button
+                                        key={emote.id}
+                                        type="button"
+                                        onClick={() => insertText(emote.code)}
+                                        className="p-1 hover:bg-white rounded-lg transition hover:scale-110"
+                                        title={emote.code}
+                                        aria-label={`Insert emote ${emote.code}`}
+                                    >
+                                        <img src={emote.url} alt={emote.code} className="h-7 w-7 object-contain" loading="lazy" />
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                    <div className="flex items-center gap-1.5 overflow-x-auto">
+                        {COMMON_EMOJIS.map((emoji) => (
+                            <button
+                                key={emoji}
+                                type="button"
+                                onClick={() => setInputText((prev) => prev + emoji)}
+                                className="p-1 hover:bg-white rounded-lg text-base transition hover:scale-110"
+                            >
+                                {emoji}
+                            </button>
+                        ))}
+                    </div>
                 </div>
             )}
 
@@ -482,22 +696,77 @@ export default function LiveChat({
                     </div>
                 ) : auth.user ? (
                     <form onSubmit={handleSendMessage} className="space-y-2">
+                        {replyTo && (
+                            <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[#F5F0FF] text-[11px] text-[#746783]">
+                                <CornerUpLeft className="w-3 h-3 shrink-0 text-[#7C3AED]" />
+                                <span className="flex-1 min-w-0 truncate">
+                                    Replying to <span className="font-bold text-[#211533]">@{replyTo.user.username}</span>: {replyTo.message}
+                                </span>
+                                <button type="button" onClick={() => setReplyTo(null)} className="p-0.5 hover:text-[#211533]" aria-label="Cancel reply">
+                                    <X className="w-3.5 h-3.5" />
+                                </button>
+                            </div>
+                        )}
                         <div className="relative flex items-center">
+                            {mentionSuggestions.length > 0 && (
+                                <ul
+                                    className="absolute bottom-full left-0 mb-1 w-56 bg-white border border-[#E9DDFB] rounded-xl shadow-lg overflow-hidden z-20"
+                                    role="listbox"
+                                    aria-label="Mention someone"
+                                >
+                                    {mentionSuggestions.map((name, i) => (
+                                        <li key={name} role="option" aria-selected={i === mentionIndex % mentionSuggestions.length}>
+                                            <button
+                                                type="button"
+                                                onMouseDown={(e) => e.preventDefault()}
+                                                onClick={() => completeMention(name)}
+                                                className={`w-full text-left px-3 py-1.5 text-xs font-semibold ${
+                                                    i === mentionIndex % mentionSuggestions.length ? 'bg-[#EDE3FF] text-[#7C3AED]' : 'text-[#211533] hover:bg-[#FAF8FF]'
+                                                }`}
+                                            >
+                                                @{name}
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
                             <input
+                                ref={inputRef}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Escape' && replyTo && mentionSuggestions.length === 0) {
+                                        setReplyTo(null);
+                                        return;
+                                    }
+                                    if (mentionSuggestions.length === 0) return;
+                                    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                                        e.preventDefault();
+                                        const step = e.key === 'ArrowDown' ? 1 : mentionSuggestions.length - 1;
+                                        setMentionIndex((i) => (i + step) % mentionSuggestions.length);
+                                    } else if (e.key === 'Tab' || e.key === 'Enter') {
+                                        e.preventDefault();
+                                        completeMention(mentionSuggestions[mentionIndex % mentionSuggestions.length]);
+                                    }
+                                }}
                                 type="text"
                                 placeholder={
-                                    channel.chat_followers_only
-                                        ? 'Followers-only mode active...'
-                                        : 'Send a message in chat...'
+                                    replyTo
+                                        ? `Reply to @${replyTo.user.username}...`
+                                        : channel.chat_followers_only
+                                          ? 'Followers-only mode active...'
+                                          : 'Send a message in chat...'
                                 }
                                 value={inputText}
-                                onChange={(e) => setInputText(e.target.value)}
+                                onChange={(e) => {
+                                    setInputText(e.target.value);
+                                    setMentionIndex(0);
+                                }}
                                 className="w-full pl-3 pr-10 py-2.5 text-xs bg-[#FAF8FF] border border-[#E9DDFB] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7C3AED] text-[#211533] transition"
                                 maxLength={500}
                             />
                             <button
                                 type="button"
                                 onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                                aria-label="Emotes and emoji"
                                 className="absolute right-2.5 text-[#9B91A7] hover:text-[#7C3AED] transition"
                             >
                                 <Smile className="w-4 h-4" />
@@ -506,7 +775,7 @@ export default function LiveChat({
 
                         <div className="flex items-center justify-between">
                             <span className="text-[10px] text-[#9B91A7]">
-                                Press Enter to send • 500 chars max
+                                Enter to send • @ to mention
                             </span>
                             <button
                                 type="submit"

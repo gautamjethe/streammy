@@ -43,6 +43,7 @@ const SOURCE_LABELS: Record<string, string> = {
     video: 'Your past videos',
     stream: 'Another stream',
     notification: 'Go-live alerts',
+    embed: 'Embedded player on other sites',
     other: 'Other',
     unknown: 'Not recorded',
 };

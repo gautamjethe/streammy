@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Realtime;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -53,7 +54,7 @@ class Stream extends Model
         static::updated(function (Stream $stream) {
             // When a broadcast ends, tell everyone in the chat room so it turns read-only immediately
             if ($stream->wasChanged('ended_at') && $stream->ended_at) {
-                rescue(fn () => broadcast(new \App\Events\StreamChatClosed($stream->id)));
+                Realtime::send(new \App\Events\StreamChatClosed($stream->id));
                 rescue(fn () => app(\App\Services\StreamInteractions::class)->onStreamEnded($stream));
             }
 

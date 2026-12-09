@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, usePage, router } from '@inertiajs/react';
 import { PageProps } from '@/types';
+import NotificationBell from '@/Components/NotificationBell';
 import {
     Search,
     Home,
@@ -27,18 +28,6 @@ import {
     UserPlus,
     Hash,
 } from 'lucide-react';
-
-interface NotificationItem {
-    id: string;
-    type: string;
-    title: string;
-    description: string;
-    avatar?: string | null;
-    link: string;
-    time: string;
-    is_live?: boolean;
-    unread: boolean;
-}
 
 interface SearchSuggestionsData {
     query: string;
@@ -82,10 +71,6 @@ export default function Navbar() {
     const [isSearching, setIsSearching] = useState(false);
     const [showSuggestions, setShowSuggestions] = useState(false);
 
-    // Notifications state
-    const [notificationsOpen, setNotificationsOpen] = useState(false);
-    const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-    const [unreadCount, setUnreadCount] = useState(3);
 
     // User dropdown & mobile menu state
     const [userDropdownOpen, setUserDropdownOpen] = useState(false);
@@ -95,21 +80,7 @@ export default function Navbar() {
 
     const searchRef = useRef<HTMLDivElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
-    const notifRef = useRef<HTMLDivElement>(null);
     const debounceTimeout = useRef<NodeJS.Timeout | null>(null);
-
-    // Fetch notifications
-    useEffect(() => {
-        fetch('/api/notifications')
-            .then((res) => (res.ok ? res.json() : null))
-            .then((data) => {
-                if (data && data.notifications) {
-                    setNotifications(data.notifications);
-                    setUnreadCount(data.unread_count ?? data.notifications.length);
-                }
-            })
-            .catch(() => {});
-    }, []);
 
     // Phones: focus the search field as soon as the search bar opens
     useEffect(() => {
@@ -162,9 +133,6 @@ export default function Navbar() {
             if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
                 setShowSuggestions(false);
             }
-            if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
-                setNotificationsOpen(false);
-            }
         };
 
         document.addEventListener('mousedown', handleClickOutside);
@@ -178,31 +146,6 @@ export default function Navbar() {
         if (searchQuery.trim()) {
             router.get('/browse', { q: searchQuery });
         }
-    };
-
-    // Mark notifications read
-    const handleMarkAllRead = () => {
-        setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
-        setUnreadCount(0);
-        fetch('/api/notifications/mark-all-read', {
-            method: 'POST',
-            headers: {
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-            },
-        }).catch(() => {});
-    };
-
-    const handleReadNotification = (id: string) => {
-        setNotifications((prev) =>
-            prev.map((item) => (item.id === id ? { ...item, unread: false } : item))
-        );
-        setUnreadCount((c) => Math.max(0, c - 1));
-        fetch(`/api/notifications/${id}/read`, {
-            method: 'POST',
-            headers: {
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-            },
-        }).catch(() => {});
     };
 
     const isCurrent = (path: string) => {
@@ -493,109 +436,8 @@ export default function Navbar() {
 
                 {/* Right: Notification Center & Auth Actions */}
                 <div className="flex items-center gap-3 shrink-0">
-                    {/* Interactive Notification Bell — Only for logged-in users */}
-                    {auth?.user && (
-                        <div ref={notifRef} className="sm:relative">
-                            <button
-                                type="button"
-                                onClick={() => setNotificationsOpen(!notificationsOpen)}
-                                className="relative p-2 rounded-full text-[#211533] hover:bg-[#F5F0FF] hover:text-[#7C3AED] transition"
-                                aria-label="Notifications"
-                            >
-                                <Bell className="w-4 h-4 text-[#7C3AED]" />
-                                {unreadCount > 0 && (
-                                    <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#EF4444] text-white text-[9px] font-bold flex items-center justify-center shadow-sm">
-                                        {unreadCount}
-                                    </span>
-                                )}
-                            </button>
-
-                            {/* Notifications Dropdown Panel */}
-                            {notificationsOpen && (
-                                <div className="absolute left-3 right-3 top-full mt-2 sm:left-auto sm:right-0 sm:top-auto sm:w-96 bg-white rounded-2xl shadow-2xl border border-[#E9DDFB] overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150">
-                                    <div className="px-4 py-3 bg-[#FAF8FF] border-b border-[#E9DDFB] flex items-center justify-between">
-                                        <div className="flex items-center gap-2">
-                                            <Bell className="w-4 h-4 text-[#7C3AED]" />
-                                            <span className="font-extrabold text-sm text-[#211533]">Notifications</span>
-                                            {unreadCount > 0 && (
-                                                <span className="px-2 py-0.5 rounded-full bg-[#7C3AED] text-white text-[10px] font-bold">
-                                                    {unreadCount} new
-                                                </span>
-                                            )}
-                                        </div>
-                                        {unreadCount > 0 && (
-                                            <button
-                                                onClick={handleMarkAllRead}
-                                                className="text-xs font-semibold text-[#7C3AED] hover:underline"
-                                            >
-                                                Mark all as read
-                                            </button>
-                                        )}
-                                    </div>
-
-                                    {/* Notifications List */}
-                                    <div className="max-h-[380px] overflow-y-auto divide-y divide-[#F5F0FF]">
-                                        {notifications.length === 0 ? (
-                                            <div className="p-8 text-center text-[#9B91A7] text-xs">
-                                                No new notifications right now.
-                                            </div>
-                                        ) : (
-                                            notifications.map((n) => (
-                                                <Link
-                                                    key={n.id}
-                                                    href={n.link}
-                                                    onClick={() => {
-                                                        setNotificationsOpen(false);
-                                                        handleReadNotification(n.id);
-                                                    }}
-                                                    className={`flex items-start gap-3 p-3.5 hover:bg-[#F5F0FF] transition ${
-                                                        n.unread ? 'bg-[#FAF8FF]' : 'bg-white'
-                                                    }`}
-                                                >
-                                                    {n.avatar ? (
-                                                        <img
-                                                            src={n.avatar}
-                                                            alt=""
-                                                            className="w-9 h-9 rounded-full object-cover ring-2 ring-[#7C3AED]/30 shrink-0 mt-0.5"
-                                                        />
-                                                    ) : (
-                                                        <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#7C3AED] to-[#A855F7] text-white flex items-center justify-center shrink-0 mt-0.5">
-                                                            <Radio className="w-4 h-4" />
-                                                        </div>
-                                                    )}
-                                                    <div className="flex-1 min-w-0">
-                                                        <div className="flex items-center justify-between gap-1">
-                                                            <p className="font-bold text-xs text-[#211533] truncate">
-                                                                {n.title}
-                                                            </p>
-                                                            {n.unread && (
-                                                                <span className="w-2 h-2 rounded-full bg-[#7C3AED] shrink-0" />
-                                                            )}
-                                                        </div>
-                                                        <p className="text-[11px] text-[#746783] line-clamp-1 mt-0.5">
-                                                            {n.description}
-                                                        </p>
-                                                        <span className="text-[10px] text-[#9B91A7] mt-1 block">
-                                                            {n.time}
-                                                        </span>
-                                                    </div>
-                                                </Link>
-                                            ))
-                                        )}
-                                    </div>
-
-                                    <div className="p-2.5 bg-[#FAF8FF] border-t border-[#E9DDFB] text-center">
-                                        <button
-                                            onClick={handleMarkAllRead}
-                                            className="text-xs font-bold text-[#7C3AED] hover:underline"
-                                        >
-                                            Mark all notifications as read ✓
-                                        </button>
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    )}
+                    {/* Notification centre (logged-in users) */}
+                    <NotificationBell />
 
                     {auth?.user ? (
                         <div className="relative">

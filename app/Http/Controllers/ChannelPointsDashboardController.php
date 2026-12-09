@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\ChannelReward;
 use App\Models\RewardRedemption;
+use App\Notifications\RewardRedeemedNotification;
 use App\Services\ChannelPoints;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -40,7 +41,6 @@ class ChannelPointsDashboardController extends Controller
                 ->with('user:id,name,username,avatar_url')->oldest()->limit(100)->get(),
             'recentRedemptions' => RewardRedemption::where('channel_id', $channel->id)->where('status', '!=', 'pending')
                 ->with('user:id,name,username,avatar_url')->latest('resolved_at')->limit(20)->get(),
-            'overlayUrl' => route('overlay.show', ['token' => $channel->ensureOverlayToken()]),
             'watchIntervalMinutes' => intdiv(ChannelPoints::WATCH_INTERVAL_SECONDS, 60),
         ]);
     }
@@ -93,6 +93,10 @@ class ChannelPointsDashboardController extends Controller
         $updated = RewardRedemption::where('channel_id', $request->user()->channel->id)->whereKey($id)
             ->where('status', 'pending')->update(['status' => 'fulfilled', 'resolved_at' => now(), 'updated_at' => now()]);
 
+        if ($updated) {
+            $this->notifyViewer($id, 'fulfilled');
+        }
+
         return back()->with($updated ? 'success' : 'error', $updated ? 'Marked as done.' : 'That redemption was already handled.');
     }
 
@@ -113,7 +117,19 @@ class ChannelPointsDashboardController extends Controller
             return true;
         });
 
+        if ($refunded) {
+            $this->notifyViewer($id, 'rejected');
+        }
+
         return back()->with($refunded ? 'success' : 'error', $refunded ? 'Rejected. The viewer got their points back.' : 'That redemption was already handled.');
+    }
+
+    private function notifyViewer(int $redemptionId, string $event): void
+    {
+        $redemption = RewardRedemption::with('user')->find($redemptionId);
+        if ($redemption?->user) {
+            rescue(fn () => $redemption->user->notify(new RewardRedeemedNotification($redemption, $event)), report: true);
+        }
     }
 
     /** New overlay URL (use it if the old one was shown on stream or shared). */

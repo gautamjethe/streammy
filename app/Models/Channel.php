@@ -34,6 +34,8 @@ class Channel extends Model
         'points_name',
         'points_per_interval',
         'overlay_token',
+        'follower_goal_title',
+        'follower_goal_target',
     ];
 
     protected $hidden = [
@@ -53,6 +55,7 @@ class Channel extends Model
             'followers_count' => 'integer',
             'points_enabled' => 'boolean',
             'points_per_interval' => 'integer',
+            'follower_goal_target' => 'integer',
         ];
     }
 
@@ -102,6 +105,11 @@ class Channel extends Model
     public function schedules(): HasMany
     {
         return $this->hasMany(ChannelSchedule::class)->orderBy('day_of_week')->orderBy('start_time');
+    }
+
+    public function emotes(): HasMany
+    {
+        return $this->hasMany(ChannelEmote::class);
     }
 
     public function rewards(): HasMany

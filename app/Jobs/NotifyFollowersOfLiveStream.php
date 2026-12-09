@@ -48,7 +48,6 @@ class NotifyFollowersOfLiveStream implements ShouldQueue
             ->wherePivot('notifications_enabled', true)
             ->where('users.is_banned', false)
             ->where('users.is_suspended', false)
-            ->where(fn ($q) => $q->where('users.notify_live_email', true)->orWhere('users.notify_live_push', true))
             ->select('users.*')
             ->chunkById(500, function ($followers) use ($stream) {
                 Notification::send($followers, new ChannelWentLive($stream));
