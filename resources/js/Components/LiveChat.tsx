@@ -31,6 +31,15 @@ interface LiveChatProps {
 const MAX_MESSAGES = 300;
 const COMMON_EMOJIS = ['🔥', '🎮', '💜', '⚡', '👏', '😂', '🎉', '❤️', '🚀', '💯'];
 
+const chatTimeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+
+/** Local wall-clock time of a message, e.g. "9:41 PM"; empty if the timestamp is missing */
+function formatChatTime(iso: string | undefined): string {
+    if (!iso) return '';
+    const date = new Date(iso);
+    return Number.isNaN(date.getTime()) ? '' : chatTimeFormat.format(date);
+}
+
 export default function LiveChat({
     streamId,
     channel,
@@ -354,6 +363,14 @@ export default function LiveChat({
                             }`}
                             title={msg.is_highlighted ? 'Highlighted with channel points' : undefined}
                         >
+                            <time
+                                dateTime={msg.created_at}
+                                title={new Date(msg.created_at).toLocaleString()}
+                                className="shrink-0 mt-[3px] text-[10px] tabular-nums text-[#9B91A7]"
+                            >
+                                {formatChatTime(msg.created_at)}
+                            </time>
+
                             {/* Badges */}
                             <span className="inline-flex items-center gap-1 shrink-0 mt-0.5">
                                 {msg.badge === 'broadcaster' && (
