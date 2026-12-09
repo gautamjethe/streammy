@@ -16,15 +16,21 @@ logFile: /var/log/mediamtx.log
 # Delegate authentication to Laravel API on VPS 1
 authMethod: http
 authHTTPAddress: https://example.com/api/mediamtx/auth
+# Laravel decides: publish = valid stream key, read/playback = everyone,
+# api/metrics/pprof = only MEDIAMTX_CONTROL_USER / MEDIAMTX_CONTROL_PASSWORD from the app's .env.
+# Do NOT use authMethod: internal with an open user: that lets anyone publish to any channel.
 authHTTPExclude:
   - action: read # Allow public read access to HLS streams without stream key
+  - action: playback
 
 ###############################################
 # Control API (Private to VPS 1)
 ###############################################
 
 api: yes
-apiAddress: 127.0.0.1:9997
+# The app on VPS 1 calls this API, so it listens on all interfaces. Logins are checked through
+# the auth hook above; also firewall it: ufw allow from <VPS1_IP> to any port 9997 && ufw deny 9997
+apiAddress: :9997
 
 # Metrics & Profiling (Disabled for security)
 metrics: no

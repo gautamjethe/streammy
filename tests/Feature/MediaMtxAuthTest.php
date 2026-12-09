@@ -103,4 +103,26 @@ class MediaMtxAuthTest extends TestCase
 
         $response->assertStatus(403);
     }
+
+    public function test_control_api_needs_the_configured_credentials(): void
+    {
+        config(['services.mediamtx.control_user' => 'app', 'services.mediamtx.control_password' => 's3cret-pass']);
+
+        $this->postJson('/api/mediamtx/auth', ['action' => 'api', 'user' => 'app', 'password' => 's3cret-pass', 'ip' => '10.0.0.1'])
+            ->assertOk();
+        $this->postJson('/api/mediamtx/auth', ['action' => 'api', 'user' => 'app', 'password' => 'wrong', 'ip' => '1.2.3.4'])
+            ->assertStatus(401);
+        $this->postJson('/api/mediamtx/auth', ['action' => 'api', 'ip' => '1.2.3.4'])
+            ->assertStatus(401);
+        $this->postJson('/api/mediamtx/auth', ['action' => 'metrics', 'user' => 'anyone', 'password' => 'x'])
+            ->assertStatus(401);
+    }
+
+    public function test_control_api_is_closed_when_no_credentials_are_configured(): void
+    {
+        config(['services.mediamtx.control_user' => null, 'services.mediamtx.control_password' => null]);
+
+        $this->postJson('/api/mediamtx/auth', ['action' => 'api', 'user' => '', 'password' => ''])
+            ->assertStatus(401);
+    }
 }

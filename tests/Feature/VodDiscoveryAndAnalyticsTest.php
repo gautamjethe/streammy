@@ -51,12 +51,17 @@ class VodDiscoveryAndAnalyticsTest extends TestCase
     {
         $stream = Stream::create(['channel_id' => $this->channel->id, 'title' => 'x', 'started_at' => now()]);
 
+        // Streaming server clock in UTC, app in IST (like production)
+        config(['app.timezone' => 'Asia/Kolkata']);
         $start = MediaMtxService::recordingStartTime('/var/lib/mediamtx/recordings/vods_1080/2026-12-09_14-03-22-123456.mp4', 0, $stream);
-        $this->assertSame('2026-12-09 14:03:22', $start->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-12-09 14:03:22', $start->copy()->utc()->format('Y-m-d H:i:s'), 'file name is read as UTC');
+        $this->assertSame('Asia/Kolkata', $start->timezoneName, 'stored in the app timezone like other timestamps');
+        $this->assertSame('2026-12-09 19:33:22', $start->format('Y-m-d H:i:s'));
 
-        config(['services.mediamtx.recording_timezone' => 'Asia/Kolkata']);
+        // Streaming server clock in IST
+        config(['services.mediamtx.recording_timezone' => 'Asia/Kolkata', 'app.timezone' => 'UTC']);
         $start = MediaMtxService::recordingStartTime('/x/vods_1080/2026-12-09_14-03-22-1.mp4', 0, $stream);
-        $this->assertSame('2026-12-09 08:33:22', $start->format('Y-m-d H:i:s'), 'converted to UTC');
+        $this->assertSame('2026-12-09 08:33:22', $start->format('Y-m-d H:i:s'));
     }
 
     public function test_chat_replay_returns_messages_at_their_position_in_the_video(): void
@@ -240,6 +245,26 @@ class VodDiscoveryAndAnalyticsTest extends TestCase
         $this->assertStringContainsString('Keyframes arrive about every 4', $warnings);
         $this->assertStringContainsString('Not receiving 720p, 480p, 360p', $warnings);
         $this->assertStringContainsString('5 damaged frames', $warnings);
+    }
+
+    public function test_stream_health_shows_offline_not_unreachable_when_nobody_is_streaming(): void
+    {
+        config(['services.mediamtx.control_url' => 'http://mtx.test']);
+        // MediaMTX answers 404 "path not found" for paths without a publisher
+        Http::fake(['mtx.test/*' => Http::response(['status' => 'error', 'error' => 'path not found'], 404)]);
+
+        $this->actingAs($this->owner)->getJson('/dashboard/stream-health')->assertOk()
+            ->assertJsonPath('api_reachable', true)
+            ->assertJsonPath('live', false);
+    }
+
+    public function test_stream_health_reports_unreachable_when_the_api_refuses_us(): void
+    {
+        config(['services.mediamtx.control_url' => 'http://mtx.test']);
+        Http::fake(['mtx.test/*' => Http::response('Unauthorized', 401)]);
+
+        $this->actingAs($this->owner)->getJson('/dashboard/stream-health')->assertOk()
+            ->assertJsonPath('api_reachable', false);
     }
 
     public function test_resetting_the_stream_key_disconnects_whoever_uses_the_old_one(): void

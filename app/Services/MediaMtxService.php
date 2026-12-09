@@ -57,11 +57,39 @@ class MediaMtxService
             return $this->authenticatePublisher($payload);
         }
 
+        // Control API (used by this app for health, viewer counts, kicking old stream keys),
+        // metrics and pprof: only with MEDIAMTX_CONTROL_USER / MEDIAMTX_CONTROL_PASSWORD
+        if (in_array($action, ['api', 'metrics', 'pprof'], true)) {
+            return $this->authenticateControl($payload);
+        }
+
         return [
             'status' => 403,
             'allowed' => false,
             'message' => 'Invalid action.',
         ];
+    }
+
+    /**
+     * The control API is for this app only: it must send the configured user and password.
+     * With no credentials configured, nobody gets in through the auth hook.
+     */
+    protected function authenticateControl(array $payload): array
+    {
+        $user = (string) config('services.mediamtx.control_user', '');
+        $password = (string) config('services.mediamtx.control_password', '');
+
+        $ok = $user !== '' && $password !== ''
+            && hash_equals($user, (string) ($payload['user'] ?? ''))
+            && hash_equals($password, (string) ($payload['password'] ?? ''));
+
+        if (! $ok) {
+            Log::warning('MediaMTX control API access denied', ['action' => $payload['action'] ?? null, 'ip' => $payload['ip'] ?? null]);
+        }
+
+        return $ok
+            ? ['status' => 200, 'allowed' => true, 'message' => 'Control access granted.']
+            : ['status' => 401, 'allowed' => false, 'message' => 'Unauthorized.'];
     }
 
     /**
@@ -270,7 +298,8 @@ class MediaMtxService
                     'Y-m-d H:i:s',
                     "{$m[1]} {$m[2]}:{$m[3]}:{$m[4]}",
                     config('services.mediamtx.recording_timezone', 'UTC')
-                )->utc();
+                // Eloquent saves the wall-clock time as-is, so convert to the app's timezone like every other timestamp
+                )->setTimezone(config('app.timezone'));
             } catch (\Throwable) {
                 // fall through
             }
@@ -539,7 +568,23 @@ class MediaMtxService
                 ->withHeaders($this->getAuthHeaders())
                 ->get("{$this->controlUrl}/v3/paths/get/".rawurlencode($pathName));
 
+            // No publisher on this path right now: the API answers 404 "path not found"
+            if ($response->status() === 404) {
+                return [
+                    'online' => false,
+                    'online_since' => null,
+                    'inbound_bytes' => 0,
+                    'frames_in_error' => null,
+                    'readers' => 0,
+                    'recording' => null,
+                    'source_type' => null,
+                    'tracks' => [],
+                ];
+            }
+
             if (! $response->successful()) {
+                Log::debug("MediaMTX getPathStats({$pathName}): HTTP {$response->status()}");
+
                 return null;
             }
 
