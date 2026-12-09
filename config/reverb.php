@@ -37,10 +37,15 @@ return [
                 // Set REVERB_TLS_CERT and REVERB_TLS_KEY to make Reverb serve wss:// itself
                 // (needed when the browser connects straight to Reverb on its own port).
                 // Leave both unset to run plain ws:// behind the web server proxy.
-                'tls' => array_filter([
+                'tls' => env('REVERB_TLS_CERT') ? [
                     'local_cert' => env('REVERB_TLS_CERT'),
                     'local_pk' => env('REVERB_TLS_KEY'),
-                ]),
+                    // PHP's default (verify_peer = true) makes a TLS *server* ask every client for a
+                    // certificate. Browsers can't answer that for a WebSocket and Chrome aborts with
+                    // "WebSocket opening handshake was canceled" (ERR_SSL_CLIENT_AUTH_CERT_NEEDED).
+                    'verify_peer' => false,
+                    'verify_peer_name' => false,
+                ] : [],
             ],
             'max_request_size' => env('REVERB_MAX_REQUEST_SIZE', 10_000),
             'scaling' => [
