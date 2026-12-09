@@ -29,6 +29,12 @@ export function getEcho(config?: ReverbClientConfig | null): Echo<'reverb'> | nu
     const port = Number(config.port || (config.host ? defaultPort : window.location.port) || defaultPort);
 
     (window as any).Pusher = Pusher;
+    // Debug switch for connection problems: run localStorage.setItem('debugEcho', '1') in the console and reload
+    try {
+        Pusher.logToConsole = window.localStorage.getItem('debugEcho') === '1';
+    } catch {
+        // storage blocked: leave logging off
+    }
 
     echo?.disconnect();
     channelRefs.clear();
