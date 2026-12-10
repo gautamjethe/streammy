@@ -779,8 +779,8 @@ export default function VideoPlayer({
                         </div>
                     ) : (
                         <div className="flex flex-col items-center max-w-sm sm:max-w-md">
-                            <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-[#EF4444]/20 border border-[#EF4444]/40 flex items-center justify-center mb-2.5 sm:mb-4 text-[#EF4444] shadow-lg shadow-red-500/10 shrink-0">
-                                <Film className="w-6 h-6 sm:w-8 sm:h-8 text-[#EF4444]" />
+                            <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-[#7C3AED]/20 border border-[#7C3AED]/40 flex items-center justify-center mb-2.5 sm:mb-4 text-[#A855F7] shadow-lg shadow-purple-500/10 shrink-0">
+                                <Film className="w-6 h-6 sm:w-8 sm:h-8 text-[#C084FC]" />
                             </div>
                             <h3 className="text-white font-extrabold text-base sm:text-xl mb-1">Video Not Available</h3>
                             <p className="text-[#9B91A7] text-[11px] sm:text-xs max-w-md mb-2 leading-relaxed">

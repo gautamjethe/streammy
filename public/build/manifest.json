@@ -1,6 +1,6 @@
 {
-  "_index-Z6zLirCd.js": {
-    "file": "assets/index-Z6zLirCd.js",
+  "_index-BhZBcD8b.js": {
+    "file": "assets/index-BhZBcD8b.js",
     "name": "index",
     "isDynamicEntry": true,
     "imports": [
@@ -8,7 +8,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-c7wraP55.css",
+    "file": "assets/app-DakDbDLo.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -17,15 +17,15 @@
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-C8nOzhoU.js",
+    "file": "assets/app-CWuoFOC6.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
     "dynamicImports": [
-      "_index-Z6zLirCd.js"
+      "_index-BhZBcD8b.js"
     ],
     "css": [
-      "assets/app-c7wraP55.css"
+      "assets/app-DakDbDLo.css"
     ]
   }
 }
