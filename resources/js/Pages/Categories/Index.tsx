@@ -19,7 +19,7 @@ export default function CategoriesIndex({ categories }: CategoriesProps) {
     );
 
     return (
-        <div className="min-h-screen bg-[#FAF8FF] text-[#211533] flex flex-col font-sans">
+        <div className="min-h-screen bg-[#0D0F14] text-[#ECEEF3] flex flex-col font-sans">
             <Head title="Categories" />
             <Navbar />
             <FlashMessage />
@@ -27,12 +27,12 @@ export default function CategoriesIndex({ categories }: CategoriesProps) {
             <main className="flex-1 p-4 md:p-8 w-full max-w-[1920px] mx-auto space-y-6">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div className="flex items-center gap-3">
-                            <div className="p-2.5 rounded-2xl bg-gradient-primary text-white shadow-md shadow-[#7C3AED]/20">
+                            <div className="p-2.5 rounded-2xl bg-gradient-primary text-white shadow-md">
                                 <Grid className="w-6 h-6" />
                             </div>
                             <div>
-                                <h1 className="text-2xl font-extrabold text-[#211533]">All Categories</h1>
-                                <p className="text-xs text-[#746783]">
+                                <h1 className="text-2xl font-bold text-[#ECEEF3]">All Categories</h1>
+                                <p className="text-xs text-[#9AA1B2]">
                                     Browse games, topics, and creative activities
                                 </p>
                             </div>
@@ -44,9 +44,9 @@ export default function CategoriesIndex({ categories }: CategoriesProps) {
                                 placeholder="Search categories..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="w-full pl-9 pr-4 py-2 text-xs bg-white border border-[#E9DDFB] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
+                                className="w-full pl-9 pr-4 py-2 text-xs bg-[#12141A] border border-[#232733] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
                             />
-                            <Search className="w-4 h-4 text-[#9B91A7] absolute left-3 top-1/2 -translate-y-1/2" />
+                            <Search className="w-4 h-4 text-[#8A91A3] absolute left-3 top-1/2 -translate-y-1/2" />
                         </div>
                     </div>
 

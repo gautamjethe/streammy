@@ -15,7 +15,7 @@ interface Page {
 const POLL_MS = 120_000;
 
 const KIND_ICON: Record<string, { icon: typeof Bell; label: string; className: string }> = {
-    live: { icon: Radio, label: 'Went live', className: 'bg-[#EF4444]' },
+    live: { icon: Radio, label: 'Went live', className: 'bg-[#DC2626]' },
     mention: { icon: AtSign, label: 'Mention', className: 'bg-[#7C3AED]' },
     reply: { icon: CornerUpLeft, label: 'Reply', className: 'bg-[#7C3AED]' },
     redemption: { icon: Sparkles, label: 'Channel points', className: 'bg-[#B45309]' },
@@ -137,40 +137,40 @@ export default function NotificationBell() {
                     setOpen((o) => !o);
                     if (!open) load(1);
                 }}
-                className="relative p-2 rounded-full text-[#211533] hover:bg-[#F5F0FF] hover:text-[#7C3AED] transition"
+                className="relative p-2 rounded-full text-[#ECEEF3] hover:bg-[#181B23] hover:text-[#A78BFA] transition"
                 aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
                 aria-expanded={open}
             >
-                <Bell className="w-4 h-4 text-[#7C3AED]" />
+                <Bell className="w-4 h-4 text-[#A78BFA]" />
                 {unread > 0 && (
-                    <span className="absolute top-0.5 right-0.5 min-w-4 h-4 px-1 rounded-full bg-[#EF4444] text-white text-[9px] font-bold flex items-center justify-center shadow-sm">
+                    <span className="absolute top-0.5 right-0.5 min-w-4 h-4 px-1 rounded-full bg-[#DC2626] text-white text-[9px] font-bold flex items-center justify-center shadow-sm">
                         {badge}
                     </span>
                 )}
             </button>
 
             {open && (
-                <div className="absolute left-3 right-3 top-full mt-2 sm:left-auto sm:right-0 sm:top-auto sm:w-96 bg-white rounded-2xl shadow-2xl border border-[#E9DDFB] overflow-hidden z-50">
-                    <div className="px-4 py-3 bg-[#FAF8FF] border-b border-[#E9DDFB] flex items-center justify-between">
+                <div className="absolute left-3 right-3 top-full mt-2 sm:left-auto sm:right-0 sm:top-auto sm:w-96 bg-[#12141A] rounded-2xl shadow-2xl border border-[#232733] overflow-hidden z-50">
+                    <div className="px-4 py-3 bg-[#0D0F14] border-b border-[#232733] flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                            <span className="font-extrabold text-sm text-[#211533]">Notifications</span>
+                            <span className="font-bold text-sm text-[#ECEEF3]">Notifications</span>
                             {unread > 0 && (
                                 <span className="px-2 py-0.5 rounded-full bg-[#7C3AED] text-white text-[10px] font-bold">{badge} new</span>
                             )}
                         </div>
                         {unread > 0 && (
-                            <button onClick={markAllRead} className="text-xs font-semibold text-[#7C3AED] hover:underline">
+                            <button onClick={markAllRead} className="text-xs font-semibold text-[#A78BFA] hover:underline">
                                 Mark all as read
                             </button>
                         )}
                     </div>
 
-                    <div className="max-h-[420px] overflow-y-auto divide-y divide-[#F5F0FF]">
+                    <div className="max-h-[420px] overflow-y-auto divide-y divide-[#1C1F28]">
                         {items.length === 0 ? (
-                            <div className="p-8 text-center text-xs text-[#9B91A7]">
+                            <div className="p-8 text-center text-xs text-[#8A91A3]">
                                 {loading ? 'Loading…' : (
                                     <>
-                                        <p className="font-semibold text-[#746783] mb-1">You're all caught up</p>
+                                        <p className="font-semibold text-[#9AA1B2] mb-1">You're all caught up</p>
                                         <p>Go-live alerts, mentions, replies and reward updates show up here.</p>
                                     </>
                                 )}
@@ -187,18 +187,18 @@ export default function NotificationBell() {
                                             markRead(n);
                                             setOpen(false);
                                         }}
-                                        className={`flex items-start gap-3 p-3.5 hover:bg-[#F5F0FF] transition ${n.unread ? 'bg-[#FAF8FF]' : 'bg-white'}`}
+                                        className={`flex items-start gap-3 p-3.5 hover:bg-[#181B23] transition ${n.unread ? 'bg-[#0D0F14]' : 'bg-[#12141A]'}`}
                                     >
                                         <span className="relative shrink-0 mt-0.5">
                                             {n.avatar ? (
                                                 <img src={n.avatar} alt="" className="w-9 h-9 rounded-full object-cover" />
                                             ) : (
-                                                <span className="w-9 h-9 rounded-full bg-[#EDE3FF] text-[#7C3AED] flex items-center justify-center">
+                                                <span className="w-9 h-9 rounded-full bg-[#2A2140] text-[#A78BFA] flex items-center justify-center">
                                                     <Bell className="w-4 h-4" />
                                                 </span>
                                             )}
                                             <span
-                                                className={`absolute -bottom-1 -right-1 w-4.5 h-4.5 p-0.5 rounded-full ring-2 ring-white text-white flex items-center justify-center ${kind?.className ?? 'bg-[#746783]'}`}
+                                                className={`absolute -bottom-1 -right-1 w-4.5 h-4.5 p-0.5 rounded-full ring-2 ring-[#12141A] text-white flex items-center justify-center ${kind?.className ?? 'bg-[#3A3F4D]'}`}
                                                 title={kind?.label}
                                             >
                                                 <KindIcon className="w-3 h-3" />
@@ -206,11 +206,11 @@ export default function NotificationBell() {
                                         </span>
                                         <span className="flex-1 min-w-0">
                                             <span className="flex items-start justify-between gap-2">
-                                                <span className={`text-xs text-[#211533] line-clamp-2 ${n.unread ? 'font-bold' : 'font-semibold'}`}>{n.title}</span>
+                                                <span className={`text-xs text-[#ECEEF3] line-clamp-2 ${n.unread ? 'font-bold' : 'font-semibold'}`}>{n.title}</span>
                                                 {n.unread && <span className="w-2 h-2 mt-1 rounded-full bg-[#7C3AED] shrink-0" aria-label="Unread" />}
                                             </span>
-                                            {n.body && <span className="block text-[11px] text-[#746783] line-clamp-2 mt-0.5 break-words">{n.body}</span>}
-                                            <span className="block text-[10px] text-[#9B91A7] mt-1">{timeAgo(n.created_at)}</span>
+                                            {n.body && <span className="block text-[11px] text-[#9AA1B2] line-clamp-2 mt-0.5 break-words">{n.body}</span>}
+                                            <span className="block text-[10px] text-[#8A91A3] mt-1">{timeAgo(n.created_at)}</span>
                                         </span>
                                     </Link>
                                 );
@@ -220,7 +220,7 @@ export default function NotificationBell() {
                             <button
                                 onClick={() => load(page + 1)}
                                 disabled={loading}
-                                className="w-full py-2.5 text-xs font-bold text-[#7C3AED] hover:bg-[#FAF8FF] disabled:opacity-50"
+                                className="w-full py-2.5 text-xs font-bold text-[#A78BFA] hover:bg-[#0D0F14] disabled:opacity-50"
                             >
                                 {loading ? 'Loading…' : 'Show older'}
                             </button>
@@ -228,11 +228,11 @@ export default function NotificationBell() {
                     </div>
 
                     {items.length > 0 && (
-                        <div className="px-4 py-2.5 bg-[#FAF8FF] border-t border-[#E9DDFB] flex items-center justify-between">
-                            <Link href="/profile" onClick={() => setOpen(false)} className="text-[11px] font-semibold text-[#746783] hover:text-[#7C3AED]">
+                        <div className="px-4 py-2.5 bg-[#0D0F14] border-t border-[#232733] flex items-center justify-between">
+                            <Link href="/profile" onClick={() => setOpen(false)} className="text-[11px] font-semibold text-[#9AA1B2] hover:text-[#A78BFA]">
                                 Alert settings
                             </Link>
-                            <button onClick={clearAll} className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#746783] hover:text-[#EF4444]">
+                            <button onClick={clearAll} className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#9AA1B2] hover:text-[#F87171]">
                                 <Trash2 className="w-3 h-3" /> Clear all
                             </button>
                         </div>

@@ -129,38 +129,38 @@ export default function StreamSettings({
 
             <div className="space-y-8 max-w-5xl">
                 {/* Stream Key & RTMP Server Card */}
-                <div className="bg-white rounded-3xl border border-[#E9DDFB] p-6 md:p-8 shadow-sm space-y-6">
-                    <div className="flex items-center gap-3 pb-4 border-b border-[#F5F0FF]">
-                        <div className="p-2.5 rounded-xl bg-[#EDE3FF] text-[#7C3AED]">
+                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 md:p-8 shadow-sm space-y-6">
+                    <div className="flex items-center gap-3 pb-4 border-b border-[#1C1F28]">
+                        <div className="p-2.5 rounded-xl bg-[#2A2140] text-[#A78BFA]">
                             <Key className="w-5 h-5" />
                         </div>
                         <div>
-                            <h2 className="text-lg font-extrabold text-[#211533]">Ingest Credentials</h2>
-                            <p className="text-xs text-[#746783]">
+                            <h2 className="text-lg font-bold text-[#ECEEF3]">Ingest Credentials</h2>
+                            <p className="text-xs text-[#9AA1B2]">
                                 MediaMTX RTMP ingest credentials. Never share your stream key publicly!
                             </p>
                         </div>
                     </div>
 
                     {/* OBS Quick-Start Card */}
-                    <div className="p-5 rounded-2xl bg-[#F5F0FF] border-2 border-[#C084FC]/50 space-y-4 shadow-sm">
+                    <div className="p-5 rounded-2xl bg-[#181B23] border-2 border-[#C084FC]/50 space-y-4 shadow-sm">
                         <div className="flex items-center gap-2">
-                            <Sparkles className="w-5 h-5 text-[#7C3AED]" />
-                            <h3 className="font-extrabold text-sm text-[#211533]">
+                            <Sparkles className="w-5 h-5 text-[#A78BFA]" />
+                            <h3 className="font-bold text-sm text-[#ECEEF3]">
                                 OBS Studio Quick-Setup (Required for Live Playback)
                             </h3>
-                            <span className="ml-auto px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#7C3AED] text-white">
+                            <span className="ml-auto px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#7C3AED] text-white">
                                 Ready for OBS
                             </span>
                         </div>
-                        <p className="text-xs text-[#746783] leading-relaxed">
+                        <p className="text-xs text-[#9AA1B2] leading-relaxed">
                             In OBS Studio, go to <strong>Settings &gt; Stream</strong>, select <strong>Custom...</strong>, and paste the exact values below:
                         </p>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
                             {/* 1. OBS Server */}
                             <div className="space-y-1">
-                                <label className="block text-[11px] font-bold text-[#211533] uppercase">
+                                <label className="block text-[11px] font-bold text-[#ECEEF3] uppercase">
                                     1. OBS "Server" field:
                                 </label>
                                 <div className="flex items-center gap-2">
@@ -168,21 +168,21 @@ export default function StreamSettings({
                                         type="text"
                                         value={rtmpServerUrl}
                                         readOnly
-                                        className="flex-1 px-3 py-2 text-xs bg-white border border-[#E9DDFB] rounded-xl font-mono text-[#211533]"
+                                        className="flex-1 px-3 py-2 text-xs bg-[#12141A] border border-[#232733] rounded-xl font-mono text-[#ECEEF3]"
                                     />
                                     <button
                                         onClick={() => copyToClipboard(rtmpServerUrl, 'rtmp')}
-                                        className="px-3 py-2 bg-white border border-[#E9DDFB] hover:bg-[#EDE3FF] rounded-xl text-xs font-bold text-[#7C3AED] transition shadow-sm"
+                                        className="px-3 py-2 bg-[#12141A] border border-[#232733] hover:bg-[#2A2140] rounded-xl text-xs font-bold text-[#A78BFA] transition shadow-sm"
                                         title="Copy Server URL"
                                     >
-                                        {copiedRtmp ? <Check className="w-3.5 h-3.5 text-[#16A34A]" /> : <Copy className="w-3.5 h-3.5" />}
+                                        {copiedRtmp ? <Check className="w-3.5 h-3.5 text-[#4ADE80]" /> : <Copy className="w-3.5 h-3.5" />}
                                     </button>
                                 </div>
                             </div>
 
                             {/* 2. OBS Stream Key */}
                             <div className="space-y-1">
-                                <label className="block text-[11px] font-bold text-[#211533] uppercase">
+                                <label className="block text-[11px] font-bold text-[#ECEEF3] uppercase">
                                     2. OBS "Stream Key" field (Path + Key):
                                 </label>
                                 <div className="flex items-center gap-2">
@@ -190,7 +190,7 @@ export default function StreamSettings({
                                         type="text"
                                         value={revealedKey ? `${channel.slug}_1080?key=${revealedKey}` : `${channel.slug}_1080?key=${maskedKey}`}
                                         readOnly
-                                        className="flex-1 px-3 py-2 text-xs bg-white border border-[#E9DDFB] rounded-xl font-mono text-[#211533]"
+                                        className="flex-1 px-3 py-2 text-xs bg-[#12141A] border border-[#232733] rounded-xl font-mono text-[#ECEEF3]"
                                     />
                                     {revealedKey ? (
                                         <button
@@ -215,7 +215,7 @@ export default function StreamSettings({
                     <div className="space-y-4">
                         {/* RTMP Server URL */}
                         <div>
-                            <label className="block text-xs font-bold text-[#211533] uppercase mb-1">
+                            <label className="block text-xs font-bold text-[#ECEEF3] uppercase mb-1">
                                 RTMP Server URL (OBS "Server" field)
                             </label>
                             <div className="flex items-center gap-2">
@@ -223,13 +223,13 @@ export default function StreamSettings({
                                     type="text"
                                     value={rtmpServerUrl}
                                     readOnly
-                                    className="flex-1 px-3.5 py-2.5 text-xs bg-[#FAF8FF] border border-[#E9DDFB] rounded-xl font-mono text-[#211533]"
+                                    className="flex-1 px-3.5 py-2.5 text-xs bg-[#0D0F14] border border-[#232733] rounded-xl font-mono text-[#ECEEF3]"
                                 />
                                 <button
                                     onClick={() => copyToClipboard(rtmpServerUrl, 'rtmp')}
-                                    className="flex items-center gap-1.5 px-4 py-2.5 bg-[#FAF8FF] border border-[#E9DDFB] hover:bg-[#EDE3FF] rounded-xl text-xs font-bold text-[#7C3AED] transition"
+                                    className="flex items-center gap-1.5 px-4 py-2.5 bg-[#0D0F14] border border-[#232733] hover:bg-[#2A2140] rounded-xl text-xs font-bold text-[#A78BFA] transition"
                                 >
-                                    {copiedRtmp ? <Check className="w-4 h-4 text-[#16A34A]" /> : <Copy className="w-4 h-4" />}
+                                    {copiedRtmp ? <Check className="w-4 h-4 text-[#4ADE80]" /> : <Copy className="w-4 h-4" />}
                                     <span>{copiedRtmp ? 'Copied' : 'Copy'}</span>
                                 </button>
                             </div>
@@ -237,7 +237,7 @@ export default function StreamSettings({
 
                         {/* Stream Key */}
                         <div>
-                            <label className="block text-xs font-bold text-[#211533] uppercase mb-1">
+                            <label className="block text-xs font-bold text-[#ECEEF3] uppercase mb-1">
                                 Stream Key (OBS "Stream Key" field)
                             </label>
                             <div className="flex items-center gap-2">
@@ -245,7 +245,7 @@ export default function StreamSettings({
                                     type="text"
                                     value={revealedKey || maskedKey}
                                     readOnly
-                                    className="flex-1 px-3.5 py-2.5 text-xs bg-[#FAF8FF] border border-[#E9DDFB] rounded-xl font-mono text-[#211533]"
+                                    className="flex-1 px-3.5 py-2.5 text-xs bg-[#0D0F14] border border-[#232733] rounded-xl font-mono text-[#ECEEF3]"
                                 />
                                 {revealedKey ? (
                                     <button
@@ -258,7 +258,7 @@ export default function StreamSettings({
                                 ) : (
                                     <button
                                         onClick={() => runKeyAction('reveal')}
-                                        className="flex items-center gap-1.5 px-4 py-2.5 bg-[#F5F0FF] border border-[#E9DDFB] hover:bg-[#EDE3FF] rounded-xl text-xs font-bold text-[#7C3AED] transition"
+                                        className="flex items-center gap-1.5 px-4 py-2.5 bg-[#181B23] border border-[#232733] hover:bg-[#2A2140] rounded-xl text-xs font-bold text-[#A78BFA] transition"
                                     >
                                         <Eye className="w-4 h-4" />
                                         <span>Reveal Key</span>
@@ -267,7 +267,7 @@ export default function StreamSettings({
                                 <button
                                     onClick={resetKey}
                                     disabled={isSubmitting}
-                                    className="flex items-center gap-1.5 px-3.5 py-2.5 bg-[#FAF8FF] border border-[#E9DDFB] hover:bg-[#EF4444]/10 rounded-xl text-xs font-bold text-[#746783] hover:text-[#EF4444] disabled:opacity-50 transition"
+                                    className="flex items-center gap-1.5 px-3.5 py-2.5 bg-[#0D0F14] border border-[#232733] hover:bg-[#EF4444]/10 rounded-xl text-xs font-bold text-[#9AA1B2] hover:text-[#F87171] disabled:opacity-50 transition"
                                     title="Reset a leaked stream key"
                                 >
                                     <RotateCw className="w-4 h-4" />
@@ -275,11 +275,11 @@ export default function StreamSettings({
                                 </button>
                             </div>
                             {notice && (
-                                <p className="mt-2 px-3 py-2 rounded-xl bg-[#F5F0FF] border border-[#E9DDFB] text-[11px] font-semibold text-[#211533]">
+                                <p className="mt-2 px-3 py-2 rounded-xl bg-[#181B23] border border-[#232733] text-[11px] font-semibold text-[#ECEEF3]">
                                     {notice}
                                 </p>
                             )}
-                            <p className="text-[11px] text-[#9B91A7] mt-1">
+                            <p className="text-[11px] text-[#8A91A3] mt-1">
                                 Only a secure hash of your key is stored. Key leaked (shown on stream, shared by mistake)? Press Reset key:
                                 the old key stops working and anyone using it is disconnected.
                             </p>
@@ -288,23 +288,23 @@ export default function StreamSettings({
                 </div>
 
                 {/* 4 OBS OUTPUTS CONFIGURATION GUIDE */}
-                <div className="bg-white rounded-3xl border border-[#E9DDFB] p-6 md:p-8 shadow-sm space-y-6">
-                    <div className="flex items-center gap-3 pb-4 border-b border-[#F5F0FF]">
-                        <div className="p-2.5 rounded-xl bg-[#EDE3FF] text-[#7C3AED]">
+                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 md:p-8 shadow-sm space-y-6">
+                    <div className="flex items-center gap-3 pb-4 border-b border-[#1C1F28]">
+                        <div className="p-2.5 rounded-xl bg-[#2A2140] text-[#A78BFA]">
                             <Tv className="w-5 h-5" />
                         </div>
                         <div>
-                            <h2 className="text-lg font-extrabold text-[#211533]">4-Quality OBS Output Configuration</h2>
-                            <p className="text-xs text-[#746783]">
+                            <h2 className="text-lg font-bold text-[#ECEEF3]">4-Quality OBS Output Configuration</h2>
+                            <p className="text-xs text-[#9AA1B2]">
                                 StreamVerse supports 4 independent streaming feeds without server transcoding delay.
                             </p>
                         </div>
                     </div>
 
-                    <div className="p-4 rounded-2xl bg-[#F5F0FF] border border-[#E9DDFB] flex items-start gap-3 text-xs text-[#746783] leading-relaxed">
-                        <Info className="w-5 h-5 text-[#7C3AED] shrink-0 mt-0.5" />
+                    <div className="p-4 rounded-2xl bg-[#181B23] border border-[#232733] flex items-start gap-3 text-xs text-[#9AA1B2] leading-relaxed">
+                        <Info className="w-5 h-5 text-[#A78BFA] shrink-0 mt-0.5" />
                         <div>
-                            <p className="font-bold text-[#211533]">Broadcaster Notice:</p>
+                            <p className="font-bold text-[#ECEEF3]">Broadcaster Notice:</p>
                             <p>
                                 Broadcast using OBS Studio with multiple RTMP outputs (or plugins like "Multiple RTMP outputs") pointing to the paths below. All 4 feeds authenticate with your single channel stream key. Publishing 4 simultaneous streams increases your local CPU and upload bandwidth requirements accordingly.
                             </p>
@@ -314,7 +314,7 @@ export default function StreamSettings({
                     {/* Table of 4 qualities */}
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs">
-                            <thead className="bg-[#FAF8FF] text-[#211533] uppercase font-extrabold border-y border-[#E9DDFB]">
+                            <thead className="bg-[#0D0F14] text-[#ECEEF3] uppercase font-bold border-y border-[#232733]">
                                 <tr>
                                     <th className="py-3 px-4">Quality Tier</th>
                                     <th className="py-3 px-4">Publish Path (Stream Key / URL)</th>
@@ -324,25 +324,25 @@ export default function StreamSettings({
                                     <th className="py-3 px-4">VOD Recording</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#F5F0FF]">
+                            <tbody className="divide-y divide-[#1C1F28]">
                                 {obsPaths.map((p) => (
-                                    <tr key={p.quality} className="hover:bg-[#FAF8FF] transition">
-                                        <td className="py-3 px-4 font-extrabold text-[#7C3AED]">
+                                    <tr key={p.quality} className="hover:bg-[#0D0F14] transition">
+                                        <td className="py-3 px-4 font-bold text-[#A78BFA]">
                                             {p.quality}
                                         </td>
-                                        <td className="py-3 px-4 font-mono font-bold text-[#211533]">
+                                        <td className="py-3 px-4 font-mono font-bold text-[#ECEEF3]">
                                             {p.path}
                                         </td>
-                                        <td className="py-3 px-4 text-[#746783]">{p.resolution}</td>
-                                        <td className="py-3 px-4 text-[#746783]">{p.bitrate}</td>
-                                        <td className="py-3 px-4 text-[#746783]">{p.audioBitrate}</td>
+                                        <td className="py-3 px-4 text-[#9AA1B2]">{p.resolution}</td>
+                                        <td className="py-3 px-4 text-[#9AA1B2]">{p.bitrate}</td>
+                                        <td className="py-3 px-4 text-[#9AA1B2]">{p.audioBitrate}</td>
                                         <td className="py-3 px-4">
                                             {p.quality === '1080p' ? (
-                                                <span className="px-2 py-0.5 rounded bg-[#EDE3FF] text-[#7C3AED] font-bold text-[10px]">
+                                                <span className="px-2 py-0.5 rounded bg-[#2A2140] text-[#A78BFA] font-bold text-[10px]">
                                                     1080p Recorded
                                                 </span>
                                             ) : (
-                                                <span className="text-[#9B91A7] text-[10px]">No</span>
+                                                <span className="text-[#8A91A3] text-[10px]">No</span>
                                             )}
                                         </td>
                                     </tr>
@@ -351,17 +351,17 @@ export default function StreamSettings({
                         </table>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-[#746783] pt-2">
-                        <div className="p-3 bg-[#FAF8FF] rounded-xl border border-[#E9DDFB]">
-                            <p className="font-bold text-[#211533]">Video Codec</p>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-[#9AA1B2] pt-2">
+                        <div className="p-3 bg-[#0D0F14] rounded-xl border border-[#232733]">
+                            <p className="font-bold text-[#ECEEF3]">Video Codec</p>
                             <p>H.264 (AVC) • FPS: 30 / 60</p>
                         </div>
-                        <div className="p-3 bg-[#FAF8FF] rounded-xl border border-[#E9DDFB]">
-                            <p className="font-bold text-[#211533]">Audio Codec</p>
+                        <div className="p-3 bg-[#0D0F14] rounded-xl border border-[#232733]">
+                            <p className="font-bold text-[#ECEEF3]">Audio Codec</p>
                             <p>AAC • 128 Kbps per output</p>
                         </div>
-                        <div className="p-3 bg-[#FAF8FF] rounded-xl border border-[#E9DDFB]">
-                            <p className="font-bold text-[#211533]">Keyframe Interval</p>
+                        <div className="p-3 bg-[#0D0F14] rounded-xl border border-[#232733]">
+                            <p className="font-bold text-[#ECEEF3]">Keyframe Interval</p>
                             <p>2 Seconds (Required for HLS chunking)</p>
                         </div>
                     </div>
@@ -372,19 +372,19 @@ export default function StreamSettings({
             {pendingAction && (
                 <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
                     <div
-                        className={`bg-white rounded-3xl border p-6 max-w-md w-full shadow-2xl animate-in zoom-in-95 ${
-                            pendingAction === 'reset' ? 'border-[#EF4444]/30' : 'border-[#E9DDFB]'
+                        className={`bg-[#12141A] rounded-2xl border p-6 max-w-md w-full shadow-2xl animate-in zoom-in-95 ${
+                            pendingAction === 'reset' ? 'border-[#EF4444]/30' : 'border-[#232733]'
                         }`}
                     >
                         {pendingAction === 'reset' ? (
-                            <div className="flex items-center gap-2 text-[#EF4444] mb-2 font-bold">
+                            <div className="flex items-center gap-2 text-[#F87171] mb-2 font-bold">
                                 <AlertTriangle className="w-5 h-5" />
                                 <span>Confirm to reset your stream key</span>
                             </div>
                         ) : (
-                            <h3 className="font-extrabold text-lg text-[#211533] mb-1">Confirm it's you</h3>
+                            <h3 className="font-bold text-lg text-[#ECEEF3] mb-1">Confirm it's you</h3>
                         )}
-                        <p className="text-xs text-[#746783] mb-4">
+                        <p className="text-xs text-[#9AA1B2] mb-4">
                             {pendingAction === 'reset'
                                 ? 'The old key stops working immediately and anyone streaming with it is disconnected.'
                                 : 'Your key is stored securely, so a fresh key is created and shown once. Update OBS with it.'}{' '}
@@ -403,7 +403,7 @@ export default function StreamSettings({
                                 autoComplete="current-password"
                                 value={passwordInput}
                                 onChange={(e) => setPasswordInput(e.target.value)}
-                                className="w-full px-3.5 py-2.5 text-xs bg-[#FAF8FF] border border-[#E9DDFB] rounded-xl focus:ring-2 focus:ring-[#7C3AED]"
+                                className="w-full px-3.5 py-2.5 text-xs bg-[#0D0F14] border border-[#232733] rounded-xl focus:ring-2 focus:ring-[#7C3AED]"
                                 required
                                 autoFocus
                             />
@@ -414,20 +414,20 @@ export default function StreamSettings({
                                     placeholder="6-digit code from your authenticator app"
                                     value={codeInput}
                                     onChange={(e) => setCodeInput(e.target.value.trim())}
-                                    className="w-full px-3.5 py-2.5 text-xs font-mono bg-[#FAF8FF] border border-[#E9DDFB] rounded-xl focus:ring-2 focus:ring-[#7C3AED]"
+                                    className="w-full px-3.5 py-2.5 text-xs font-mono bg-[#0D0F14] border border-[#232733] rounded-xl focus:ring-2 focus:ring-[#7C3AED]"
                                     required
                                 />
                             )}
-                            {errorMessage && <p className="text-[#EF4444] text-xs font-semibold">{errorMessage}</p>}
+                            {errorMessage && <p className="text-[#F87171] text-xs font-semibold">{errorMessage}</p>}
                             <div className="flex items-center justify-end gap-2 pt-2">
-                                <button type="button" onClick={closePrompt} className="px-4 py-2 text-xs font-semibold text-[#746783] hover:text-[#211533]">
+                                <button type="button" onClick={closePrompt} className="px-4 py-2 text-xs font-semibold text-[#9AA1B2] hover:text-[#ECEEF3]">
                                     Cancel
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={isSubmitting || !passwordInput || (needsTwoFactor && !codeInput)}
                                     className={`px-5 py-2 text-white text-xs font-bold rounded-xl shadow-md disabled:opacity-50 ${
-                                        pendingAction === 'reset' ? 'bg-[#EF4444] hover:bg-[#DC2626]' : 'bg-gradient-primary hover:opacity-95'
+                                        pendingAction === 'reset' ? 'bg-[#DC2626] hover:bg-[#DC2626]' : 'bg-gradient-primary hover:opacity-95'
                                     }`}
                                 >
                                     {pendingAction === 'reset' ? 'Reset Key' : 'Show New Key'}

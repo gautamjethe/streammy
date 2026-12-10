@@ -93,25 +93,25 @@ export default function ChatModeration({ channel, bannedUsers, moderators = [] }
 
             <div className="space-y-8 max-w-4xl">
                 {/* Chat Mode Toggles */}
-                <div className="bg-white rounded-3xl border border-[#E9DDFB] p-6 md:p-8 shadow-sm space-y-6">
-                    <div className="flex items-center gap-3 pb-4 border-b border-[#F5F0FF]">
-                        <div className="p-2.5 rounded-xl bg-[#EDE3FF] text-[#7C3AED]">
+                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 md:p-8 shadow-sm space-y-6">
+                    <div className="flex items-center gap-3 pb-4 border-b border-[#1C1F28]">
+                        <div className="p-2.5 rounded-xl bg-[#2A2140] text-[#A78BFA]">
                             <Shield className="w-5 h-5" />
                         </div>
                         <div>
-                            <h2 className="text-lg font-extrabold text-[#211533]">Chat Room Rules & Modes</h2>
-                            <p className="text-xs text-[#746783]">Protect your live stream from spam and raids.</p>
+                            <h2 className="text-lg font-bold text-[#ECEEF3]">Chat Room Rules & Modes</h2>
+                            <p className="text-xs text-[#9AA1B2]">Protect your live stream from spam and raids.</p>
                         </div>
                     </div>
 
                     <form onSubmit={submitSettings} className="space-y-5">
                         {/* Slow Mode */}
-                        <div className="flex items-center justify-between p-4 rounded-2xl bg-[#FAF8FF] border border-[#E9DDFB]">
+                        <div className="flex items-center justify-between p-4 rounded-2xl bg-[#0D0F14] border border-[#232733]">
                             <div className="flex items-center gap-3">
-                                <Clock className="w-5 h-5 text-[#7C3AED]" />
+                                <Clock className="w-5 h-5 text-[#A78BFA]" />
                                 <div>
-                                    <h4 className="font-bold text-xs text-[#211533]">Slow Mode Delay</h4>
-                                    <p className="text-[11px] text-[#746783]">
+                                    <h4 className="font-bold text-xs text-[#ECEEF3]">Slow Mode Delay</h4>
+                                    <p className="text-[11px] text-[#9AA1B2]">
                                         Limit how frequently viewers can post messages in seconds.
                                     </p>
                                 </div>
@@ -119,7 +119,7 @@ export default function ChatModeration({ channel, bannedUsers, moderators = [] }
                             <select
                                 value={data.chat_slow_mode}
                                 onChange={(e) => setData('chat_slow_mode', parseInt(e.target.value))}
-                                className="text-xs bg-white border border-[#E9DDFB] rounded-xl px-3 py-2 font-bold text-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]"
+                                className="text-xs bg-[#12141A] border border-[#232733] rounded-xl px-3 py-2 font-bold text-[#A78BFA] focus:ring-2 focus:ring-[#7C3AED]"
                             >
                                 <option value="0">Off (No delay)</option>
                                 <option value="3">3 seconds</option>
@@ -131,12 +131,12 @@ export default function ChatModeration({ channel, bannedUsers, moderators = [] }
                         </div>
 
                         {/* Followers-Only Mode */}
-                        <div className="flex items-center justify-between p-4 rounded-2xl bg-[#FAF8FF] border border-[#E9DDFB]">
+                        <div className="flex items-center justify-between p-4 rounded-2xl bg-[#0D0F14] border border-[#232733]">
                             <div className="flex items-center gap-3">
-                                <Users className="w-5 h-5 text-[#9333EA]" />
+                                <Users className="w-5 h-5 text-[#C084FC]" />
                                 <div>
-                                    <h4 className="font-bold text-xs text-[#211533]">Followers-Only Chat</h4>
-                                    <p className="text-[11px] text-[#746783]">
+                                    <h4 className="font-bold text-xs text-[#ECEEF3]">Followers-Only Chat</h4>
+                                    <p className="text-[11px] text-[#9AA1B2]">
                                         Only accounts that follow your channel can participate in chat.
                                     </p>
                                 </div>
@@ -148,7 +148,7 @@ export default function ChatModeration({ channel, bannedUsers, moderators = [] }
                                     onChange={(e) => setData('chat_followers_only', e.target.checked)}
                                     className="sr-only peer"
                                 />
-                                <div className="w-11 h-6 bg-[#E9DDFB] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#7C3AED]" />
+                                <div className="w-11 h-6 bg-[#232733] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#7C3AED]" />
                             </label>
                         </div>
 
@@ -166,14 +166,14 @@ export default function ChatModeration({ channel, bannedUsers, moderators = [] }
                 </div>
 
                 {/* Moderators */}
-                <div className="bg-white rounded-3xl border border-[#E9DDFB] p-6 md:p-8 shadow-sm space-y-4">
-                    <div className="flex items-center gap-3 pb-4 border-b border-[#F5F0FF]">
-                        <div className="p-2.5 rounded-xl bg-[#16A34A]/10 text-[#16A34A]">
+                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 md:p-8 shadow-sm space-y-4">
+                    <div className="flex items-center gap-3 pb-4 border-b border-[#1C1F28]">
+                        <div className="p-2.5 rounded-xl bg-[#16A34A]/10 text-[#4ADE80]">
                             <ShieldCheck className="w-5 h-5" />
                         </div>
                         <div>
-                            <h2 className="text-lg font-extrabold text-[#211533]">Moderators ({moderators.length})</h2>
-                            <p className="text-xs text-[#746783]">
+                            <h2 className="text-lg font-bold text-[#ECEEF3]">Moderators ({moderators.length})</h2>
+                            <p className="text-xs text-[#9AA1B2]">
                                 Moderators can delete messages and time out or ban viewers in your chat. Slow mode and followers-only don't apply to them.
                             </p>
                         </div>
@@ -188,7 +188,7 @@ export default function ChatModeration({ channel, bannedUsers, moderators = [] }
                             onChange={(e) => setModUsername(e.target.value)}
                             placeholder="Username, e.g. @viewer123"
                             autoComplete="off"
-                            className="flex-1 text-xs bg-[#FAF8FF] border border-[#E9DDFB] rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
+                            className="flex-1 text-xs bg-[#0D0F14] border border-[#232733] rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
                         />
                         <button
                             type="submit"
@@ -199,23 +199,23 @@ export default function ChatModeration({ channel, bannedUsers, moderators = [] }
                             {modBusy ? 'Adding…' : 'Add moderator'}
                         </button>
                     </form>
-                    {modError && <p className="text-xs font-semibold text-[#EF4444]">{modError}</p>}
+                    {modError && <p className="text-xs font-semibold text-[#F87171]">{modError}</p>}
 
                     {moderators.length === 0 ? (
-                        <p className="text-xs text-[#9B91A7] text-center py-4">
+                        <p className="text-xs text-[#8A91A3] text-center py-4">
                             No moderators yet. Add one above, or click a name in your live chat and choose Mod.
                         </p>
                     ) : (
-                        <div className="divide-y divide-[#F5F0FF]">
+                        <div className="divide-y divide-[#1C1F28]">
                             {moderators.map((m) => (
                                 <div key={m.id} className="py-3 flex items-center justify-between gap-3">
                                     <div className="flex items-center gap-3 min-w-0">
-                                        <div className="w-8 h-8 rounded-lg bg-[#EDE3FF] text-[#7C3AED] flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden">
+                                        <div className="w-8 h-8 rounded-lg bg-[#2A2140] text-[#A78BFA] flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden">
                                             {m.avatar_url ? <img src={m.avatar_url} alt="" className="w-full h-full object-cover" /> : m.name.charAt(0).toUpperCase()}
                                         </div>
                                         <div className="min-w-0">
-                                            <h4 className="font-bold text-xs text-[#211533] truncate">{m.name}</h4>
-                                            <p className="text-[11px] text-[#746783] truncate">
+                                            <h4 className="font-bold text-xs text-[#ECEEF3] truncate">{m.name}</h4>
+                                            <p className="text-[11px] text-[#9AA1B2] truncate">
                                                 @{m.username}
                                                 {m.added_at && ` • added ${new Date(m.added_at).toLocaleDateString()}`}
                                             </p>
@@ -223,7 +223,7 @@ export default function ChatModeration({ channel, bannedUsers, moderators = [] }
                                     </div>
                                     <button
                                         onClick={() => removeModerator(m.id, m.username)}
-                                        className="px-3 py-1 bg-[#EF4444]/10 text-[#EF4444] text-xs font-bold rounded-lg hover:bg-[#EF4444]/20 transition shrink-0"
+                                        className="px-3 py-1 bg-[#EF4444]/10 text-[#F87171] text-xs font-bold rounded-lg hover:bg-[#EF4444]/20 transition shrink-0"
                                     >
                                         Remove
                                     </button>
@@ -234,34 +234,34 @@ export default function ChatModeration({ channel, bannedUsers, moderators = [] }
                 </div>
 
                 {/* Banned Users & Timeouts */}
-                <div className="bg-white rounded-3xl border border-[#E9DDFB] p-6 md:p-8 shadow-sm space-y-4">
-                    <div className="flex items-center gap-3 pb-4 border-b border-[#F5F0FF]">
-                        <div className="p-2.5 rounded-xl bg-[#EF4444]/10 text-[#EF4444]">
+                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 md:p-8 shadow-sm space-y-4">
+                    <div className="flex items-center gap-3 pb-4 border-b border-[#1C1F28]">
+                        <div className="p-2.5 rounded-xl bg-[#EF4444]/10 text-[#F87171]">
                             <Ban className="w-5 h-5" />
                         </div>
                         <div>
-                            <h2 className="text-lg font-extrabold text-[#211533]">Banned & Timed-out Users ({bannedUsers.length})</h2>
-                            <p className="text-xs text-[#746783]">View or lift chat restrictions.</p>
+                            <h2 className="text-lg font-bold text-[#ECEEF3]">Banned & Timed-out Users ({bannedUsers.length})</h2>
+                            <p className="text-xs text-[#9AA1B2]">View or lift chat restrictions.</p>
                         </div>
                     </div>
 
                     {bannedUsers.length === 0 ? (
-                        <p className="text-xs text-[#9B91A7] text-center py-6">
+                        <p className="text-xs text-[#8A91A3] text-center py-6">
                             No users are currently banned or timed out in this channel.
                         </p>
                     ) : (
-                        <div className="divide-y divide-[#F5F0FF]">
+                        <div className="divide-y divide-[#1C1F28]">
                             {bannedUsers.map((b) => (
                                 <div key={b.id} className="py-3 flex items-center justify-between">
                                     <div>
-                                        <h4 className="font-bold text-xs text-[#211533]">@{b.user.username}</h4>
-                                        <p className="text-[11px] text-[#746783]">
+                                        <h4 className="font-bold text-xs text-[#ECEEF3]">@{b.user.username}</h4>
+                                        <p className="text-[11px] text-[#9AA1B2]">
                                             Reason: {b.reason || 'Rule violation'} • {b.expires_at ? `Expires ${new Date(b.expires_at).toLocaleTimeString()}` : 'Permanent Ban'}
                                         </p>
                                     </div>
                                     <button
                                         onClick={() => handleUnban(b.user_id)}
-                                        className="px-3 py-1 bg-[#16A34A]/10 text-[#16A34A] text-xs font-bold rounded-lg hover:bg-[#16A34A]/20 transition"
+                                        className="px-3 py-1 bg-[#16A34A]/10 text-[#4ADE80] text-xs font-bold rounded-lg hover:bg-[#16A34A]/20 transition"
                                     >
                                         Unban
                                     </button>

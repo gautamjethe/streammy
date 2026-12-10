@@ -352,23 +352,23 @@ export default function LiveChat({
     };
 
     return (
-        <div className="flex flex-col h-full bg-white rounded-2xl border border-[#E9DDFB] shadow-lg overflow-hidden">
+        <div className="flex flex-col h-full bg-[#12141A] rounded-2xl border border-[#232733] shadow-lg overflow-hidden">
             {/* Chat Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-[#E9DDFB] bg-[#FAF8FF]">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[#232733] bg-[#0D0F14]">
                 <div className="flex items-center gap-2">
-                    <MessageSquare className="w-4 h-4 text-[#7C3AED]" />
-                    <span className="font-bold text-sm text-[#211533]">Stream Chat</span>
+                    <MessageSquare className="w-4 h-4 text-[#A78BFA]" />
+                    <span className="font-bold text-sm text-[#ECEEF3]">Stream Chat</span>
                 </div>
 
-                <div className="flex items-center gap-2 text-xs text-[#746783]">
+                <div className="flex items-center gap-2 text-xs text-[#9AA1B2]">
                     {(channel.chat_slow_mode ?? 0) > 0 && (
-                        <span className="flex items-center gap-1 bg-[#EDE3FF] text-[#7C3AED] px-2 py-0.5 rounded-full font-semibold">
+                        <span className="flex items-center gap-1 bg-[#2A2140] text-[#A78BFA] px-2 py-0.5 rounded-full font-semibold">
                             <Clock className="w-3 h-3" />
                             {channel.chat_slow_mode}s
                         </span>
                     )}
                     {channel.chat_followers_only && (
-                        <span className="flex items-center gap-1 bg-[#EDE3FF] text-[#7C3AED] px-2 py-0.5 rounded-full font-semibold">
+                        <span className="flex items-center gap-1 bg-[#2A2140] text-[#A78BFA] px-2 py-0.5 rounded-full font-semibold">
                             <Users className="w-3 h-3" />
                             Followers Only
                         </span>
@@ -378,10 +378,10 @@ export default function LiveChat({
 
             {/* Moderation Modal / Quick Popup */}
             {selectedUserForMod && isModerator && (
-                <div className="bg-[#FAF8FF] border-b border-[#E9DDFB] p-3 text-xs flex items-center justify-between animate-in slide-in-from-top-2">
+                <div className="bg-[#0D0F14] border-b border-[#232733] p-3 text-xs flex items-center justify-between animate-in slide-in-from-top-2">
                     <div>
-                        <span className="font-bold text-[#211533]">Moderate: </span>
-                        <span className="text-[#7C3AED] font-semibold">@{selectedUserForMod.name}</span>
+                        <span className="font-bold text-[#ECEEF3]">Moderate: </span>
+                        <span className="text-[#A78BFA] font-semibold">@{selectedUserForMod.name}</span>
                     </div>
                     <div className="flex flex-wrap items-center justify-end gap-1.5">
                         {[
@@ -393,7 +393,7 @@ export default function LiveChat({
                             <button
                                 key={t.label}
                                 onClick={() => handleModerateUser('timeout', t.minutes)}
-                                className="px-2 py-1 bg-[#F59E0B]/10 text-[#B45309] font-bold rounded hover:bg-[#F59E0B]/20 transition"
+                                className="px-2 py-1 bg-[#F59E0B]/10 text-[#FBBF24] font-bold rounded hover:bg-[#F59E0B]/20 transition"
                                 title={`Time out for ${t.label}`}
                             >
                                 {t.label}
@@ -402,7 +402,7 @@ export default function LiveChat({
                         {isBroadcaster && (
                             <button
                                 onClick={handleMakeModerator}
-                                className="px-2 py-1 bg-[#16A34A]/10 text-[#16A34A] font-bold rounded hover:bg-[#16A34A]/20 transition inline-flex items-center gap-1"
+                                className="px-2 py-1 bg-[#16A34A]/10 text-[#4ADE80] font-bold rounded hover:bg-[#16A34A]/20 transition inline-flex items-center gap-1"
                             >
                                 <UserPlus className="w-3 h-3" />
                                 Mod
@@ -410,13 +410,13 @@ export default function LiveChat({
                         )}
                         <button
                             onClick={() => handleModerateUser('ban')}
-                            className="px-2 py-1 bg-[#EF4444]/10 text-[#EF4444] font-bold rounded hover:bg-[#EF4444]/20 transition"
+                            className="px-2 py-1 bg-[#EF4444]/10 text-[#F87171] font-bold rounded hover:bg-[#EF4444]/20 transition"
                         >
                             Ban User
                         </button>
                         <button
                             onClick={() => setSelectedUserForMod(null)}
-                            className="px-2 py-1 text-[#9B91A7] hover:text-[#211533]"
+                            className="px-2 py-1 text-[#8A91A3] hover:text-[#ECEEF3]"
                         >
                             Cancel
                         </button>
@@ -432,9 +432,9 @@ export default function LiveChat({
                 className="absolute inset-0 p-4 overflow-y-auto space-y-3 font-sans text-xs"
             >
                 {messages.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center text-center text-[#9B91A7] py-8">
+                    <div className="h-full flex flex-col items-center justify-center text-center text-[#8A91A3] py-8">
                         <MessageSquare className="w-8 h-8 mb-2 stroke-1 text-[#C084FC]" />
-                        <p className="font-semibold text-sm text-[#746783]">Welcome to the chat room!</p>
+                        <p className="font-semibold text-sm text-[#9AA1B2]">Welcome to the chat room!</p>
                         <p className="text-xs">Say hello and start the conversation.</p>
                     </div>
                 ) : (
@@ -452,10 +452,10 @@ export default function LiveChat({
                                 key={msg.id}
                                 className={`group -mx-2 px-2 py-1 rounded-lg transition ${
                                     msg.is_highlighted
-                                        ? 'bg-gradient-to-r from-[#EDE3FF] to-[#FDF2F8] border-l-4 border-[#7C3AED] py-2'
+                                        ? 'bg-gradient-to-r from-[#2A2140] to-[#241A2E] border-l-4 border-[#7C3AED] py-2'
                                         : forMe
-                                          ? 'bg-[#FEF3C7] border-l-4 border-[#F59E0B]'
-                                          : 'hover:bg-[#FAF8FF]'
+                                          ? 'bg-[#2A2010] border-l-4 border-[#F59E0B]'
+                                          : 'hover:bg-[#0D0F14]'
                                 }`}
                                 title={msg.is_highlighted ? 'Highlighted with channel points' : undefined}
                             >
@@ -463,7 +463,7 @@ export default function LiveChat({
                                     <button
                                         type="button"
                                         onClick={() => openThread(msg.reply_to!.id)}
-                                        className="flex items-center gap-1 mb-0.5 ml-1 max-w-full text-[10px] text-[#746783] hover:text-[#7C3AED] transition"
+                                        className="flex items-center gap-1 mb-0.5 ml-1 max-w-full text-[10px] text-[#9AA1B2] hover:text-[#A78BFA] transition"
                                         title="Show the conversation"
                                     >
                                         <CornerUpLeft className="w-3 h-3 shrink-0 -scale-y-100" />
@@ -478,7 +478,7 @@ export default function LiveChat({
                                     <time
                                         dateTime={msg.created_at}
                                         title={new Date(msg.created_at).toLocaleString()}
-                                        className="shrink-0 mt-[3px] text-[10px] tabular-nums text-[#9B91A7]"
+                                        className="shrink-0 mt-[3px] text-[10px] tabular-nums text-[#8A91A3]"
                                     >
                                         {formatChatTime(msg.created_at)}
                                     </time>
@@ -487,7 +487,7 @@ export default function LiveChat({
                                     <span className="inline-flex items-center gap-1 shrink-0 mt-0.5">
                                         {msg.badge === 'broadcaster' && (
                                             <span
-                                                className="inline-flex items-center justify-center p-0.5 bg-[#EF4444] text-white rounded text-[10px]"
+                                                className="inline-flex items-center justify-center p-0.5 bg-[#DC2626] text-white rounded text-[10px]"
                                                 title="Broadcaster"
                                             >
                                                 <Crown className="w-3 h-3 fill-white" />
@@ -520,22 +520,22 @@ export default function LiveChat({
                                             }}
                                             className={`font-bold hover:underline mr-1.5 ${
                                                 msg.badge === 'broadcaster'
-                                                    ? 'text-[#EF4444]'
+                                                    ? 'text-[#F87171]'
                                                     : msg.badge === 'moderator'
-                                                    ? 'text-[#16A34A]'
-                                                    : 'text-[#7C3AED]'
+                                                    ? 'text-[#4ADE80]'
+                                                    : 'text-[#A78BFA]'
                                             }`}
                                         >
                                             {msg.user.username}:
                                         </button>
-                                        <span className="text-[#211533] break-words">
+                                        <span className="text-[#ECEEF3] break-words">
                                             <ChatText text={msg.message} emotes={emoteMap} currentUsername={myUsername} />
                                         </span>
                                         {replies > 0 && (
                                             <button
                                                 type="button"
                                                 onClick={() => openThread(msg.id)}
-                                                className="block mt-0.5 text-[10px] font-bold text-[#7C3AED] hover:underline"
+                                                className="block mt-0.5 text-[10px] font-bold text-[#A78BFA] hover:underline"
                                             >
                                                 {replies === 1 ? '1 reply' : `${replies} replies`}
                                             </button>
@@ -547,7 +547,7 @@ export default function LiveChat({
                                         {auth.user && !ended && (
                                             <button
                                                 onClick={() => startReply(msg)}
-                                                className="p-1 text-[#9B91A7] hover:text-[#7C3AED] transition"
+                                                className="p-1 text-[#8A91A3] hover:text-[#A78BFA] transition"
                                                 title={`Reply to ${msg.user.username}`}
                                                 aria-label={`Reply to ${msg.user.username}`}
                                             >
@@ -557,7 +557,7 @@ export default function LiveChat({
                                         {isModerator && (
                                             <button
                                                 onClick={() => handleDeleteMessage(msg.id)}
-                                                className="p-1 text-[#9B91A7] hover:text-[#EF4444] transition"
+                                                className="p-1 text-[#8A91A3] hover:text-[#F87171] transition"
                                                 title="Delete Message"
                                                 aria-label="Delete message"
                                             >
@@ -574,37 +574,37 @@ export default function LiveChat({
 
             {/* Thread: a message and its replies */}
             {thread && (
-                <div className="absolute inset-0 z-10 bg-white flex flex-col">
-                    <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#E9DDFB] bg-[#FAF8FF]">
-                        <span className="flex items-center gap-1.5 text-xs font-extrabold text-[#211533]">
-                            <MessagesSquare className="w-3.5 h-3.5 text-[#7C3AED]" /> Thread
+                <div className="absolute inset-0 z-10 bg-[#12141A] flex flex-col">
+                    <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#232733] bg-[#0D0F14]">
+                        <span className="flex items-center gap-1.5 text-xs font-bold text-[#ECEEF3]">
+                            <MessagesSquare className="w-3.5 h-3.5 text-[#A78BFA]" /> Thread
                         </span>
-                        <button onClick={() => setThread(null)} className="p-1 text-[#9B91A7] hover:text-[#211533]" aria-label="Close thread">
+                        <button onClick={() => setThread(null)} className="p-1 text-[#8A91A3] hover:text-[#ECEEF3]" aria-label="Close thread">
                             <X className="w-4 h-4" />
                         </button>
                     </div>
                     <div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
                         {thread.loading ? (
-                            <p className="text-center text-[#9B91A7] py-6">Loading…</p>
+                            <p className="text-center text-[#8A91A3] py-6">Loading…</p>
                         ) : (
                             <>
                                 {thread.root ? (
-                                    <div className="pb-3 border-b border-[#F5F0FF]">
-                                        <p className="text-[10px] text-[#9B91A7] mb-0.5">{formatChatTime(thread.root.created_at)}</p>
-                                        <span className="font-bold text-[#7C3AED] mr-1.5">{thread.root.user.username}:</span>
-                                        <span className="text-[#211533] break-words">
+                                    <div className="pb-3 border-b border-[#1C1F28]">
+                                        <p className="text-[10px] text-[#8A91A3] mb-0.5">{formatChatTime(thread.root.created_at)}</p>
+                                        <span className="font-bold text-[#A78BFA] mr-1.5">{thread.root.user.username}:</span>
+                                        <span className="text-[#ECEEF3] break-words">
                                             <ChatText text={thread.root.message} emotes={emoteMap} currentUsername={myUsername} />
                                         </span>
                                     </div>
                                 ) : (
-                                    <p className="pb-3 border-b border-[#F5F0FF] text-[#9B91A7] italic">The original message was removed.</p>
+                                    <p className="pb-3 border-b border-[#1C1F28] text-[#8A91A3] italic">The original message was removed.</p>
                                 )}
-                                {thread.replies.length === 0 && <p className="text-[#9B91A7]">No replies yet.</p>}
+                                {thread.replies.length === 0 && <p className="text-[#8A91A3]">No replies yet.</p>}
                                 {thread.replies.map((r) => (
-                                    <div key={r.id} className="pl-3 border-l-2 border-[#E9DDFB]">
-                                        <p className="text-[10px] text-[#9B91A7] mb-0.5">{formatChatTime(r.created_at)}</p>
-                                        <span className="font-bold text-[#7C3AED] mr-1.5">{r.user.username}:</span>
-                                        <span className="text-[#211533] break-words">
+                                    <div key={r.id} className="pl-3 border-l-2 border-[#232733]">
+                                        <p className="text-[10px] text-[#8A91A3] mb-0.5">{formatChatTime(r.created_at)}</p>
+                                        <span className="font-bold text-[#A78BFA] mr-1.5">{r.user.username}:</span>
+                                        <span className="text-[#ECEEF3] break-words">
                                             <ChatText text={r.message} emotes={emoteMap} currentUsername={myUsername} />
                                         </span>
                                     </div>
@@ -613,7 +613,7 @@ export default function LiveChat({
                         )}
                     </div>
                     {thread.root && auth.user && !ended && (
-                        <div className="p-3 border-t border-[#E9DDFB]">
+                        <div className="p-3 border-t border-[#232733]">
                             <button
                                 onClick={() => startReply(thread.root!)}
                                 className="w-full py-2 rounded-xl bg-[#7C3AED] text-white text-xs font-bold hover:bg-[#6D28D9] transition inline-flex items-center justify-center gap-1.5"
@@ -629,7 +629,7 @@ export default function LiveChat({
                 <button
                     type="button"
                     onClick={scrollToBottom}
-                    className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#7C3AED] text-white text-xs font-bold shadow-lg shadow-[#7C3AED]/30 hover:bg-[#6D28D9] transition"
+                    className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#7C3AED] text-white text-xs font-bold shadow-lg hover:bg-[#6D28D9] transition"
                 >
                     <ChevronDown className="w-3.5 h-3.5" />
                     New messages
@@ -638,31 +638,31 @@ export default function LiveChat({
             </div>
 
             {notice && (
-                <div className="px-4 py-2 bg-[#16A34A]/10 border-t border-[#16A34A]/20 text-[#16A34A] text-xs font-semibold">
+                <div className="px-4 py-2 bg-[#16A34A]/10 border-t border-[#16A34A]/20 text-[#4ADE80] text-xs font-semibold">
                     {notice}
                 </div>
             )}
 
             {/* Error Notice */}
             {errorMessage && (
-                <div className="px-4 py-2 bg-[#EF4444]/10 border-t border-[#EF4444]/20 text-[#EF4444] text-xs font-semibold">
+                <div className="px-4 py-2 bg-[#EF4444]/10 border-t border-[#EF4444]/20 text-[#F87171] text-xs font-semibold">
                     {errorMessage}
                 </div>
             )}
 
             {/* Emote & Emoji Picker */}
             {showEmojiPicker && (
-                <div className="px-3 py-2 bg-[#FAF8FF] border-t border-[#E9DDFB] space-y-2">
+                <div className="px-3 py-2 bg-[#0D0F14] border-t border-[#232733] space-y-2">
                     {emotes.length > 0 && (
                         <div>
-                            <p className="text-[10px] font-bold uppercase tracking-wide text-[#9B91A7] mb-1">{channel.name} emotes</p>
+                            <p className="text-[10px] font-bold uppercase tracking-wide text-[#8A91A3] mb-1">{channel.name} emotes</p>
                             <div className="flex flex-wrap gap-1 max-h-28 overflow-y-auto">
                                 {emotes.map((emote) => (
                                     <button
                                         key={emote.id}
                                         type="button"
                                         onClick={() => insertText(emote.code)}
-                                        className="p-1 hover:bg-white rounded-lg transition hover:scale-110"
+                                        className="p-1 hover:bg-[#181B23] rounded-lg transition hover:scale-110"
                                         title={emote.code}
                                         aria-label={`Insert emote ${emote.code}`}
                                     >
@@ -678,7 +678,7 @@ export default function LiveChat({
                                 key={emoji}
                                 type="button"
                                 onClick={() => setInputText((prev) => prev + emoji)}
-                                className="p-1 hover:bg-white rounded-lg text-base transition hover:scale-110"
+                                className="p-1 hover:bg-[#181B23] rounded-lg text-base transition hover:scale-110"
                             >
                                 {emoji}
                             </button>
@@ -688,21 +688,21 @@ export default function LiveChat({
             )}
 
             {/* Input Bar */}
-            <div className="p-3 border-t border-[#E9DDFB] bg-white">
+            <div className="p-3 border-t border-[#232733] bg-[#12141A]">
                 {ended ? (
-                    <div className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-[#F5F0FF] border border-[#E9DDFB] text-xs font-semibold text-[#746783]">
-                        <Lock className="w-3.5 h-3.5 text-[#9B91A7]" />
+                    <div className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-[#181B23] border border-[#232733] text-xs font-semibold text-[#9AA1B2]">
+                        <Lock className="w-3.5 h-3.5 text-[#8A91A3]" />
                         <span>This stream has ended. Chat is read-only.</span>
                     </div>
                 ) : auth.user ? (
                     <form onSubmit={handleSendMessage} className="space-y-2">
                         {replyTo && (
-                            <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[#F5F0FF] text-[11px] text-[#746783]">
-                                <CornerUpLeft className="w-3 h-3 shrink-0 text-[#7C3AED]" />
+                            <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[#181B23] text-[11px] text-[#9AA1B2]">
+                                <CornerUpLeft className="w-3 h-3 shrink-0 text-[#A78BFA]" />
                                 <span className="flex-1 min-w-0 truncate">
-                                    Replying to <span className="font-bold text-[#211533]">@{replyTo.user.username}</span>: {replyTo.message}
+                                    Replying to <span className="font-bold text-[#ECEEF3]">@{replyTo.user.username}</span>: {replyTo.message}
                                 </span>
-                                <button type="button" onClick={() => setReplyTo(null)} className="p-0.5 hover:text-[#211533]" aria-label="Cancel reply">
+                                <button type="button" onClick={() => setReplyTo(null)} className="p-0.5 hover:text-[#ECEEF3]" aria-label="Cancel reply">
                                     <X className="w-3.5 h-3.5" />
                                 </button>
                             </div>
@@ -710,7 +710,7 @@ export default function LiveChat({
                         <div className="relative flex items-center">
                             {mentionSuggestions.length > 0 && (
                                 <ul
-                                    className="absolute bottom-full left-0 mb-1 w-56 bg-white border border-[#E9DDFB] rounded-xl shadow-lg overflow-hidden z-20"
+                                    className="absolute bottom-full left-0 mb-1 w-56 bg-[#12141A] border border-[#232733] rounded-xl shadow-lg overflow-hidden z-20"
                                     role="listbox"
                                     aria-label="Mention someone"
                                 >
@@ -721,7 +721,7 @@ export default function LiveChat({
                                                 onMouseDown={(e) => e.preventDefault()}
                                                 onClick={() => completeMention(name)}
                                                 className={`w-full text-left px-3 py-1.5 text-xs font-semibold ${
-                                                    i === mentionIndex % mentionSuggestions.length ? 'bg-[#EDE3FF] text-[#7C3AED]' : 'text-[#211533] hover:bg-[#FAF8FF]'
+                                                    i === mentionIndex % mentionSuggestions.length ? 'bg-[#2A2140] text-[#A78BFA]' : 'text-[#ECEEF3] hover:bg-[#0D0F14]'
                                                 }`}
                                             >
                                                 @{name}
@@ -760,27 +760,27 @@ export default function LiveChat({
                                     setInputText(e.target.value);
                                     setMentionIndex(0);
                                 }}
-                                className="w-full pl-3 pr-10 py-2.5 text-xs bg-[#FAF8FF] border border-[#E9DDFB] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7C3AED] text-[#211533] transition"
+                                className="w-full pl-3 pr-10 py-2.5 text-xs bg-[#0D0F14] border border-[#232733] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7C3AED] text-[#ECEEF3] transition"
                                 maxLength={500}
                             />
                             <button
                                 type="button"
                                 onClick={() => setShowEmojiPicker(!showEmojiPicker)}
                                 aria-label="Emotes and emoji"
-                                className="absolute right-2.5 text-[#9B91A7] hover:text-[#7C3AED] transition"
+                                className="absolute right-2.5 text-[#8A91A3] hover:text-[#A78BFA] transition"
                             >
                                 <Smile className="w-4 h-4" />
                             </button>
                         </div>
 
                         <div className="flex items-center justify-between">
-                            <span className="text-[10px] text-[#9B91A7]">
+                            <span className="text-[10px] text-[#8A91A3]">
                                 Enter to send • @ to mention
                             </span>
                             <button
                                 type="submit"
                                 disabled={isSending || !inputText.trim()}
-                                className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-primary text-white rounded-xl text-xs font-bold shadow-md shadow-[#7C3AED]/20 hover:opacity-95 disabled:opacity-50 transition"
+                                className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-primary text-white rounded-xl text-xs font-bold shadow-md hover:opacity-95 disabled:opacity-50 transition"
                             >
                                 <Send className="w-3.5 h-3.5" />
                                 <span>Chat</span>

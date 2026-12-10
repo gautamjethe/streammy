@@ -50,9 +50,9 @@ export default function EditScheduledStreamModal({ stream, categories, onClose }
     };
 
     const inputClass =
-        'w-full px-3.5 py-2.5 text-xs bg-[#FAF8FF] border border-[#E9DDFB] rounded-xl focus:ring-2 focus:ring-[#7C3AED]';
-    const labelClass = 'block text-xs font-bold text-[#211533] uppercase mb-1';
-    const errorClass = 'text-[#EF4444] text-[11px] font-semibold mt-1';
+        'w-full px-3.5 py-2.5 text-xs bg-[#0D0F14] border border-[#232733] rounded-xl focus:ring-2 focus:ring-[#7C3AED]';
+    const labelClass = 'block text-xs font-bold text-[#ECEEF3] uppercase mb-1';
+    const errorClass = 'text-[#F87171] text-[11px] font-semibold mt-1';
 
     return (
         <div
@@ -64,23 +64,23 @@ export default function EditScheduledStreamModal({ stream, categories, onClose }
             aria-modal="true"
             aria-labelledby="edit-scheduled-title"
         >
-            <div className="w-full max-w-lg max-h-[92vh] overflow-y-auto bg-white rounded-3xl border border-[#E9DDFB] shadow-2xl shadow-[#7C3AED]/20 p-6">
+            <div className="w-full max-w-lg max-h-[92vh] overflow-y-auto bg-[#12141A] rounded-2xl border border-[#232733] shadow-2xl p-6">
                 <div className="flex items-start justify-between gap-3 mb-4">
                     <div className="flex items-center gap-3">
-                        <div className="p-2.5 rounded-xl bg-[#EDE3FF] text-[#7C3AED]">
+                        <div className="p-2.5 rounded-xl bg-[#2A2140] text-[#A78BFA]">
                             <Pencil className="w-5 h-5" />
                         </div>
                         <div>
-                            <h3 id="edit-scheduled-title" className="font-extrabold text-base text-[#211533]">
+                            <h3 id="edit-scheduled-title" className="font-bold text-base text-[#ECEEF3]">
                                 Edit Scheduled Stream
                             </h3>
-                            <p className="text-xs text-[#746783]">Changes apply to your waiting-room page right away.</p>
+                            <p className="text-xs text-[#9AA1B2]">Changes apply to your waiting-room page right away.</p>
                         </div>
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
-                        className="p-1.5 rounded-full text-[#9B91A7] hover:text-[#211533] hover:bg-[#F5F0FF] transition"
+                        className="p-1.5 rounded-full text-[#8A91A3] hover:text-[#ECEEF3] hover:bg-[#181B23] transition"
                         aria-label="Close"
                     >
                         <X className="w-4 h-4" />
@@ -90,7 +90,7 @@ export default function EditScheduledStreamModal({ stream, categories, onClose }
                 <form onSubmit={submit} className="space-y-4">
                     <div>
                         <label className={labelClass}>
-                            Stream Title <span className="text-[#EF4444]">*</span>
+                            Stream Title <span className="text-[#F87171]">*</span>
                         </label>
                         <input
                             type="text"
@@ -115,13 +115,13 @@ export default function EditScheduledStreamModal({ stream, categories, onClose }
                         />
                         <div className="flex justify-between mt-1">
                             {errors.description ? <p className={errorClass}>{errors.description}</p> : <span />}
-                            <span className="text-[10px] text-[#9B91A7]">{data.description.length}/1000</span>
+                            <span className="text-[10px] text-[#8A91A3]">{data.description.length}/1000</span>
                         </div>
                     </div>
 
                     <div>
                         <label className={labelClass}>
-                            Broadcast Date & Time <span className="text-[#EF4444]">*</span>
+                            Broadcast Date & Time <span className="text-[#F87171]">*</span>
                         </label>
                         <input
                             type="datetime-local"
@@ -176,8 +176,8 @@ export default function EditScheduledStreamModal({ stream, categories, onClose }
                                     onClick={() => setData('visibility', vis)}
                                     className={`py-2 rounded-xl text-xs font-bold capitalize border transition ${
                                         data.visibility === vis
-                                            ? 'bg-[#EDE3FF] border-[#7C3AED] text-[#7C3AED]'
-                                            : 'bg-[#FAF8FF] border-[#E9DDFB] text-[#746783] hover:border-[#C084FC]'
+                                            ? 'bg-[#2A2140] border-[#7C3AED] text-[#A78BFA]'
+                                            : 'bg-[#0D0F14] border-[#232733] text-[#9AA1B2] hover:border-[#C084FC]'
                                     }`}
                                 >
                                     {vis}
@@ -186,16 +186,16 @@ export default function EditScheduledStreamModal({ stream, categories, onClose }
                         </div>
                     </div>
 
-                    <label className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#FAF8FF] border border-[#E9DDFB] cursor-pointer">
+                    <label className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#0D0F14] border border-[#232733] cursor-pointer">
                         <span className="text-xs">
-                            <span className="block font-bold text-[#211533]">Save past broadcast (VOD recording)</span>
-                            <span className="text-[#746783]">Publish the recording to your Videos tab after the stream ends.</span>
+                            <span className="block font-bold text-[#ECEEF3]">Save past broadcast (VOD recording)</span>
+                            <span className="text-[#9AA1B2]">Publish the recording to your Videos tab after the stream ends.</span>
                         </span>
                         <input
                             type="checkbox"
                             checked={data.recording_enabled}
                             onChange={(e) => setData('recording_enabled', e.target.checked)}
-                            className="h-4 w-4 rounded text-[#7C3AED] shrink-0"
+                            className="h-4 w-4 rounded text-[#A78BFA] shrink-0"
                         />
                     </label>
 
@@ -214,14 +214,14 @@ export default function EditScheduledStreamModal({ stream, categories, onClose }
                         <button
                             type="button"
                             onClick={onClose}
-                            className="px-4 py-2.5 rounded-xl bg-[#F5F0FF] hover:bg-[#EDE3FF] text-[#211533] text-sm font-bold transition"
+                            className="px-4 py-2.5 rounded-xl bg-[#181B23] hover:bg-[#2A2140] text-[#ECEEF3] text-sm font-bold transition"
                         >
                             Cancel
                         </button>
                         <button
                             type="submit"
                             disabled={processing}
-                            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] disabled:opacity-60 text-white text-sm font-bold shadow-md shadow-[#7C3AED]/30 transition"
+                            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] disabled:opacity-60 text-white text-sm font-bold shadow-md transition"
                         >
                             <Save className="w-4 h-4" />
                             {processing ? 'Saving...' : 'Save Changes'}

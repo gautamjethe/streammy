@@ -6,10 +6,10 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
  * Every chart has a hover/focus tooltip and a "Show as table" view, so no value depends on hover.
  */
 
-const SERIES = '#7C3AED';
-const GRID = '#F0EAFB';
-const AXIS_TEXT = '#9B91A7';
-const TEXT = '#211533';
+const SERIES = '#A78BFA';
+const GRID = '#232733';
+const AXIS_TEXT = '#8A91A3';
+const TEXT = '#ECEEF3';
 
 export interface Point {
     x: number;
@@ -54,21 +54,21 @@ interface TableProps {
 function ChartTable({ caption, columns, rows }: TableProps) {
     return (
         <details className="mt-2 text-xs">
-            <summary className="cursor-pointer select-none font-semibold text-[#7C3AED] w-fit">Show as table</summary>
-            <div className="mt-2 max-h-64 overflow-auto rounded-xl border border-[#F0EAFB]">
+            <summary className="cursor-pointer select-none font-semibold text-[#A78BFA] w-fit">Show as table</summary>
+            <div className="mt-2 max-h-64 overflow-auto rounded-xl border border-[#1C1F28]">
                 <table className="w-full text-left">
                     <caption className="sr-only">{caption}</caption>
-                    <thead className="bg-[#FAF8FF] sticky top-0">
+                    <thead className="bg-[#0D0F14] sticky top-0">
                         <tr>
-                            <th scope="col" className="px-3 py-1.5 font-bold text-[#746783]">{columns[0]}</th>
-                            <th scope="col" className="px-3 py-1.5 font-bold text-[#746783] text-right">{columns[1]}</th>
+                            <th scope="col" className="px-3 py-1.5 font-bold text-[#9AA1B2]">{columns[0]}</th>
+                            <th scope="col" className="px-3 py-1.5 font-bold text-[#9AA1B2] text-right">{columns[1]}</th>
                         </tr>
                     </thead>
                     <tbody>
                         {rows.map(([a, b], i) => (
-                            <tr key={i} className="border-t border-[#F5F0FF]">
-                                <td className="px-3 py-1 text-[#211533]">{a}</td>
-                                <td className="px-3 py-1 text-[#211533] text-right tabular-nums">{b}</td>
+                            <tr key={i} className="border-t border-[#1C1F28]">
+                                <td className="px-3 py-1 text-[#ECEEF3]">{a}</td>
+                                <td className="px-3 py-1 text-[#ECEEF3] text-right tabular-nums">{b}</td>
                             </tr>
                         ))}
                     </tbody>
@@ -83,12 +83,12 @@ function Tooltip({ left, top, value, label, width }: { left: number; top: number
     const flip = left > width - 140;
     return (
         <div
-            className="pointer-events-none absolute z-10 rounded-lg bg-white border border-[#E9DDFB] shadow-lg px-2.5 py-1.5 text-xs whitespace-nowrap"
+            className="pointer-events-none absolute z-10 rounded-lg bg-[#12141A] border border-[#232733] shadow-lg px-2.5 py-1.5 text-xs whitespace-nowrap"
             style={{ left, top, transform: `translate(${flip ? 'calc(-100% - 10px)' : '10px'}, -50%)` }}
             role="status"
         >
-            <div className="font-extrabold text-[#211533] tabular-nums">{value}</div>
-            <div className="text-[#746783]">{label}</div>
+            <div className="font-bold text-[#ECEEF3] tabular-nums">{value}</div>
+            <div className="text-[#9AA1B2]">{label}</div>
         </div>
     );
 }
@@ -190,7 +190,7 @@ export function AreaChart({ points, formatX, formatY, title, columns, height = 2
                 {p && (
                     <>
                         <line x1={sx(p.x)} x2={sx(p.x)} y1={PAD.top} y2={PAD.top + plotH} stroke={AXIS_TEXT} strokeWidth={1} />
-                        <circle cx={sx(p.x)} cy={sy(p.y)} r={4.5} fill={SERIES} stroke="#fff" strokeWidth={2} />
+                        <circle cx={sx(p.x)} cy={sy(p.y)} r={4.5} fill={SERIES} stroke="#12141A" strokeWidth={2} />
                     </>
                 )}
             </svg>
@@ -281,7 +281,7 @@ export function RankedBars({ items, formatValue, title }: { items: { label: stri
                         <span className="font-semibold truncate" style={{ color: TEXT }}>{item.label}</span>
                         <span className="font-bold tabular-nums shrink-0" style={{ color: TEXT }}>{formatValue(item.value)}</span>
                     </div>
-                    <div className="h-2 rounded-full bg-[#F5F0FF]">
+                    <div className="h-2 rounded-full bg-[#181B23]">
                         <div className="h-2 rounded-full" style={{ width: `${(item.value / max) * 100}%`, backgroundColor: SERIES }} />
                     </div>
                 </li>

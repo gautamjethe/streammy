@@ -92,14 +92,14 @@ export default function AdminUsers({ users, filters }: AdminUsersProps) {
 
             <div className="space-y-6">
                 {/* Search & Filter Header */}
-                <div className="bg-white rounded-3xl border border-[#E9DDFB] p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
-                        <div className="p-2.5 rounded-xl bg-[#EDE3FF] text-[#7C3AED]">
+                        <div className="p-2.5 rounded-xl bg-[#2A2140] text-[#A78BFA]">
                             <Users className="w-5 h-5" />
                         </div>
                         <div>
-                            <h2 className="text-lg font-extrabold text-[#211533]">All Accounts ({users.total})</h2>
-                            <p className="text-xs text-[#746783]">Search, filter roles, suspend or ban user accounts.</p>
+                            <h2 className="text-lg font-bold text-[#ECEEF3]">All Accounts ({users.total})</h2>
+                            <p className="text-xs text-[#9AA1B2]">Search, filter roles, suspend or ban user accounts.</p>
                         </div>
                     </div>
 
@@ -110,7 +110,7 @@ export default function AdminUsers({ users, filters }: AdminUsersProps) {
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             onKeyDown={(e) => e.key === 'Enter' && applySearch()}
-                            className="px-3.5 py-2 text-xs bg-[#FAF8FF] border border-[#E9DDFB] rounded-xl focus:ring-2 focus:ring-[#7C3AED]"
+                            className="px-3.5 py-2 text-xs bg-[#0D0F14] border border-[#232733] rounded-xl focus:ring-2 focus:ring-[#7C3AED]"
                         />
                         <button
                             onClick={applySearch}
@@ -122,10 +122,10 @@ export default function AdminUsers({ users, filters }: AdminUsersProps) {
                 </div>
 
                 {/* Users Table */}
-                <div className="bg-white rounded-3xl border border-[#E9DDFB] shadow-sm overflow-hidden">
+                <div className="bg-[#12141A] rounded-2xl border border-[#232733] shadow-sm overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs">
-                            <thead className="bg-[#FAF8FF] text-[#211533] uppercase font-bold border-b border-[#E9DDFB]">
+                            <thead className="bg-[#0D0F14] text-[#ECEEF3] uppercase font-bold border-b border-[#232733]">
                                 <tr>
                                     <th className="py-3 px-4">User</th>
                                     <th className="py-3 px-4">Email</th>
@@ -135,9 +135,9 @@ export default function AdminUsers({ users, filters }: AdminUsersProps) {
                                     <th className="py-3 px-4 text-right">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#F5F0FF]">
+                            <tbody className="divide-y divide-[#1C1F28]">
                                 {users.data.map((u) => (
-                                    <tr key={u.id} className="hover:bg-[#FAF8FF] transition">
+                                    <tr key={u.id} className="hover:bg-[#0D0F14] transition">
                                         <td className="py-3 px-4">
                                             <div className="flex items-center gap-3">
                                                 <img
@@ -146,20 +146,20 @@ export default function AdminUsers({ users, filters }: AdminUsersProps) {
                                                     className="w-8 h-8 rounded-full object-cover"
                                                 />
                                                 <div>
-                                                    <h4 className="font-bold text-xs text-[#211533]">{u.name}</h4>
-                                                    <p className="text-[10px] text-[#746783]">@{u.username}</p>
+                                                    <h4 className="font-bold text-xs text-[#ECEEF3]">{u.name}</h4>
+                                                    <p className="text-[10px] text-[#9AA1B2]">@{u.username}</p>
                                                 </div>
                                             </div>
                                         </td>
-                                        <td className="py-3 px-4 text-[#746783]">{u.email}</td>
+                                        <td className="py-3 px-4 text-[#9AA1B2]">{u.email}</td>
                                         <td className="py-3 px-4">
-                                            <span className="px-2.5 py-0.5 rounded-full bg-[#EDE3FF] text-[#7C3AED] font-bold text-[10px] uppercase">
+                                            <span className="px-2.5 py-0.5 rounded-full bg-[#2A2140] text-[#A78BFA] font-bold text-[10px] uppercase">
                                                 {u.role.replace('_', ' ')}
                                             </span>
                                         </td>
                                         <td className="py-3 px-4">
                                             {u.is_banned ? (
-                                                <span className="px-2 py-0.5 rounded bg-[#EF4444]/10 text-[#EF4444] font-bold text-[10px]">
+                                                <span className="px-2 py-0.5 rounded bg-[#EF4444]/10 text-[#F87171] font-bold text-[10px]">
                                                     Banned
                                                 </span>
                                             ) : u.is_suspended ? (
@@ -167,12 +167,12 @@ export default function AdminUsers({ users, filters }: AdminUsersProps) {
                                                     Suspended
                                                 </span>
                                             ) : (
-                                                <span className="px-2 py-0.5 rounded bg-[#16A34A]/10 text-[#16A34A] font-bold text-[10px]">
+                                                <span className="px-2 py-0.5 rounded bg-[#16A34A]/10 text-[#4ADE80] font-bold text-[10px]">
                                                     Active
                                                 </span>
                                             )}
                                         </td>
-                                        <td className="py-3 px-4 text-[#746783]">
+                                        <td className="py-3 px-4 text-[#9AA1B2]">
                                             {new Date(u.created_at).toLocaleDateString()}
                                         </td>
                                         <td className="py-3 px-4 text-right">
@@ -181,7 +181,7 @@ export default function AdminUsers({ users, filters }: AdminUsersProps) {
                                                     onClick={() => handleToggleSuspend(u)}
                                                     className={`px-2.5 py-1 rounded-xl text-xs font-bold transition border ${
                                                         u.is_suspended
-                                                            ? 'bg-[#16A34A]/10 text-[#16A34A] border-[#16A34A]/20 hover:bg-[#16A34A]/20'
+                                                            ? 'bg-[#16A34A]/10 text-[#4ADE80] border-[#16A34A]/20 hover:bg-[#16A34A]/20'
                                                             : 'bg-[#F59E0B]/10 text-[#F59E0B] border-[#F59E0B]/20 hover:bg-[#F59E0B]/20'
                                                     }`}
                                                     title={u.is_suspended ? 'Unsuspend User Account' : 'Suspend Broadcast & User Permissions'}
@@ -191,14 +191,14 @@ export default function AdminUsers({ users, filters }: AdminUsersProps) {
 
                                                 <button
                                                     onClick={() => openEditModal(u)}
-                                                    className="px-2.5 py-1 bg-[#F5F0FF] border border-[#E9DDFB] hover:bg-[#EDE3FF] text-[#7C3AED] font-bold rounded-xl text-xs transition"
+                                                    className="px-2.5 py-1 bg-[#181B23] border border-[#232733] hover:bg-[#2A2140] text-[#A78BFA] font-bold rounded-xl text-xs transition"
                                                 >
                                                     Edit
                                                 </button>
 
                                                 <button
                                                     onClick={() => handleDeleteUser(u)}
-                                                    className="p-1.5 rounded-xl bg-white border border-[#EF4444]/20 hover:bg-[#EF4444]/10 text-[#EF4444] transition"
+                                                    className="p-1.5 rounded-xl bg-[#12141A] border border-[#EF4444]/20 hover:bg-[#EF4444]/10 text-[#F87171] transition"
                                                     title="Permanently Delete User"
                                                 >
                                                     <Trash2 className="w-3.5 h-3.5" />
@@ -216,20 +216,20 @@ export default function AdminUsers({ users, filters }: AdminUsersProps) {
             {/* Modal: Edit User Role & Account Status */}
             {selectedUser && (
                 <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                    <div className="bg-white rounded-3xl border border-[#E9DDFB] p-6 max-w-md w-full shadow-2xl animate-in zoom-in-95 space-y-4">
-                        <h3 className="font-extrabold text-base text-[#211533]">
+                    <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 max-w-md w-full shadow-2xl animate-in zoom-in-95 space-y-4">
+                        <h3 className="font-bold text-base text-[#ECEEF3]">
                             Edit Account: @{selectedUser.username}
                         </h3>
 
                         <form onSubmit={handleSaveUser} className="space-y-4 text-xs">
                             <div>
-                                <label className="block font-bold text-[#211533] uppercase mb-1">
+                                <label className="block font-bold text-[#ECEEF3] uppercase mb-1">
                                     Assigned Role
                                 </label>
                                 <select
                                     value={roleInput}
                                     onChange={(e) => setRoleInput(e.target.value as User['role'])}
-                                    className="w-full px-3 py-2 bg-[#FAF8FF] border border-[#E9DDFB] rounded-xl font-bold text-[#7C3AED]"
+                                    className="w-full px-3 py-2 bg-[#0D0F14] border border-[#232733] rounded-xl font-bold text-[#A78BFA]"
                                 >
                                     <option value="super_admin">Super Admin</option>
                                     <option value="admin">Admin</option>
@@ -240,32 +240,32 @@ export default function AdminUsers({ users, filters }: AdminUsersProps) {
                             </div>
 
                             <div className="space-y-2 pt-2">
-                                <label className="flex items-center gap-2 cursor-pointer font-semibold text-[#211533]">
+                                <label className="flex items-center gap-2 cursor-pointer font-semibold text-[#ECEEF3]">
                                     <input
                                         type="checkbox"
                                         checked={isSuspended}
                                         onChange={(e) => setIsSuspended(e.target.checked)}
-                                        className="rounded border-[#E9DDFB] text-[#F59E0B] focus:ring-[#F59E0B]"
+                                        className="rounded border-[#232733] text-[#F59E0B] focus:ring-[#F59E0B]"
                                     />
                                     <span>Suspend Broadcast & Account Permissions</span>
                                 </label>
 
-                                <label className="flex items-center gap-2 cursor-pointer font-semibold text-[#EF4444]">
+                                <label className="flex items-center gap-2 cursor-pointer font-semibold text-[#F87171]">
                                     <input
                                         type="checkbox"
                                         checked={isBanned}
                                         onChange={(e) => setIsBanned(e.target.checked)}
-                                        className="rounded border-[#E9DDFB] text-[#EF4444] focus:ring-[#EF4444]"
+                                        className="rounded border-[#232733] text-[#F87171] focus:ring-[#EF4444]"
                                     />
                                     <span>Permanently Ban Account from StreamVerse</span>
                                 </label>
                             </div>
 
-                            <div className="flex items-center justify-between pt-4 border-t border-[#F5F0FF]">
+                            <div className="flex items-center justify-between pt-4 border-t border-[#1C1F28]">
                                 <button
                                     type="button"
                                     onClick={() => handleDeleteUser(selectedUser)}
-                                    className="px-3 py-1.5 rounded-xl border border-[#EF4444]/20 bg-[#EF4444]/10 hover:bg-[#EF4444]/20 text-[#EF4444] font-bold text-xs transition flex items-center gap-1.5"
+                                    className="px-3 py-1.5 rounded-xl border border-[#EF4444]/20 bg-[#EF4444]/10 hover:bg-[#EF4444]/20 text-[#F87171] font-bold text-xs transition flex items-center gap-1.5"
                                 >
                                     <Trash2 className="w-3.5 h-3.5" />
                                     <span>Delete Account</span>
@@ -275,7 +275,7 @@ export default function AdminUsers({ users, filters }: AdminUsersProps) {
                                     <button
                                         type="button"
                                         onClick={() => setSelectedUser(null)}
-                                        className="px-4 py-2 font-semibold text-[#746783]"
+                                        className="px-4 py-2 font-semibold text-[#9AA1B2]"
                                     >
                                         Cancel
                                     </button>

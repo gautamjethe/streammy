@@ -1,17 +1,19 @@
 import React, { useState } from 'react';
 import { Link, usePage, router } from '@inertiajs/react';
 import { Stream, PageProps } from '@/types';
-import { Eye, Heart, CalendarClock } from 'lucide-react';
+import { Eye, Heart, CalendarClock, Radio } from 'lucide-react';
 
 interface StreamCardProps {
     stream: Stream;
     onFollowToggle?: (channelId: number) => void;
+    // Whether the viewer already follows this channel (so the button starts in the right state)
+    initiallyFollowed?: boolean;
 }
 
-export default function StreamCard({ stream, onFollowToggle }: StreamCardProps) {
+export default function StreamCard({ stream, onFollowToggle, initiallyFollowed = false }: StreamCardProps) {
     const { auth } = usePage<PageProps>().props;
     const channel = stream.channel;
-    const [isFollowed, setIsFollowed] = useState(false);
+    const [isFollowed, setIsFollowed] = useState(initiallyFollowed);
 
     const viewersFormatted = stream.current_viewers >= 1000
         ? `${(stream.current_viewers / 1000).toFixed(1)}K`
@@ -58,106 +60,105 @@ export default function StreamCard({ stream, onFollowToggle }: StreamCardProps) 
         : (channel?.slug ? `/stream/${channel.slug}` : `/stream/${stream.id}`);
 
     return (
-        <div className="group flex flex-col bg-white rounded-2xl border border-[#E9DDFB] overflow-hidden hover:shadow-lg hover:border-[#C084FC]/60 transition-all duration-200">
-            {/* Thumbnail Preview */}
+        <div className="group flex flex-col min-w-0">
+            {/* Thumbnail */}
             <Link
                 href={streamUrl}
-                className="relative aspect-video w-full overflow-hidden bg-black block"
+                className="relative aspect-video w-full overflow-hidden rounded-xl bg-[#0D0F14] border border-[#232733] group-hover:border-[#7C3AED] transition-colors block"
             >
-                <img
-                    src={stream.thumbnail_url || 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&auto=format&fit=crop&q=80'}
-                    alt={stream.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    loading="lazy"
-                />
-
-                {/* Top-Left: Red LIVE Pill Badge */}
-                {stream.is_live && (
-                    <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EF4444] text-white text-[10px] font-extrabold uppercase shadow-sm">
-                        <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                        LIVE
-                    </div>
-                )}
-
-                {/* Top-Left: purple UPCOMING pill for scheduled streams */}
-                {isUpcoming && (
-                    <div className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#7C3AED] text-white text-[10px] font-extrabold uppercase shadow-sm">
-                        Upcoming
-                    </div>
-                )}
-
-                {/* Top-Right: when it starts (upcoming) or the dark translucent viewer badge */}
-                {isUpcoming ? (
-                    <div className="absolute top-2 right-2 flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-sm text-white text-[10px] font-semibold shadow-sm">
-                        <CalendarClock className="w-3 h-3 text-[#EDE3FF]" />
-                        <span>{scheduledLabel}</span>
-                    </div>
+                {stream.thumbnail_url ? (
+                    <img
+                        src={stream.thumbnail_url}
+                        alt={stream.title}
+                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                        loading="lazy"
+                    />
                 ) : (
-                    <div className="absolute top-2 right-2 flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-sm text-white text-[10px] font-semibold shadow-sm">
-                        <Eye className="w-3 h-3 text-[#EDE3FF]" />
-                        <span>{viewersFormatted}</span>
+                    <div className="w-full h-full flex items-center justify-center bg-[#12141A]">
+                        <Radio className="w-8 h-8 text-[#3A3F4E]" />
                     </div>
+                )}
+
+                {stream.is_live && (
+                    <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-[#DC2626] text-white text-[10px] font-bold uppercase tracking-wide">
+                        Live
+                    </span>
+                )}
+                {isUpcoming && (
+                    <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-[#7C3AED] text-white text-[10px] font-bold uppercase tracking-wide">
+                        Upcoming
+                    </span>
+                )}
+
+                {isUpcoming ? (
+                    <span className="absolute bottom-2 left-2 flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/70 text-white text-[11px] font-medium">
+                        <CalendarClock className="w-3 h-3" />
+                        {scheduledLabel}
+                    </span>
+                ) : (
+                    <span className="absolute bottom-2 left-2 flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/70 text-white text-[11px] font-medium">
+                        <Eye className="w-3 h-3" />
+                        {viewersFormatted} {stream.current_viewers === 1 ? 'viewer' : 'viewers'}
+                    </span>
                 )}
             </Link>
 
-            {/* Info Area */}
-            <div className="p-3 space-y-2.5">
-                {/* Top Row: Avatar + Title & Broadcaster */}
-                <div className="flex items-start gap-2.5">
-                    <Link href={`/channel/${channel?.slug}`} className="shrink-0 mt-0.5">
+            {/* Info */}
+            <div className="flex items-start gap-2.5 pt-2.5">
+                <Link href={`/channel/${channel?.slug}`} className="shrink-0">
+                    {channel?.avatar_url ? (
                         <img
-                            src={channel?.avatar_url || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80'}
+                            src={channel.avatar_url}
                             alt={channel?.name}
-                            className="w-8 h-8 rounded-full object-cover ring-1 ring-[#E9DDFB] group-hover:ring-[#7C3AED] transition"
+                            className="w-9 h-9 rounded-full object-cover border border-[#232733]"
                         />
-                    </Link>
-
-                    <div className="flex-1 min-w-0">
-                        <Link
-                            href={streamUrl}
-                            className="block font-bold text-xs text-[#211533] group-hover:text-[#7C3AED] transition truncate leading-snug"
-                            title={stream.title}
-                        >
-                            {stream.title}
-                        </Link>
-
-                        <Link
-                            href={`/channel/${channel?.slug}`}
-                            className="block text-[11px] text-[#746783] hover:text-[#211533] transition truncate leading-snug"
-                        >
-                            {channel?.name}
-                        </Link>
-                    </div>
-                </div>
-
-                {/* Bottom Row: Category Tag & Follow Button */}
-                <div className="flex items-center justify-between gap-2 pt-0.5">
-                    {stream.category ? (
-                        <Link
-                            href={`/category/${stream.category.slug}`}
-                            className="inline-block text-[10px] font-semibold text-[#7C3AED] bg-[#F5F0FF] hover:bg-[#EDE3FF] px-2.5 py-0.5 rounded-md border border-[#E9DDFB]/60 transition truncate max-w-[120px]"
-                        >
-                            {stream.category.name}
-                        </Link>
                     ) : (
-                        <span className="text-[10px] text-[#9B91A7] italic">General</span>
+                        <span className="w-9 h-9 rounded-full bg-[#2A2140] text-[#C4B5FD] text-sm font-bold flex items-center justify-center">
+                            {(channel?.name ?? '?').charAt(0).toUpperCase()}
+                        </span>
                     )}
+                </Link>
 
-                    {/* Follow Button - only show if NOT owner */}
-                    {(!auth.user || !isOwner) && (
-                        <button
-                            onClick={handleFollow}
-                            type="button"
-                            className={`px-3 py-1 rounded-full text-[10px] font-bold flex items-center gap-1 transition shadow-sm hover:scale-105 ${
-                                isFollowed
-                                    ? 'bg-[#EDE3FF] text-[#7C3AED] border border-[#C084FC]'
-                                    : 'bg-[#7C3AED] hover:bg-[#6D28D9] text-white'
-                            }`}
-                        >
-                            <Heart className={`w-2.5 h-2.5 ${isFollowed ? 'fill-[#7C3AED]' : 'fill-white'}`} />
-                            <span>{isFollowed ? 'Following' : 'Follow'}</span>
-                        </button>
-                    )}
+                <div className="flex-1 min-w-0">
+                    <Link
+                        href={streamUrl}
+                        className="block font-semibold text-sm text-[#ECEEF3] group-hover:text-[#A78BFA] transition truncate"
+                        title={stream.title}
+                    >
+                        {stream.title}
+                    </Link>
+                    <Link
+                        href={`/channel/${channel?.slug}`}
+                        className="block text-xs text-[#9AA1B2] hover:text-[#ECEEF3] transition truncate mt-0.5"
+                    >
+                        {channel?.name}
+                    </Link>
+                    <div className="flex items-center gap-2 mt-1.5">
+                        {stream.category ? (
+                            <Link
+                                href={`/category/${stream.category.slug}`}
+                                className="text-[11px] font-medium text-[#9AA1B2] bg-[#181B23] hover:bg-[#232733] hover:text-[#ECEEF3] px-2 py-0.5 rounded-full border border-[#232733] transition truncate max-w-[140px]"
+                            >
+                                {stream.category.name}
+                            </Link>
+                        ) : null}
+
+                        {(!auth.user || !isOwner) && (
+                            <button
+                                onClick={handleFollow}
+                                type="button"
+                                aria-pressed={isFollowed}
+                                className={`ml-auto shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-semibold flex items-center gap-1 border transition ${
+                                    isFollowed
+                                        ? 'bg-[#2A2140] text-[#C4B5FD] border-[#7C3AED]/60'
+                                        : 'bg-transparent text-[#9AA1B2] border-[#2A2F3C] hover:text-[#ECEEF3] hover:border-[#7C3AED]'
+                                }`}
+                            >
+                                <Heart className={`w-3 h-3 ${isFollowed ? 'fill-[#C4B5FD]' : ''}`} />
+                                {isFollowed ? 'Following' : 'Follow'}
+                            </button>
+                        )}
+                    </div>
                 </div>
             </div>
         </div>

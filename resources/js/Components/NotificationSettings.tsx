@@ -59,55 +59,55 @@ export default function NotificationSettings({ notifyLiveEmail, notifyLivePush, 
             aria-checked={checked}
             disabled={disabled}
             onClick={onChange}
-            className={`relative w-11 h-6 rounded-full transition shrink-0 disabled:opacity-50 ${checked ? 'bg-[#7C3AED]' : 'bg-[#E9DDFB]'}`}
+            className={`relative w-11 h-6 rounded-full transition shrink-0 disabled:opacity-50 ${checked ? 'bg-[#7C3AED]' : 'bg-[#232733]'}`}
         >
             <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-5' : ''}`} />
         </button>
     );
 
     return (
-        <div className="bg-white rounded-3xl border border-[#E9DDFB] p-6 md:p-8 shadow-sm space-y-5">
-            <div className="flex items-center gap-3 pb-4 border-b border-[#F5F0FF]">
-                <div className="p-2.5 rounded-xl bg-[#EDE3FF] text-[#7C3AED]">
+        <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 md:p-8 shadow-sm space-y-5">
+            <div className="flex items-center gap-3 pb-4 border-b border-[#1C1F28]">
+                <div className="p-2.5 rounded-xl bg-[#2A2140] text-[#A78BFA]">
                     <Bell className="w-5 h-5" />
                 </div>
                 <div>
-                    <h2 className="text-lg font-extrabold text-[#211533]">Go-Live Alerts</h2>
-                    <p className="text-xs text-[#746783]">
+                    <h2 className="text-lg font-bold text-[#ECEEF3]">Go-Live Alerts</h2>
+                    <p className="text-xs text-[#9AA1B2]">
                         Get told when a channel you follow starts streaming. Mute a single channel with the bell next to its Follow button.
                     </p>
                 </div>
             </div>
 
             <div className="flex items-center gap-4">
-                <Mail className="w-5 h-5 text-[#7C3AED] shrink-0" />
+                <Mail className="w-5 h-5 text-[#A78BFA] shrink-0" />
                 <div className="flex-1">
-                    <p className="text-sm font-bold text-[#211533]">Email</p>
-                    <p className="text-xs text-[#746783]">One email each time a followed channel goes live.</p>
+                    <p className="text-sm font-bold text-[#ECEEF3]">Email</p>
+                    <p className="text-xs text-[#9AA1B2]">One email each time a followed channel goes live.</p>
                 </div>
                 <Toggle checked={form.data.notify_live_email} disabled={form.processing} onChange={() => save({ notify_live_email: !form.data.notify_live_email })} />
             </div>
 
             <div className="flex items-center gap-4">
-                <MonitorSmartphone className="w-5 h-5 text-[#7C3AED] shrink-0" />
+                <MonitorSmartphone className="w-5 h-5 text-[#A78BFA] shrink-0" />
                 <div className="flex-1">
-                    <p className="text-sm font-bold text-[#211533]">Browser notifications</p>
-                    <p className="text-xs text-[#746783]">Pop-up alerts on every browser where you turn them on, even when the site is closed.</p>
+                    <p className="text-sm font-bold text-[#ECEEF3]">Browser notifications</p>
+                    <p className="text-xs text-[#9AA1B2]">Pop-up alerts on every browser where you turn them on, even when the site is closed.</p>
                 </div>
                 <Toggle checked={form.data.notify_live_push} disabled={form.processing} onChange={() => save({ notify_live_push: !form.data.notify_live_push })} />
             </div>
 
             {form.data.notify_live_push && (
-                <div className="ml-9 p-3 rounded-2xl bg-[#FAF8FF] border border-[#E9DDFB] text-xs space-y-2">
+                <div className="ml-9 p-3 rounded-2xl bg-[#0D0F14] border border-[#232733] text-xs space-y-2">
                     {!pushConfigured || !webPushPublicKey ? (
-                        <p className="text-[#746783]">Browser notifications are not set up on this server yet.</p>
+                        <p className="text-[#9AA1B2]">Browser notifications are not set up on this server yet.</p>
                     ) : !supported ? (
-                        <p className="text-[#746783]">This browser does not support push notifications.</p>
+                        <p className="text-[#9AA1B2]">This browser does not support push notifications.</p>
                     ) : blocked ? (
-                        <p className="text-[#EF4444] font-semibold">Notifications are blocked for this site. Allow them in your browser's site settings.</p>
+                        <p className="text-[#F87171] font-semibold">Notifications are blocked for this site. Allow them in your browser's site settings.</p>
                     ) : (
                         <div className="flex items-center gap-3">
-                            <span className="flex-1 text-[#211533] font-semibold">
+                            <span className="flex-1 text-[#ECEEF3] font-semibold">
                                 {browserSubscribed ? 'On for this browser.' : 'Not on for this browser yet.'}
                             </span>
                             <button
@@ -116,7 +116,7 @@ export default function NotificationSettings({ notifyLiveEmail, notifyLivePush, 
                                 disabled={pushBusy}
                                 className={
                                     browserSubscribed
-                                        ? 'px-3 py-1.5 bg-white border border-[#E9DDFB] text-[#746783] rounded-xl font-bold hover:bg-[#F5F0FF] transition'
+                                        ? 'px-3 py-1.5 bg-[#12141A] border border-[#232733] text-[#9AA1B2] rounded-xl font-bold hover:bg-[#181B23] transition'
                                         : 'px-3 py-1.5 bg-gradient-primary text-white rounded-xl font-bold shadow-md hover:opacity-95 disabled:opacity-50 transition'
                                 }
                             >
@@ -124,7 +124,7 @@ export default function NotificationSettings({ notifyLiveEmail, notifyLivePush, 
                             </button>
                         </div>
                     )}
-                    {pushError && <p className="text-[#EF4444] font-semibold">{pushError}</p>}
+                    {pushError && <p className="text-[#F87171] font-semibold">{pushError}</p>}
                 </div>
             )}
         </div>

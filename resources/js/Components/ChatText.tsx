@@ -39,7 +39,7 @@ export default function ChatText({
     emotes,
     currentUsername,
     emoteSize = 28,
-    mentionClassName = 'font-bold text-[#7C3AED]',
+    mentionClassName = 'font-bold text-[#A78BFA]',
     selfMentionClassName = 'font-bold text-white bg-[#7C3AED] rounded px-1',
 }: ChatTextProps) {
     const me = currentUsername?.toLowerCase();

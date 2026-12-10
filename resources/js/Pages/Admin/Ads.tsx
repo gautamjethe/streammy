@@ -55,9 +55,9 @@ const ERROR_NAMES: Record<number, string> = {
     900: 'Unknown error',
 };
 
-const inputClass = 'w-full px-3.5 py-2.5 bg-[#FAF8FF] border border-[#E9DDFB] rounded-xl font-semibold';
-const labelClass = 'block font-bold text-[#211533] uppercase mb-1';
-const hintClass = 'text-[11px] text-[#746783] mt-1 font-medium normal-case';
+const inputClass = 'w-full px-3.5 py-2.5 bg-[#0D0F14] border border-[#232733] rounded-xl font-semibold';
+const labelClass = 'block font-bold text-[#ECEEF3] uppercase mb-1';
+const hintClass = 'text-[11px] text-[#9AA1B2] mt-1 font-medium normal-case';
 
 const fmt = (n: number) => n.toLocaleString();
 const pct = (n: number | null) => (n === null ? '—' : `${n}%`);
@@ -79,11 +79,11 @@ function Toggle({
                 type="checkbox"
                 checked={checked}
                 onChange={(e) => onChange(e.target.checked)}
-                className="mt-0.5 rounded text-[#7C3AED]"
+                className="mt-0.5 rounded text-[#A78BFA]"
             />
             <span>
-                <span className="font-bold text-[#211533]">{label}</span>
-                {hint && <span className="block text-[11px] text-[#746783] font-medium">{hint}</span>}
+                <span className="font-bold text-[#ECEEF3]">{label}</span>
+                {hint && <span className="block text-[11px] text-[#9AA1B2] font-medium">{hint}</span>}
             </span>
         </label>
     );
@@ -105,22 +105,22 @@ export default function AdminAds({ settings, analytics, range }: AdsPageProps) {
     const maxDaily = Math.max(1, ...analytics.daily.map((d) => d.requests));
 
     const stat = (label: string, value: string, sub?: string) => (
-        <div className="bg-[#FAF8FF] border border-[#E9DDFB] rounded-2xl p-4">
-            <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#746783]">{label}</p>
-            <p className="text-2xl font-black text-[#211533] mt-1">{value}</p>
-            {sub && <p className="text-[11px] text-[#746783] font-semibold mt-0.5">{sub}</p>}
+        <div className="bg-[#0D0F14] border border-[#232733] rounded-2xl p-4">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#9AA1B2]">{label}</p>
+            <p className="text-2xl font-black text-[#ECEEF3] mt-1">{value}</p>
+            {sub && <p className="text-[11px] text-[#9AA1B2] font-semibold mt-0.5">{sub}</p>}
         </div>
     );
 
     const placementRow = (name: string, c: EventCounts) => (
-        <tr key={name} className="border-t border-[#F5F0FF]">
-            <td className="py-2.5 pr-3 font-bold text-[#211533]">{name}</td>
+        <tr key={name} className="border-t border-[#1C1F28]">
+            <td className="py-2.5 pr-3 font-bold text-[#ECEEF3]">{name}</td>
             <td className="py-2.5 px-3 text-right tabular-nums">{fmt(c.request)}</td>
             <td className="py-2.5 px-3 text-right tabular-nums">{fmt(c.impression)}</td>
             <td className="py-2.5 px-3 text-right tabular-nums">{fmt(c.complete)}</td>
             <td className="py-2.5 px-3 text-right tabular-nums">{fmt(c.skip)}</td>
             <td className="py-2.5 px-3 text-right tabular-nums">{fmt(c.click)}</td>
-            <td className="py-2.5 pl-3 text-right tabular-nums text-[#EF4444]">{fmt(c.error)}</td>
+            <td className="py-2.5 pl-3 text-right tabular-nums text-[#F87171]">{fmt(c.error)}</td>
         </tr>
     );
 
@@ -128,20 +128,20 @@ export default function AdminAds({ settings, analytics, range }: AdsPageProps) {
         <AdminLayout title="Advertisements">
             <Head title="Admin - Advertisements" />
 
-            <div className="bg-white rounded-3xl border border-[#E9DDFB] p-6 md:p-8 shadow-sm max-w-4xl space-y-6">
-                <div className="flex items-center gap-3 pb-4 border-b border-[#F5F0FF]">
-                    <div className="p-2.5 rounded-xl bg-[#EDE3FF] text-[#7C3AED]">
+            <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 md:p-8 shadow-sm max-w-4xl space-y-6">
+                <div className="flex items-center gap-3 pb-4 border-b border-[#1C1F28]">
+                    <div className="p-2.5 rounded-xl bg-[#2A2140] text-[#A78BFA]">
                         <Megaphone className="w-5 h-5" />
                     </div>
                     <div className="flex-1">
-                        <h2 className="text-lg font-extrabold text-[#211533]">Video Advertising (VAST)</h2>
-                        <p className="text-xs text-[#746783]">
+                        <h2 className="text-lg font-bold text-[#ECEEF3]">Video Advertising (VAST)</h2>
+                        <p className="text-xs text-[#9AA1B2]">
                             Pre-roll and mid-roll ads on live streams from any VAST provider (HilltopAds, Google Ad Manager, and others).
                         </p>
                     </div>
                     <span
-                        className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
-                            settings.enabled ? 'bg-[#DCFCE7] text-[#16A34A]' : 'bg-[#F3F4F6] text-[#6B7280]'
+                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                            settings.enabled ? 'bg-[#0F2A1C] text-[#4ADE80]' : 'bg-[#1C1F28] text-[#9AA1B2]'
                         }`}
                     >
                         {settings.enabled ? 'Ads on' : 'Ads off'}
@@ -158,7 +158,7 @@ export default function AdminAds({ settings, analytics, range }: AdsPageProps) {
                             type="button"
                             onClick={() => setTab(key)}
                             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
-                                tab === key ? 'bg-[#7C3AED] text-white shadow' : 'bg-[#FAF8FF] text-[#746783] hover:bg-[#EDE3FF]'
+                                tab === key ? 'bg-[#7C3AED] text-white shadow' : 'bg-[#0D0F14] text-[#9AA1B2] hover:bg-[#2A2140]'
                             }`}
                         >
                             <Icon className="w-4 h-4" />
@@ -170,7 +170,7 @@ export default function AdminAds({ settings, analytics, range }: AdsPageProps) {
                 {tab === 'settings' && (
                     <form onSubmit={submit} className="space-y-6 text-xs">
                         {/* Master switch */}
-                        <div className="p-4 rounded-2xl bg-[#FAF8FF] border border-[#E9DDFB]">
+                        <div className="p-4 rounded-2xl bg-[#0D0F14] border border-[#232733]">
                             <Toggle
                                 checked={data.enabled}
                                 onChange={(v) => setData('enabled', v)}
@@ -181,7 +181,7 @@ export default function AdminAds({ settings, analytics, range }: AdsPageProps) {
 
                         {/* Pre-roll */}
                         <section className="space-y-3">
-                            <h3 className="text-sm font-extrabold text-[#211533]">Pre-roll</h3>
+                            <h3 className="text-sm font-bold text-[#ECEEF3]">Pre-roll</h3>
                             <Toggle
                                 checked={data.preroll_enabled}
                                 onChange={(v) => setData('preroll_enabled', v)}
@@ -196,7 +196,7 @@ export default function AdminAds({ settings, analytics, range }: AdsPageProps) {
                                     placeholder="https://example-adnetwork.com/vast?zone=1234"
                                     className={`${inputClass} font-mono`}
                                 />
-                                {errors.preroll_vast_url && <p className="text-[#EF4444] font-semibold mt-1">{errors.preroll_vast_url}</p>}
+                                {errors.preroll_vast_url && <p className="text-[#F87171] font-semibold mt-1">{errors.preroll_vast_url}</p>}
                                 <p className={hintClass}>
                                     The VAST tag from your ad provider. Must start with https://. Macros such as [TIMESTAMP], [CACHEBUSTER],
                                     [PAGEURL], [DOMAIN], [WIDTH] and [HEIGHT] are filled in automatically.
@@ -212,14 +212,14 @@ export default function AdminAds({ settings, analytics, range }: AdsPageProps) {
                                     onChange={num('preroll_cooldown_minutes')}
                                     className={inputClass}
                                 />
-                                {errors.preroll_cooldown_minutes && <p className="text-[#EF4444] font-semibold mt-1">{errors.preroll_cooldown_minutes}</p>}
+                                {errors.preroll_cooldown_minutes && <p className="text-[#F87171] font-semibold mt-1">{errors.preroll_cooldown_minutes}</p>}
                                 <p className={hintClass}>A viewer who just saw a pre-roll won't get another one for this long. 0 = every time.</p>
                             </div>
                         </section>
 
                         {/* Mid-roll */}
-                        <section className="space-y-3 pt-4 border-t border-[#F5F0FF]">
-                            <h3 className="text-sm font-extrabold text-[#211533]">Mid-roll</h3>
+                        <section className="space-y-3 pt-4 border-t border-[#1C1F28]">
+                            <h3 className="text-sm font-bold text-[#ECEEF3]">Mid-roll</h3>
                             <Toggle
                                 checked={data.midroll_enabled}
                                 onChange={(v) => setData('midroll_enabled', v)}
@@ -235,7 +235,7 @@ export default function AdminAds({ settings, analytics, range }: AdsPageProps) {
                                     placeholder="Leave empty to reuse the pre-roll URL"
                                     className={`${inputClass} font-mono`}
                                 />
-                                {errors.midroll_vast_url && <p className="text-[#EF4444] font-semibold mt-1">{errors.midroll_vast_url}</p>}
+                                {errors.midroll_vast_url && <p className="text-[#F87171] font-semibold mt-1">{errors.midroll_vast_url}</p>}
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
@@ -248,7 +248,7 @@ export default function AdminAds({ settings, analytics, range }: AdsPageProps) {
                                         onChange={num('midroll_interval_minutes')}
                                         className={inputClass}
                                     />
-                                    {errors.midroll_interval_minutes && <p className="text-[#EF4444] font-semibold mt-1">{errors.midroll_interval_minutes}</p>}
+                                    {errors.midroll_interval_minutes && <p className="text-[#F87171] font-semibold mt-1">{errors.midroll_interval_minutes}</p>}
                                     <p className={hintClass}>Counts only time the viewer is actually watching.</p>
                                 </div>
                                 <div>
@@ -261,14 +261,14 @@ export default function AdminAds({ settings, analytics, range }: AdsPageProps) {
                                         onChange={num('midroll_max_per_view')}
                                         className={inputClass}
                                     />
-                                    {errors.midroll_max_per_view && <p className="text-[#EF4444] font-semibold mt-1">{errors.midroll_max_per_view}</p>}
+                                    {errors.midroll_max_per_view && <p className="text-[#F87171] font-semibold mt-1">{errors.midroll_max_per_view}</p>}
                                 </div>
                             </div>
                         </section>
 
                         {/* Ad rules */}
-                        <section className="space-y-3 pt-4 border-t border-[#F5F0FF]">
-                            <h3 className="text-sm font-extrabold text-[#211533]">Ad rules</h3>
+                        <section className="space-y-3 pt-4 border-t border-[#1C1F28]">
+                            <h3 className="text-sm font-bold text-[#ECEEF3]">Ad rules</h3>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
                                     <label className={labelClass}>Max ad duration (seconds)</label>
@@ -280,7 +280,7 @@ export default function AdminAds({ settings, analytics, range }: AdsPageProps) {
                                         onChange={num('max_ad_duration')}
                                         className={inputClass}
                                     />
-                                    {errors.max_ad_duration && <p className="text-[#EF4444] font-semibold mt-1">{errors.max_ad_duration}</p>}
+                                    {errors.max_ad_duration && <p className="text-[#F87171] font-semibold mt-1">{errors.max_ad_duration}</p>}
                                     <p className={hintClass}>Longer ads are skipped and the stream starts straight away.</p>
                                 </div>
                                 <div>
@@ -293,7 +293,7 @@ export default function AdminAds({ settings, analytics, range }: AdsPageProps) {
                                         onChange={num('load_timeout')}
                                         className={inputClass}
                                     />
-                                    {errors.load_timeout && <p className="text-[#EF4444] font-semibold mt-1">{errors.load_timeout}</p>}
+                                    {errors.load_timeout && <p className="text-[#F87171] font-semibold mt-1">{errors.load_timeout}</p>}
                                     <p className={hintClass}>If the ad has not loaded by then, the viewer gets the stream instead.</p>
                                 </div>
                             </div>
@@ -330,7 +330,7 @@ export default function AdminAds({ settings, analytics, range }: AdsPageProps) {
                             </div>
                         </section>
 
-                        <div className="flex items-start gap-2 p-3 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E] font-medium">
+                        <div className="flex items-start gap-2 p-3 rounded-xl bg-[#2A2010] border border-[#4A3A12] text-[#FCD34D] font-medium">
                             <TriangleAlert className="w-4 h-4 shrink-0 mt-0.5" />
                             <p>
                                 If an ad fails to load, takes too long, or the provider has no ad to show, the stream plays normally and the
@@ -354,7 +354,7 @@ export default function AdminAds({ settings, analytics, range }: AdsPageProps) {
                 {tab === 'analytics' && (
                     <div className="space-y-6 text-xs">
                         <div className="flex items-center justify-between">
-                            <p className="text-[#746783] font-medium">Reported by viewers' players for the last {range} days.</p>
+                            <p className="text-[#9AA1B2] font-medium">Reported by viewers' players for the last {range} days.</p>
                             <div className="flex gap-1.5">
                                 {[7, 30, 90].map((d) => (
                                     <button
@@ -362,7 +362,7 @@ export default function AdminAds({ settings, analytics, range }: AdsPageProps) {
                                         type="button"
                                         onClick={() => router.get('/admin/ads', { range: d }, { preserveState: true, preserveScroll: true })}
                                         className={`px-3 py-1.5 rounded-lg font-bold ${
-                                            range === d ? 'bg-[#7C3AED] text-white' : 'bg-[#FAF8FF] text-[#746783] hover:bg-[#EDE3FF]'
+                                            range === d ? 'bg-[#7C3AED] text-white' : 'bg-[#0D0F14] text-[#9AA1B2] hover:bg-[#2A2140]'
                                         }`}
                                     >
                                         {d}d
@@ -385,7 +385,7 @@ export default function AdminAds({ settings, analytics, range }: AdsPageProps) {
                         <div className="overflow-x-auto">
                             <table className="w-full text-xs">
                                 <thead>
-                                    <tr className="text-[10px] uppercase tracking-wider text-[#746783]">
+                                    <tr className="text-[10px] uppercase tracking-wider text-[#9AA1B2]">
                                         <th className="text-left pb-2 pr-3">Placement</th>
                                         <th className="text-right pb-2 px-3">Requests</th>
                                         <th className="text-right pb-2 px-3">Impressions</th>
@@ -403,17 +403,17 @@ export default function AdminAds({ settings, analytics, range }: AdsPageProps) {
                         </div>
 
                         <div>
-                            <h3 className="text-sm font-extrabold text-[#211533] mb-2">Daily</h3>
+                            <h3 className="text-sm font-bold text-[#ECEEF3] mb-2">Daily</h3>
                             {analytics.daily.length === 0 ? (
-                                <p className="text-[#746783] font-medium">No ad activity in this period yet.</p>
+                                <p className="text-[#9AA1B2] font-medium">No ad activity in this period yet.</p>
                             ) : (
                                 <div className="space-y-1.5">
                                     {analytics.daily.map((d) => (
                                         <div key={d.day} className="flex items-center gap-3">
-                                            <span className="w-24 shrink-0 font-semibold text-[#746783] tabular-nums">{d.day}</span>
-                                            <div className="flex-1 h-5 bg-[#FAF8FF] rounded-md overflow-hidden relative">
+                                            <span className="w-24 shrink-0 font-semibold text-[#9AA1B2] tabular-nums">{d.day}</span>
+                                            <div className="flex-1 h-5 bg-[#0D0F14] rounded-md overflow-hidden relative">
                                                 <div
-                                                    className="absolute inset-y-0 left-0 bg-[#EDE3FF]"
+                                                    className="absolute inset-y-0 left-0 bg-[#2A2140]"
                                                     style={{ width: `${(d.requests / maxDaily) * 100}%` }}
                                                 />
                                                 <div
@@ -421,13 +421,13 @@ export default function AdminAds({ settings, analytics, range }: AdsPageProps) {
                                                     style={{ width: `${(d.impressions / maxDaily) * 100}%` }}
                                                 />
                                             </div>
-                                            <span className="w-44 shrink-0 text-right tabular-nums font-semibold text-[#211533]">
+                                            <span className="w-44 shrink-0 text-right tabular-nums font-semibold text-[#ECEEF3]">
                                                 {fmt(d.impressions)} / {fmt(d.requests)}
-                                                {d.errors > 0 && <span className="text-[#EF4444]"> · {fmt(d.errors)} err</span>}
+                                                {d.errors > 0 && <span className="text-[#F87171]"> · {fmt(d.errors)} err</span>}
                                             </span>
                                         </div>
                                     ))}
-                                    <p className="text-[11px] text-[#746783] font-medium pt-1">
+                                    <p className="text-[11px] text-[#9AA1B2] font-medium pt-1">
                                         Bars: impressions (dark) out of requests (light). Numbers read "impressions / requests".
                                     </p>
                                 </div>
@@ -436,20 +436,20 @@ export default function AdminAds({ settings, analytics, range }: AdsPageProps) {
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div>
-                                <h3 className="text-sm font-extrabold text-[#211533] mb-2">Errors</h3>
+                                <h3 className="text-sm font-bold text-[#ECEEF3] mb-2">Errors</h3>
                                 {analytics.errors.length === 0 ? (
-                                    <p className="text-[#746783] font-medium">No ad errors reported.</p>
+                                    <p className="text-[#9AA1B2] font-medium">No ad errors reported.</p>
                                 ) : (
                                     <ul className="space-y-2">
                                         {analytics.errors.map((e, i) => (
-                                            <li key={`${e.code}-${i}`} className="p-3 rounded-xl bg-[#FEF2F2] border border-[#FECACA]">
-                                                <div className="flex justify-between gap-3 font-bold text-[#991B1B]">
+                                            <li key={`${e.code}-${i}`} className="p-3 rounded-xl bg-[#2A1215] border border-[#4C1D1D]">
+                                                <div className="flex justify-between gap-3 font-bold text-[#FCA5A5]">
                                                     <span>
                                                         {e.code !== null ? `${e.code} · ${ERROR_NAMES[e.code] ?? 'Error'}` : 'Error'}
                                                     </span>
                                                     <span className="tabular-nums">{fmt(e.total)}</span>
                                                 </div>
-                                                {e.sample && <p className="text-[11px] text-[#B91C1C] mt-0.5 break-words">{e.sample}</p>}
+                                                {e.sample && <p className="text-[11px] text-[#F87171] mt-0.5 break-words">{e.sample}</p>}
                                             </li>
                                         ))}
                                     </ul>
@@ -457,15 +457,15 @@ export default function AdminAds({ settings, analytics, range }: AdsPageProps) {
                             </div>
 
                             <div>
-                                <h3 className="text-sm font-extrabold text-[#211533] mb-2">Top streams by impressions</h3>
+                                <h3 className="text-sm font-bold text-[#ECEEF3] mb-2">Top streams by impressions</h3>
                                 {analytics.topStreams.length === 0 ? (
-                                    <p className="text-[#746783] font-medium">No impressions yet.</p>
+                                    <p className="text-[#9AA1B2] font-medium">No impressions yet.</p>
                                 ) : (
                                     <ul className="space-y-2">
                                         {analytics.topStreams.map((s) => (
-                                            <li key={s.id} className="flex justify-between gap-3 p-3 rounded-xl bg-[#FAF8FF] border border-[#E9DDFB]">
-                                                <span className="font-bold text-[#211533] truncate">{s.title}</span>
-                                                <span className="font-extrabold text-[#7C3AED] tabular-nums">{fmt(Number(s.impressions))}</span>
+                                            <li key={s.id} className="flex justify-between gap-3 p-3 rounded-xl bg-[#0D0F14] border border-[#232733]">
+                                                <span className="font-bold text-[#ECEEF3] truncate">{s.title}</span>
+                                                <span className="font-bold text-[#A78BFA] tabular-nums">{fmt(Number(s.impressions))}</span>
                                             </li>
                                         ))}
                                     </ul>

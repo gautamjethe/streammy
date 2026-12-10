@@ -20,16 +20,28 @@ import {
     Share2,
     Check,
     Eye,
-    Radio,
     Clock,
-    Tag,
-    Shield,
     Users,
-    ChevronDown,
     Square,
     Settings,
     Play,
+    BadgeCheck,
 } from 'lucide-react';
+
+// Live uptime (h:mm:ss), ticking every second
+function Uptime({ since }: { since: string }) {
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        const t = setInterval(() => setNow(Date.now()), 1000);
+        return () => clearInterval(t);
+    }, []);
+    const secs = Math.max(0, Math.floor((now - new Date(since).getTime()) / 1000));
+    const h = Math.floor(secs / 3600);
+    const m = Math.floor((secs % 3600) / 60);
+    const sec = secs % 60;
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return <span className="tabular-nums">{h}:{pad(m)}:{pad(sec)}</span>;
+}
 
 interface WatchProps {
     channel: Channel;
@@ -240,7 +252,7 @@ export default function Watch({
     };
 
     return (
-        <div className="min-h-screen bg-[#FAF8FF] text-[#211533] flex flex-col font-sans">
+        <div className="min-h-screen bg-[#0A0B0F] text-[#ECEEF3] flex flex-col font-sans">
             <Head title={`${channel.name} - Live Stream`} />
             <Navbar />
             <FlashMessage />
@@ -263,218 +275,207 @@ export default function Watch({
                             />
                         </div>
 
-                        {/* Streamer Profile and Primary Actions */}
-                        <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#E9DDFB] p-4 sm:p-6 shadow-sm space-y-4">
-                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                                <div className="flex items-start gap-3 sm:gap-4">
-                                    <Link href={`/channel/${channel.slug}`} className="relative shrink-0 flex flex-col items-center gap-1.5">
-                                        <img
-                                            src={channel.avatar_url || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&auto=format&fit=crop&q=80'}
-                                            alt={channel.name}
-                                            className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover ring-2 ring-[#7C3AED]"
-                                        />
+                        {/* Channel row */}
+                        <div className="w-full lg:w-[92%] max-w-[1280px] mx-auto space-y-5">
+                            <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-4">
+                                <div className="flex items-start gap-3.5 min-w-0">
+                                    <Link href={`/channel/${channel.slug}`} className="relative shrink-0">
+                                        {channel.avatar_url ? (
+                                            <img
+                                                src={channel.avatar_url}
+                                                alt={channel.name}
+                                                className={`w-14 h-14 rounded-full object-cover ${isStreamLive ? 'ring-2 ring-[#DC2626] ring-offset-2 ring-offset-[#0A0B0F]' : 'border border-[#2A2F3C]'}`}
+                                            />
+                                        ) : (
+                                            <span className={`w-14 h-14 rounded-full bg-[#2A2140] text-[#C4B5FD] text-lg font-bold flex items-center justify-center ${isStreamLive ? 'ring-2 ring-[#DC2626] ring-offset-2 ring-offset-[#0A0B0F]' : ''}`}>
+                                                {channel.name.charAt(0).toUpperCase()}
+                                            </span>
+                                        )}
                                         {isStreamLive ? (
-                                            <span className="absolute -bottom-1 -right-1 px-1.5 py-0.5 bg-[#EF4444] text-white text-[9px] font-extrabold uppercase rounded shadow-sm">
-                                                LIVE
+                                            <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 px-1.5 py-px bg-[#DC2626] text-white text-[9px] font-bold uppercase tracking-wide rounded">
+                                                Live
                                             </span>
                                         ) : stream?.is_scheduled ? (
-                                            <span className="whitespace-nowrap px-1.5 py-0.5 bg-[#7C3AED] text-white text-[9px] font-extrabold uppercase rounded shadow-sm">
-                                                UPCOMING
+                                            <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 py-px bg-[#7C3AED] text-white text-[9px] font-bold uppercase tracking-wide rounded">
+                                                Upcoming
                                             </span>
                                         ) : null}
                                     </Link>
 
-                                    <div className="space-y-1">
-                                        <h1 className="text-lg sm:text-xl md:text-2xl font-extrabold text-[#211533] leading-tight">
-                                            {stream?.title || channel.title || `${channel.name}'s Broadcast`}
-                                        </h1>
-                                        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-semibold text-[#746783]">
-                                            <Link href={`/channel/${channel.slug}`} className="text-[#7C3AED] hover:underline font-bold text-xs sm:text-sm">
+                                    <div className="min-w-0 space-y-1">
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                            <Link href={`/channel/${channel.slug}`} className="text-base font-semibold text-[#ECEEF3] hover:text-[#A78BFA] transition">
                                                 {channel.name}
                                             </Link>
+                                            {channel.is_verified && <BadgeCheck className="w-4 h-4 text-[#A78BFA]" aria-label="Verified" />}
+                                            <span className="text-xs text-[#8A91A3]">· {followersCount.toLocaleString()} {followersCount === 1 ? 'follower' : 'followers'}</span>
+                                        </div>
+                                        <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-[#ECEEF3] leading-snug">
+                                            {stream?.title || channel.title || `${channel.name}'s Broadcast`}
+                                        </h1>
+                                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                                             {stream?.category && (
-                                                <>
-                                                    <span>•</span>
-                                                    <Link href={`/category/${stream.category.slug}`} className="text-[#9333EA] hover:underline">
-                                                        {stream.category.name}
-                                                    </Link>
-                                                </>
+                                                <Link href={`/category/${stream.category.slug}`} className="text-sm font-medium text-[#A78BFA] hover:text-[#C4B5FD] mr-1">
+                                                    {stream.category.name}
+                                                </Link>
                                             )}
-                                            <span>•</span>
-                                            <span>{followersCount.toLocaleString()} followers</span>
-                                            {stream?.is_scheduled && stream?.scheduled_for && !isStreamLive ? (
-                                                <>
-                                                    <span>•</span>
-                                                    <span className="text-[#7C3AED] font-bold">
-                                                        Scheduled for: {formatStreamDate(stream.scheduled_for)}
-                                                    </span>
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <span>•</span>
-                                                    <span>
-                                                        Started streaming: <span className="font-bold text-[#211533]">{formatStreamDate(stream?.started_at || stream?.created_at)}</span>
-                                                    </span>
-                                                </>
-                                            )}
-                                            {stream?.unique_id && (
-                                                <>
-                                                    <span>•</span>
-                                                    <span className="px-2 py-0.5 rounded-lg bg-[#F5F0FF] border border-[#E9DDFB] text-[#7C3AED] font-mono text-[10px] sm:text-[11px] font-bold">
-                                                        ID: {stream.unique_id}
-                                                    </span>
-                                                </>
-                                            )}
+                                            {stream?.tags?.map((tag, idx) => (
+                                                <Link
+                                                    key={idx}
+                                                    href={`/browse?tag=${encodeURIComponent(tag)}`}
+                                                    className="px-2.5 py-0.5 text-xs font-medium rounded-full bg-[#181B23] text-[#9AA1B2] border border-[#232733] hover:text-[#ECEEF3] hover:border-[#2A2F3C] transition"
+                                                >
+                                                    {tag}
+                                                </Link>
+                                            ))}
                                         </div>
                                     </div>
                                 </div>
 
-                                {/* Follow, Share & Viewer Stats */}
-                                <div className="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0 pt-1 md:pt-0">
-                                    {/* Viewer Count Pill with Eye Symbol matching design */}
-                                    <div className="flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 bg-[#F5F0FF] border border-[#E9DDFB] rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-bold text-[#211533]">
-                                        <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#A855F7]" strokeWidth={2.5} />
-                                        {hasEnded ? (
-                                            <span>{formatCount(totalViews)} {totalViews === 1 ? 'view' : 'views'}</span>
-                                        ) : isWaiting ? (
-                                            <span>{formatCount(currentViewers)} waiting</span>
-                                        ) : (
-                                            <span>{formatCount(currentViewers)} viewers</span>
-                                        )}
-                                    </div>
-
-                                    {/* Share Button */}
-                                    <button
-                                        onClick={handleShare}
-                                        className="flex items-center gap-1.5 px-3.5 py-1.5 sm:px-4 sm:py-2 bg-white border border-[#E9DDFB] hover:bg-[#F5F0FF] rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-bold text-[#746783] hover:text-[#7C3AED] transition shadow-sm"
-                                    >
-                                        {copied ? <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#16A34A]" /> : <Share2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
-                                        <span>{copied ? 'Link Copied' : 'Share'}</span>
-                                    </button>
-
-                                    <EmbedCodeButton channelSlug={channel.slug} channelName={channel.name} />
-
-                                    {/* Follow Button - only show if NOT owner */}
-                                    {!isOwner ? (
-                                        <button
-                                            onClick={handleToggleFollow}
-                                            className={`flex items-center gap-1.5 px-4 py-1.5 sm:px-5 sm:py-2 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-bold transition shadow-md ${
-                                                isFollowing
-                                                    ? 'bg-[#EDE3FF] text-[#7C3AED] border border-[#E9DDFB] hover:bg-[#E9DDFB]'
-                                                    : 'bg-gradient-primary text-white shadow-[#7C3AED]/25 hover:opacity-95'
-                                            }`}
-                                        >
-                                            <Heart className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isFollowing ? 'fill-[#7C3AED]' : ''}`} />
-                                            <span>{isFollowing ? 'Following' : 'Follow'}</span>
-                                        </button>
-                                    ) : null}
-                                    {!isOwner && isFollowing && bellOn !== null && (
-                                        <FollowBell channelSlug={channel.slug} enabled={bellOn} onChange={setBellOn} />
-                                    )}
-                                    {isOwner && (
-                                        <Link
-                                            href="/dashboard/create-stream"
-                                            className="flex items-center gap-1.5 px-4 py-1.5 sm:px-5 sm:py-2 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-bold bg-[#FAF8FF] border border-[#E9DDFB] text-[#7C3AED] hover:bg-[#EDE3FF] transition shadow-sm"
-                                        >
-                                            <Settings className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                                            <span>Manage Stream</span>
-                                        </Link>
-                                    )}
-
-                                    {/* Broadcaster: stream created but not live yet -> Go Live / Cancel */}
-                                    {isOwner && isPending && (
-                                        <>
+                                <div className="flex flex-col items-start xl:items-end gap-2.5 shrink-0">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        {!isOwner ? (
                                             <button
-                                                onClick={goLiveNow}
-                                                className="flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-extrabold shadow-md shadow-purple-500/25 transition hover:scale-105"
+                                                onClick={handleToggleFollow}
+                                                aria-pressed={isFollowing}
+                                                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition ${
+                                                    isFollowing
+                                                        ? 'bg-[#2A2140] text-[#C4B5FD] border border-[#7C3AED]/50 hover:bg-[#33284D]'
+                                                        : 'bg-[#7C3AED] hover:bg-[#6D28D9] text-white'
+                                                }`}
                                             >
-                                                <Play className="w-3.5 h-3.5 fill-white" />
-                                                <span>Go Live Now</span>
+                                                <Heart className={`w-4 h-4 ${isFollowing ? 'fill-[#C4B5FD]' : ''}`} />
+                                                <span>{isFollowing ? 'Following' : 'Follow'}</span>
                                             </button>
+                                        ) : null}
+                                        {!isOwner && isFollowing && bellOn !== null && (
+                                            <FollowBell channelSlug={channel.slug} enabled={bellOn} onChange={setBellOn} />
+                                        )}
+                                        {isOwner && (
+                                            <Link href="/dashboard/create-stream" className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition bg-[#181B23] border border-[#2A2F3C] text-[#ECEEF3] hover:bg-[#1C1F28]">
+                                                <Settings className="w-4 h-4" />
+                                                <span>Manage stream</span>
+                                            </Link>
+                                        )}
+                                        {isOwner && isPending && (
+                                            <>
+                                                <button onClick={goLiveNow} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition bg-[#7C3AED] hover:bg-[#6D28D9] text-white">
+                                                    <Play className="w-4 h-4 fill-white" />
+                                                    <span>Go live now</span>
+                                                </button>
+                                                <button
+                                                    onClick={async () => {
+                                                        if (await confirmDialog({
+                                                            title: 'Cancel this stream?',
+                                                            message: 'It has not gone live yet. The stream will be removed.',
+                                                            confirmText: 'Cancel Stream',
+                                                            cancelText: 'Keep It',
+                                                            variant: 'danger',
+                                                        })) {
+                                                            router.post('/dashboard/stream/end');
+                                                        }
+                                                    }}
+                                                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition bg-[#181B23] border border-[#DC2626]/40 hover:bg-[#2A1215] text-[#F87171]"
+                                                >
+                                                    <Square className="w-4 h-4" />
+                                                    <span>Cancel stream</span>
+                                                </button>
+                                            </>
+                                        )}
+                                        {isOwner && isStreamLive && (
                                             <button
                                                 onClick={async () => {
                                                     if (await confirmDialog({
-                                                        title: 'Cancel this stream?',
-                                                        message: 'It has not gone live yet. The stream will be removed.',
-                                                        confirmText: 'Cancel Stream',
-                                                        cancelText: 'Keep It',
+                                                        title: 'End your live stream?',
+                                                        message: 'Your broadcast will stop and viewers will be disconnected.',
+                                                        confirmText: 'End Stream',
+                                                        cancelText: 'Keep Streaming',
                                                         variant: 'danger',
                                                     })) {
                                                         router.post('/dashboard/stream/end');
                                                     }
                                                 }}
-                                                className="flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-white border border-[#EF4444]/40 hover:bg-red-50 text-[#EF4444] text-xs font-extrabold transition"
+                                                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition bg-[#DC2626] hover:bg-[#B91C1C] text-white"
                                             >
-                                                <Square className="w-3.5 h-3.5" />
-                                                <span>Cancel Stream</span>
+                                                <Square className="w-4 h-4 fill-white" />
+                                                <span>End stream</span>
                                             </button>
-                                        </>
-                                    )}
-
-                                    {/* Broadcaster End Stream Button */}
-                                    {isOwner && isStreamLive && (
-                                        <button
-                                            onClick={async () => {
-                                                if (await confirmDialog({
-                                                    title: 'End your live stream?',
-                                                    message: 'Your broadcast will stop and viewers will be disconnected.',
-                                                    confirmText: 'End Stream',
-                                                    cancelText: 'Keep Streaming',
-                                                    variant: 'danger',
-                                                })) {
-                                                    router.post('/dashboard/stream/end');
-                                                }
-                                            }}
-                                            className="flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-[#EF4444] hover:bg-[#DC2626] text-white text-xs font-extrabold shadow-md shadow-red-500/25 transition hover:scale-105"
-                                        >
-                                            <Square className="w-3.5 h-3.5 fill-white" />
-                                            <span>End Stream</span>
+                                        )}
+                                        <button onClick={handleShare} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition bg-[#181B23] border border-[#2A2F3C] text-[#ECEEF3] hover:bg-[#1C1F28]">
+                                            {copied ? <Check className="w-4 h-4 text-[#4ADE80]" /> : <Share2 className="w-4 h-4" />}
+                                            <span>{copied ? 'Link copied' : 'Share'}</span>
                                         </button>
-                                    )}
+                                        <EmbedCodeButton channelSlug={channel.slug} channelName={channel.name} />
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                                        {hasEnded ? (
+                                            <span className="flex items-center gap-1.5 text-[#9AA1B2]">
+                                                <Eye className="w-4 h-4" />
+                                                {formatCount(totalViews)} {totalViews === 1 ? 'view' : 'views'}
+                                            </span>
+                                        ) : isWaiting ? (
+                                            <span className="flex items-center gap-1.5 text-[#9AA1B2]">
+                                                <Users className="w-4 h-4" />
+                                                {formatCount(currentViewers)} waiting
+                                            </span>
+                                        ) : (
+                                            <span className="flex items-center gap-1.5 font-semibold text-[#F87171]">
+                                                <Users className="w-4 h-4" />
+                                                {formatCount(currentViewers)} {currentViewers === 1 ? 'viewer' : 'viewers'}
+                                            </span>
+                                        )}
+                                        {stream?.is_scheduled && stream?.scheduled_for && !isStreamLive ? (
+                                            <span className="flex items-center gap-1.5 text-[#9AA1B2]">
+                                                <Clock className="w-4 h-4" />
+                                                Starts {formatStreamDate(stream.scheduled_for)}
+                                            </span>
+                                        ) : (stream?.started_at || stream?.created_at) ? (
+                                            <span className="flex items-center gap-1.5 text-[#9AA1B2]" title={`Started ${formatStreamDate(stream?.started_at || stream?.created_at)}`}>
+                                                <Clock className="w-4 h-4" />
+                                                {isStreamLive && stream?.started_at ? <Uptime since={stream.started_at} /> : <>Started {formatStreamDate(stream?.started_at || stream?.created_at)}</>}
+                                            </span>
+                                        ) : null}
+                                    </div>
                                 </div>
                             </div>
 
-                            {/* Stream Tags */}
-                            {stream?.tags && stream.tags.length > 0 && (
-                                <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#F5F0FF]">
-                                    <Tag className="w-3.5 h-3.5 text-[#9B91A7] mr-1" />
-                                    {stream.tags.map((tag, idx) => (
-                                        <Link
-                                            key={idx}
-                                            href={`/browse?tag=${encodeURIComponent(tag)}`}
-                                            className="px-2.5 py-0.5 text-xs font-semibold rounded-lg bg-[#FAF8FF] text-[#7C3AED] border border-[#E9DDFB] hover:bg-[#EDE3FF] transition"
-                                        >
-                                            {tag}
-                                        </Link>
-                                    ))}
-                                </div>
-                            )}
-
-                            {/* Stream description */}
+                            {/* About cards */}
                             {stream && (
-                                <div className="pt-2 text-xs text-[#746783] leading-relaxed">
-                                    <p className="font-bold text-[#211533] mb-1">About this stream</p>
-                                    <p className="whitespace-pre-line">{stream.description?.trim() || 'No description provided.'}</p>
-                                </div>
-                            )}
-
-                            {/* About Broadcaster */}
-                            {channel.description && (
-                                <div className="pt-2 text-xs text-[#746783] leading-relaxed">
-                                    <p className="font-bold text-[#211533] mb-1">About {channel.name}</p>
-                                    <p>{channel.description}</p>
+                                <div className={`grid grid-cols-1 ${channel.description ? 'md:grid-cols-2' : ''} gap-4`}>
+                                    <div className="rounded-xl border border-[#232733] bg-[#12141A] p-5">
+                                        <h2 className="text-sm font-semibold text-[#ECEEF3]">About this stream</h2>
+                                        <p className="mt-2 text-sm text-[#9AA1B2] leading-relaxed whitespace-pre-line">
+                                            {stream.description?.trim() || 'No description provided.'}
+                                        </p>
+                                        {stream.unique_id && (
+                                            <p className="mt-3 text-xs text-[#8A91A3]">
+                                                Stream ID <span className="font-mono text-[#9AA1B2]">{stream.unique_id}</span>
+                                            </p>
+                                        )}
+                                    </div>
+                                    {channel.description && (
+                                        <div className="rounded-xl border border-[#232733] bg-[#12141A] p-5">
+                                            <h2 className="text-sm font-semibold text-[#ECEEF3]">About {channel.name}</h2>
+                                            <p className="mt-2 text-sm text-[#9AA1B2] leading-relaxed">{channel.description}</p>
+                                        </div>
+                                    )}
                                 </div>
                             )}
                         </div>
 
                         {/* Top chatters & points leaderboard */}
-                        {stream && <CommunityLeaderboards streamId={stream.id} isLive={isStreamLive} />}
+                        {stream && (
+                            <div className="w-full lg:w-[92%] max-w-[1280px] mx-auto">
+                                <CommunityLeaderboards streamId={stream.id} isLive={isStreamLive} />
+                            </div>
+                        )}
 
                         {/* Related Live Streams */}
                         {relatedStreams.length > 0 && (
-                            <section className="space-y-4 pt-4">
-                                <h3 className="text-lg font-extrabold text-[#211533]">You might also like</h3>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <section className="w-full lg:w-[92%] max-w-[1280px] mx-auto space-y-4 pt-2">
+                                <h2 className="text-lg font-semibold tracking-tight text-[#ECEEF3]">You might also like</h2>
+                                <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-x-4 gap-y-6">
                                     {relatedStreams.map((rStream) => (
                                         <StreamCard key={rStream.id} stream={rStream} />
                                     ))}

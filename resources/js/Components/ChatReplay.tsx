@@ -76,10 +76,10 @@ export default function ChatReplay({ videoId, currentTime, emotes = [] }: Props)
     }, [visible.length, visible[visible.length - 1]?.id]);
 
     return (
-        <div className="flex flex-col h-full bg-white rounded-3xl border border-[#E9DDFB] shadow-sm overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#F5F0FF] flex items-center gap-2">
-                <MessageSquare className="w-4 h-4 text-[#7C3AED]" />
-                <h3 className="font-extrabold text-sm text-[#211533]">Chat replay</h3>
+        <div className="flex flex-col h-full bg-[#12141A] rounded-2xl border border-[#232733] shadow-sm overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#1C1F28] flex items-center gap-2">
+                <MessageSquare className="w-4 h-4 text-[#A78BFA]" />
+                <h3 className="font-bold text-sm text-[#ECEEF3]">Chat replay</h3>
             </div>
 
             <div
@@ -91,7 +91,7 @@ export default function ChatReplay({ videoId, currentTime, emotes = [] }: Props)
                 className="flex-1 overflow-y-auto px-4 py-3 space-y-1.5 text-xs"
             >
                 {visible.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center text-center text-[#9B91A7] gap-2 py-10">
+                    <div className="h-full flex flex-col items-center justify-center text-center text-[#8A91A3] gap-2 py-10">
                         <Video className="w-6 h-6" />
                         <p>{failed ? "Couldn't load chat. It'll retry as the video plays." : 'Chat from the broadcast appears here as the video plays.'}</p>
                     </div>
@@ -100,19 +100,19 @@ export default function ChatReplay({ videoId, currentTime, emotes = [] }: Props)
                         <div
                             key={m.id}
                             className={`flex items-start gap-2 leading-relaxed -mx-2 px-2 py-1 rounded-lg ${
-                                m.is_highlighted ? 'bg-gradient-to-r from-[#EDE3FF] to-[#FDF2F8] border-l-4 border-[#7C3AED]' : ''
+                                m.is_highlighted ? 'bg-gradient-to-r from-[#2A2140] to-[#241A2E] border-l-4 border-[#7C3AED]' : ''
                             }`}
                         >
-                            <span className="text-[10px] text-[#9B91A7] tabular-nums pt-0.5 shrink-0">{formatOffset(m.offset_seconds)}</span>
+                            <span className="text-[10px] text-[#8A91A3] tabular-nums pt-0.5 shrink-0">{formatOffset(m.offset_seconds)}</span>
                             <p className="min-w-0 break-words">
                                 {m.reply_to?.username && (
-                                    <span className="block text-[10px] text-[#9B91A7] truncate">↳ replying to @{m.reply_to.username}</span>
+                                    <span className="block text-[10px] text-[#8A91A3] truncate">↳ replying to @{m.reply_to.username}</span>
                                 )}
-                                {m.is_highlighted && <Sparkles className="inline w-3 h-3 text-[#7C3AED] mr-1 -mt-0.5" />}
-                                {m.badge === 'moderator' && <Shield className="inline w-3 h-3 text-[#16A34A] mr-1 -mt-0.5" />}
-                                <span className="font-bold text-[#7C3AED]">{m.user?.name ?? 'Viewer'}</span>
-                                <span className="text-[#746783]">: </span>
-                                <span className="text-[#211533]">
+                                {m.is_highlighted && <Sparkles className="inline w-3 h-3 text-[#A78BFA] mr-1 -mt-0.5" />}
+                                {m.badge === 'moderator' && <Shield className="inline w-3 h-3 text-[#4ADE80] mr-1 -mt-0.5" />}
+                                <span className="font-bold text-[#A78BFA]">{m.user?.name ?? 'Viewer'}</span>
+                                <span className="text-[#9AA1B2]">: </span>
+                                <span className="text-[#ECEEF3]">
                                     <ChatText text={m.message} emotes={emoteMap} />
                                 </span>
                             </p>

@@ -19,7 +19,7 @@ export default function TwoFactorChallenge() {
     const error = useRecovery ? form.errors.recovery_code : form.errors.code;
 
     return (
-        <div className="min-h-screen bg-[#FAF8FF] text-[#211533] flex flex-col font-sans">
+        <div className="min-h-screen bg-[#0D0F14] text-[#ECEEF3] flex flex-col font-sans">
             <Head title="Two-factor login" />
             <Navbar />
             <FlashMessage />
@@ -27,14 +27,14 @@ export default function TwoFactorChallenge() {
             <main className="flex-1 w-full px-4 py-10 flex items-center justify-center">
                 <form
                     onSubmit={submit}
-                    className="w-full max-w-md bg-white rounded-3xl border border-[#E9DDFB] shadow-2xl shadow-purple-500/10 p-8 sm:p-10 space-y-6"
+                    className="w-full max-w-md bg-[#12141A] rounded-2xl border border-[#232733] shadow-2xl p-8 sm:p-10 space-y-6"
                 >
                     <div className="text-center space-y-3">
-                        <div className="w-16 h-16 mx-auto rounded-2xl bg-[#EDE3FF] text-[#7C3AED] flex items-center justify-center">
+                        <div className="w-16 h-16 mx-auto rounded-2xl bg-[#2A2140] text-[#A78BFA] flex items-center justify-center">
                             <ShieldCheck className="w-8 h-8" />
                         </div>
                         <h1 className="text-2xl font-black tracking-tight">Two-factor login</h1>
-                        <p className="text-sm text-[#746783]">
+                        <p className="text-sm text-[#9AA1B2]">
                             {useRecovery
                                 ? 'Enter one of the recovery codes you saved when you turned on two-factor login.'
                                 : 'Open your authenticator app and enter the 6-digit code for this account.'}
@@ -49,7 +49,7 @@ export default function TwoFactorChallenge() {
                             placeholder="xxxxx-xxxxx"
                             value={form.data.recovery_code}
                             onChange={(e) => form.setData('recovery_code', e.target.value)}
-                            className="w-full px-4 py-3 text-center text-lg font-mono bg-[#FAF8FF] border border-[#E9DDFB] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
+                            className="w-full px-4 py-3 text-center text-lg font-mono bg-[#0D0F14] border border-[#232733] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
                         />
                     ) : (
                         <input
@@ -61,25 +61,25 @@ export default function TwoFactorChallenge() {
                             placeholder="000000"
                             value={form.data.code}
                             onChange={(e) => form.setData('code', e.target.value.replace(/\D/g, ''))}
-                            className="w-full px-4 py-3 text-center text-2xl tracking-[0.5em] font-mono bg-[#FAF8FF] border border-[#E9DDFB] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
+                            className="w-full px-4 py-3 text-center text-2xl tracking-[0.5em] font-mono bg-[#0D0F14] border border-[#232733] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
                         />
                     )}
 
-                    {error && <p className="text-xs font-semibold text-[#EF4444] text-center">{error}</p>}
+                    {error && <p className="text-xs font-semibold text-[#F87171] text-center">{error}</p>}
 
                     <button
                         type="submit"
                         disabled={form.processing || (useRecovery ? !form.data.recovery_code : form.data.code.length !== 6)}
-                        className="w-full py-3 bg-gradient-primary text-white rounded-2xl text-sm font-bold shadow-lg shadow-[#7C3AED]/25 hover:opacity-95 disabled:opacity-50 transition"
+                        className="w-full py-3 bg-gradient-primary text-white rounded-2xl text-sm font-bold shadow-lg hover:opacity-95 disabled:opacity-50 transition"
                     >
                         Log in
                     </button>
 
                     <div className="flex items-center justify-between text-xs">
-                        <button type="button" onClick={() => setUseRecovery(!useRecovery)} className="font-bold text-[#7C3AED] hover:underline">
+                        <button type="button" onClick={() => setUseRecovery(!useRecovery)} className="font-bold text-[#A78BFA] hover:underline">
                             {useRecovery ? 'Use the code from my app' : 'Lost your phone? Use a recovery code'}
                         </button>
-                        <Link href="/login" className="text-[#746783] hover:underline">
+                        <Link href="/login" className="text-[#9AA1B2] hover:underline">
                             Start over
                         </Link>
                     </div>

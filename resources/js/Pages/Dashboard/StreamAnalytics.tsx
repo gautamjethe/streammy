@@ -55,10 +55,10 @@ function sourceLabel(source: string): string {
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
     return (
-        <div className="bg-white rounded-2xl border border-[#E9DDFB] p-4 shadow-sm">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#746783]">{label}</p>
-            <p className="text-2xl font-extrabold text-[#211533] tabular-nums mt-1">{value}</p>
-            {hint && <p className="text-[11px] text-[#9B91A7] mt-0.5">{hint}</p>}
+        <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-4 shadow-sm">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#9AA1B2]">{label}</p>
+            <p className="text-2xl font-bold text-[#ECEEF3] tabular-nums mt-1">{value}</p>
+            {hint && <p className="text-[11px] text-[#8A91A3] mt-0.5">{hint}</p>}
         </div>
     );
 }
@@ -73,12 +73,12 @@ export default function StreamAnalytics({ stream, summary, viewerTimeline, chatT
 
             <div className="space-y-6 max-w-6xl">
                 <div className="space-y-2">
-                    <Link href="/dashboard/analytics" className="inline-flex items-center gap-1.5 text-xs font-bold text-[#7C3AED] hover:underline">
+                    <Link href="/dashboard/analytics" className="inline-flex items-center gap-1.5 text-xs font-bold text-[#A78BFA] hover:underline">
                         <ArrowLeft className="w-3.5 h-3.5" /> All streams
                     </Link>
-                    <h2 className="text-xl font-extrabold text-[#211533]">{stream.title}</h2>
-                    <p className="text-xs text-[#746783] flex items-center gap-2 flex-wrap">
-                        {stream.is_live && <span className="inline-flex items-center gap-1 text-[#EF4444] font-bold"><Radio className="w-3 h-3" />Live now</span>}
+                    <h2 className="text-xl font-bold text-[#ECEEF3]">{stream.title}</h2>
+                    <p className="text-xs text-[#9AA1B2] flex items-center gap-2 flex-wrap">
+                        {stream.is_live && <span className="inline-flex items-center gap-1 text-[#F87171] font-bold"><Radio className="w-3 h-3" />Live now</span>}
                         {stream.started_at && <span>{new Date(stream.started_at).toLocaleString()}</span>}
                         <span>· {formatDuration(stream.duration_seconds)}</span>
                         {stream.category && <span>· {stream.category}</span>}
@@ -96,11 +96,11 @@ export default function StreamAnalytics({ stream, summary, viewerTimeline, chatT
                     <Stat label="Views" value={summary.total_views.toLocaleString()} />
                 </div>
 
-                <section className="bg-white rounded-3xl border border-[#E9DDFB] p-6 shadow-sm" aria-labelledby="viewers-heading">
-                    <h3 id="viewers-heading" className="text-sm font-extrabold text-[#211533]">Viewers over time</h3>
-                    <p className="text-xs text-[#746783] mb-4">Hours:minutes into the stream. Sampled every minute.</p>
+                <section className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 shadow-sm" aria-labelledby="viewers-heading">
+                    <h3 id="viewers-heading" className="text-sm font-bold text-[#ECEEF3]">Viewers over time</h3>
+                    <p className="text-xs text-[#9AA1B2] mb-4">Hours:minutes into the stream. Sampled every minute.</p>
                     {viewerTimeline.length < 2 ? (
-                        <p className="text-xs text-[#9B91A7] py-8 text-center">
+                        <p className="text-xs text-[#8A91A3] py-8 text-center">
                             Not enough samples yet. Viewer counts are recorded each minute while you're live (the scheduler must be running).
                         </p>
                     ) : (
@@ -116,11 +116,11 @@ export default function StreamAnalytics({ stream, summary, viewerTimeline, chatT
                 </section>
 
                 <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-                    <section className="lg:col-span-3 bg-white rounded-3xl border border-[#E9DDFB] p-6 shadow-sm" aria-labelledby="chat-heading">
-                        <h3 id="chat-heading" className="text-sm font-extrabold text-[#211533]">Chat activity</h3>
-                        <p className="text-xs text-[#746783] mb-4">Messages per {chatBucketMinutes === 1 ? 'minute' : `${chatBucketMinutes} minutes`}.</p>
+                    <section className="lg:col-span-3 bg-[#12141A] rounded-2xl border border-[#232733] p-6 shadow-sm" aria-labelledby="chat-heading">
+                        <h3 id="chat-heading" className="text-sm font-bold text-[#ECEEF3]">Chat activity</h3>
+                        <p className="text-xs text-[#9AA1B2] mb-4">Messages per {chatBucketMinutes === 1 ? 'minute' : `${chatBucketMinutes} minutes`}.</p>
                         {chatTimeline.length === 0 ? (
-                            <p className="text-xs text-[#9B91A7] py-8 text-center">No chat messages in this stream.</p>
+                            <p className="text-xs text-[#8A91A3] py-8 text-center">No chat messages in this stream.</p>
                         ) : (
                             <BarChart
                                 points={chatTimeline.map((p) => ({ x: p.minute, y: p.messages }))}
@@ -134,11 +134,11 @@ export default function StreamAnalytics({ stream, summary, viewerTimeline, chatT
                         )}
                     </section>
 
-                    <section className="lg:col-span-2 bg-white rounded-3xl border border-[#E9DDFB] p-6 shadow-sm" aria-labelledby="sources-heading">
-                        <h3 id="sources-heading" className="text-sm font-extrabold text-[#211533]">Where viewers came from</h3>
-                        <p className="text-xs text-[#746783] mb-4">Share of viewer sessions.</p>
+                    <section className="lg:col-span-2 bg-[#12141A] rounded-2xl border border-[#232733] p-6 shadow-sm" aria-labelledby="sources-heading">
+                        <h3 id="sources-heading" className="text-sm font-bold text-[#ECEEF3]">Where viewers came from</h3>
+                        <p className="text-xs text-[#9AA1B2] mb-4">Share of viewer sessions.</p>
                         {sources.length === 0 ? (
-                            <p className="text-xs text-[#9B91A7] py-8 text-center">No viewers recorded.</p>
+                            <p className="text-xs text-[#8A91A3] py-8 text-center">No viewers recorded.</p>
                         ) : (
                             <RankedBars
                                 title="Viewer sources"

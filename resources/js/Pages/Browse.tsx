@@ -87,7 +87,7 @@ export default function Browse({ streams, categories, languages = [], popularTag
     };
 
     return (
-        <div className="min-h-screen bg-[#FAF8FF] text-[#211533] flex flex-col font-sans">
+        <div className="min-h-screen bg-[#0D0F14] text-[#ECEEF3] flex flex-col font-sans">
             <Head title="Browse Live Streams" />
             <Navbar />
             <FlashMessage />
@@ -96,12 +96,12 @@ export default function Browse({ streams, categories, languages = [], popularTag
                     {/* Header */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div className="flex items-center gap-3">
-                            <div className="p-2.5 rounded-2xl bg-gradient-primary text-white shadow-md shadow-[#7C3AED]/20">
+                            <div className="p-2.5 rounded-2xl bg-gradient-primary text-white shadow-md">
                                 <Compass className="w-6 h-6" />
                             </div>
                             <div>
-                                <h1 className="text-2xl font-extrabold text-[#211533]">Browse All Streams</h1>
-                                <p className="text-xs text-[#746783]">
+                                <h1 className="text-2xl font-bold text-[#ECEEF3]">Browse All Streams</h1>
+                                <p className="text-xs text-[#9AA1B2]">
                                     {streams.total} live channels broadcasting right now
                                 </p>
                             </div>
@@ -115,16 +115,16 @@ export default function Browse({ streams, categories, languages = [], popularTag
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 onKeyDown={(e) => e.key === 'Enter' && applyFilters({ q: searchQuery })}
-                                className="w-full pl-9 pr-4 py-2 text-xs bg-white border border-[#E9DDFB] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
+                                className="w-full pl-9 pr-4 py-2 text-xs bg-[#12141A] border border-[#232733] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
                             />
-                            <Search className="w-4 h-4 text-[#9B91A7] absolute left-3 top-1/2 -translate-y-1/2" />
+                            <Search className="w-4 h-4 text-[#8A91A3] absolute left-3 top-1/2 -translate-y-1/2" />
                         </div>
                     </div>
 
                     {/* Filter Bar */}
-                    <div className="bg-white p-4 rounded-2xl border border-[#E9DDFB] shadow-sm flex flex-wrap items-center gap-4">
-                        <div className="flex items-center gap-1.5 text-xs font-bold text-[#746783] uppercase tracking-wider">
-                            <Filter className="w-4 h-4 text-[#7C3AED]" />
+                    <div className="bg-[#12141A] p-4 rounded-2xl border border-[#232733] shadow-sm flex flex-wrap items-center gap-4">
+                        <div className="flex items-center gap-1.5 text-xs font-bold text-[#9AA1B2] uppercase tracking-wider">
+                            <Filter className="w-4 h-4 text-[#A78BFA]" />
                             <span>Filters:</span>
                         </div>
 
@@ -135,7 +135,7 @@ export default function Browse({ streams, categories, languages = [], popularTag
                                 setCategoryFilter(e.target.value);
                                 applyFilters({ category: e.target.value });
                             }}
-                            className="text-xs bg-[#FAF8FF] border border-[#E9DDFB] rounded-xl px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
+                            className="text-xs bg-[#0D0F14] border border-[#232733] rounded-xl px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
                         >
                             <option value="">All Categories</option>
                             {categories.map((c) => (
@@ -152,7 +152,7 @@ export default function Browse({ streams, categories, languages = [], popularTag
                                 setLanguageFilter(e.target.value);
                                 applyFilters({ language: e.target.value });
                             }}
-                            className="text-xs bg-[#FAF8FF] border border-[#E9DDFB] rounded-xl px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
+                            className="text-xs bg-[#0D0F14] border border-[#232733] rounded-xl px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
                         >
                             <option value="">All Languages</option>
                             {languageOptions.map((l) => (
@@ -164,14 +164,14 @@ export default function Browse({ streams, categories, languages = [], popularTag
 
                         {/* Sort */}
                         <div className="ml-auto flex items-center gap-2">
-                            <span className="text-xs font-semibold text-[#746783]">Sort by:</span>
+                            <span className="text-xs font-semibold text-[#9AA1B2]">Sort by:</span>
                             <select
                                 value={sortFilter}
                                 onChange={(e) => {
                                     setSortFilter(e.target.value);
                                     applyFilters({ sort: e.target.value });
                                 }}
-                                className="text-xs bg-[#FAF8FF] border border-[#E9DDFB] rounded-xl px-3 py-2 font-semibold text-[#7C3AED] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
+                                className="text-xs bg-[#0D0F14] border border-[#232733] rounded-xl px-3 py-2 font-semibold text-[#A78BFA] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
                             >
                                 <option value="viewers">Viewers (High to Low)</option>
                                 <option value="newest">Recently Started</option>
@@ -201,11 +201,11 @@ export default function Browse({ streams, categories, languages = [], popularTag
                                         key={t.tag}
                                         type="button"
                                         onClick={() => chooseTag(t.tag)}
-                                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white border border-[#E9DDFB] text-[#746783] hover:border-[#7C3AED] hover:text-[#7C3AED] text-xs font-semibold transition"
+                                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#12141A] border border-[#232733] text-[#9AA1B2] hover:border-[#7C3AED] hover:text-[#A78BFA] text-xs font-semibold transition"
                                     >
                                         <Hash className="w-3 h-3" />
                                         {t.tag}
-                                        <span className="text-[10px] text-[#9B91A7]">{t.count}</span>
+                                        <span className="text-[10px] text-[#8A91A3]">{t.count}</span>
                                     </button>
                                 ))}
                         </div>
@@ -213,10 +213,10 @@ export default function Browse({ streams, categories, languages = [], popularTag
 
                     {/* Streams Grid */}
                     {streams.data.length === 0 ? (
-                        <div className="bg-white rounded-3xl border border-[#E9DDFB] p-12 text-center max-w-lg mx-auto space-y-3">
+                        <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-12 text-center max-w-lg mx-auto space-y-3">
                             <Compass className="w-12 h-12 text-[#C084FC] mx-auto stroke-1" />
-                            <h3 className="font-extrabold text-lg text-[#211533]">No live streams match your filter</h3>
-                            <p className="text-xs text-[#746783]">
+                            <h3 className="font-bold text-lg text-[#ECEEF3]">No live streams match your filter</h3>
+                            <p className="text-xs text-[#9AA1B2]">
                                 Try clearing the category, language or tag filter to discover other live creators.
                             </p>
                             <button
@@ -250,10 +250,10 @@ export default function Browse({ streams, categories, languages = [], popularTag
                                     dangerouslySetInnerHTML={{ __html: link.label }}
                                     className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
                                         link.active
-                                            ? 'bg-gradient-primary text-white shadow-md shadow-[#7C3AED]/25'
+                                            ? 'bg-gradient-primary text-white shadow-md'
                                             : link.url
-                                            ? 'bg-white text-[#746783] border border-[#E9DDFB] hover:bg-[#F5F0FF]'
-                                            : 'bg-white/50 text-[#9B91A7] cursor-not-allowed border border-[#E9DDFB]'
+                                            ? 'bg-[#12141A] text-[#9AA1B2] border border-[#232733] hover:bg-[#181B23]'
+                                            : 'bg-[#12141A]/50 text-[#8A91A3] cursor-not-allowed border border-[#232733]'
                                     }`}
                                 />
                             ))}

@@ -92,11 +92,11 @@ export function ConfirmHost() {
             aria-modal="true"
             aria-labelledby="confirm-modal-title"
         >
-            <div className="relative w-full max-w-sm bg-white rounded-3xl border border-[#E9DDFB] shadow-2xl shadow-[#7C3AED]/20 p-6 text-center">
+            <div className="relative w-full max-w-sm bg-[#12141A] rounded-2xl border border-[#232733] shadow-2xl p-6 text-center">
                 <button
                     type="button"
                     onClick={() => close(false)}
-                    className="absolute top-3 right-3 p-1.5 rounded-full text-[#9B91A7] hover:text-[#211533] hover:bg-[#F5F0FF] transition"
+                    className="absolute top-3 right-3 p-1.5 rounded-full text-[#8A91A3] hover:text-[#ECEEF3] hover:bg-[#181B23] transition"
                     aria-label="Close"
                 >
                     <X className="w-4 h-4" />
@@ -104,24 +104,24 @@ export function ConfirmHost() {
 
                 <div
                     className={`mx-auto mb-4 w-14 h-14 rounded-2xl flex items-center justify-center ${
-                        isDanger ? 'bg-[#FEE2E2] text-[#EF4444]' : 'bg-[#EDE3FF] text-[#7C3AED]'
+                        isDanger ? 'bg-[#2A1215] text-[#F87171]' : 'bg-[#2A2140] text-[#A78BFA]'
                     }`}
                 >
                     {isDanger ? <AlertTriangle className="w-7 h-7" /> : <Info className="w-7 h-7" />}
                 </div>
 
-                <h3 id="confirm-modal-title" className="font-extrabold text-lg text-[#211533]">
+                <h3 id="confirm-modal-title" className="font-bold text-lg text-[#ECEEF3]">
                     {pending.title}
                 </h3>
                 {pending.message && (
-                    <p className="mt-1.5 text-sm text-[#746783] leading-relaxed">{pending.message}</p>
+                    <p className="mt-1.5 text-sm text-[#9AA1B2] leading-relaxed">{pending.message}</p>
                 )}
 
                 <div className="mt-6 flex items-center gap-3">
                     <button
                         type="button"
                         onClick={() => close(false)}
-                        className="flex-1 px-4 py-2.5 rounded-xl bg-[#F5F0FF] hover:bg-[#EDE3FF] text-[#211533] text-sm font-bold transition"
+                        className="flex-1 px-4 py-2.5 rounded-xl bg-[#181B23] hover:bg-[#2A2140] text-[#ECEEF3] text-sm font-bold transition"
                     >
                         {pending.cancelText ?? 'Cancel'}
                     </button>
@@ -131,8 +131,8 @@ export function ConfirmHost() {
                         onClick={() => close(true)}
                         className={`flex-1 px-4 py-2.5 rounded-xl text-white text-sm font-bold shadow-md transition focus:outline-none focus:ring-2 focus:ring-offset-2 ${
                             isDanger
-                                ? 'bg-[#EF4444] hover:bg-[#DC2626] shadow-red-500/25 focus:ring-[#EF4444]'
-                                : 'bg-[#7C3AED] hover:bg-[#6D28D9] shadow-[#7C3AED]/30 focus:ring-[#7C3AED]'
+                                ? 'bg-[#DC2626] hover:bg-[#B91C1C] focus:ring-[#EF4444]'
+                                : 'bg-[#7C3AED] hover:bg-[#6D28D9] focus:ring-[#7C3AED]'
                         }`}
                     >
                         {pending.confirmText ?? 'Confirm'}

@@ -11,9 +11,9 @@ interface Props {
 }
 
 const inputClass =
-    'w-full text-xs bg-[#FAF8FF] border border-[#E9DDFB] rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]';
-const labelClass = 'block text-[11px] font-bold text-[#746783] uppercase tracking-wider mb-1.5';
-const cardClass = 'bg-white rounded-3xl border border-[#E9DDFB] p-6 md:p-8 shadow-sm space-y-5';
+    'w-full text-xs bg-[#0D0F14] border border-[#232733] rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]';
+const labelClass = 'block text-[11px] font-bold text-[#9AA1B2] uppercase tracking-wider mb-1.5';
+const cardClass = 'bg-[#12141A] rounded-2xl border border-[#232733] p-6 md:p-8 shadow-sm space-y-5';
 
 export default function Emotes({ emotes, maxEmotes }: Props) {
     const form = useForm<{ code: string; image: File | null }>({ code: '', image: null });
@@ -63,10 +63,10 @@ export default function Emotes({ emotes, maxEmotes }: Props) {
             <div className="space-y-6 max-w-5xl">
                 <section className={cardClass} aria-labelledby="add-emote">
                     <div className="flex items-center gap-2">
-                        <Smile className="w-5 h-5 text-[#7C3AED]" />
-                        <h2 id="add-emote" className="text-lg font-extrabold text-[#211533]">Add an emote</h2>
+                        <Smile className="w-5 h-5 text-[#A78BFA]" />
+                        <h2 id="add-emote" className="text-lg font-bold text-[#ECEEF3]">Add an emote</h2>
                     </div>
-                    <p className="text-xs text-[#746783] leading-relaxed">
+                    <p className="text-xs text-[#9AA1B2] leading-relaxed">
                         Viewers type the code in your chat (or pick it from the smiley menu) and everyone sees the image. Codes are
                         case-sensitive, so <code className="font-mono">myHype</code> and <code className="font-mono">myhype</code> are different. Use a
                         square PNG, GIF or WebP with a transparent background, 112×112 px works well (max 512×512, 1 MB).
@@ -75,11 +75,11 @@ export default function Emotes({ emotes, maxEmotes }: Props) {
                     <form onSubmit={submit} className="grid sm:grid-cols-[auto_1fr_auto] gap-4 items-end">
                         <div>
                             <span className={labelClass}>Image</span>
-                            <label className="flex items-center justify-center w-20 h-20 rounded-2xl border-2 border-dashed border-[#E9DDFB] bg-[#FAF8FF] hover:border-[#7C3AED] cursor-pointer overflow-hidden transition">
+                            <label className="flex items-center justify-center w-20 h-20 rounded-2xl border-2 border-dashed border-[#232733] bg-[#0D0F14] hover:border-[#7C3AED] cursor-pointer overflow-hidden transition">
                                 {preview ? (
                                     <img src={preview} alt="Preview" className="w-14 h-14 object-contain" />
                                 ) : (
-                                    <Upload className="w-5 h-5 text-[#9B91A7]" />
+                                    <Upload className="w-5 h-5 text-[#8A91A3]" />
                                 )}
                                 <input
                                     ref={fileRef}
@@ -112,29 +112,29 @@ export default function Emotes({ emotes, maxEmotes }: Props) {
                         </button>
                     </form>
                     {(form.errors.code || form.errors.image) && (
-                        <p className="text-xs font-semibold text-[#EF4444]">{form.errors.code || form.errors.image}</p>
+                        <p className="text-xs font-semibold text-[#F87171]">{form.errors.code || form.errors.image}</p>
                     )}
-                    {full && <p className="text-xs font-semibold text-[#B45309]">You've reached {maxEmotes} emotes. Remove one to add another.</p>}
+                    {full && <p className="text-xs font-semibold text-[#FBBF24]">You've reached {maxEmotes} emotes. Remove one to add another.</p>}
                 </section>
 
                 <section className={cardClass} aria-labelledby="your-emotes">
                     <div className="flex items-baseline justify-between">
-                        <h2 id="your-emotes" className="text-lg font-extrabold text-[#211533]">Your emotes</h2>
-                        <span className="text-xs text-[#9B91A7] tabular-nums">
+                        <h2 id="your-emotes" className="text-lg font-bold text-[#ECEEF3]">Your emotes</h2>
+                        <span className="text-xs text-[#8A91A3] tabular-nums">
                             {emotes.length} / {maxEmotes}
                         </span>
                     </div>
                     {emotes.length === 0 ? (
-                        <p className="text-xs text-[#9B91A7] py-4">No emotes yet. Add your first one above.</p>
+                        <p className="text-xs text-[#8A91A3] py-4">No emotes yet. Add your first one above.</p>
                     ) : (
                         <ul className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
                             {emotes.map((emote) => (
-                                <li key={emote.id} className="group relative flex flex-col items-center gap-2 p-4 rounded-2xl border border-[#E9DDFB] bg-[#FAF8FF]">
+                                <li key={emote.id} className="group relative flex flex-col items-center gap-2 p-4 rounded-2xl border border-[#232733] bg-[#0D0F14]">
                                     <img src={emote.url} alt={emote.code} className="w-14 h-14 object-contain" loading="lazy" />
-                                    <span className="text-xs font-mono font-bold text-[#211533] truncate max-w-full">{emote.code}</span>
+                                    <span className="text-xs font-mono font-bold text-[#ECEEF3] truncate max-w-full">{emote.code}</span>
                                     <button
                                         onClick={() => remove(emote)}
-                                        className="absolute top-2 right-2 p-1.5 rounded-lg text-[#9B91A7] hover:text-[#EF4444] hover:bg-white opacity-0 group-hover:opacity-100 focus:opacity-100 transition"
+                                        className="absolute top-2 right-2 p-1.5 rounded-lg text-[#8A91A3] hover:text-[#F87171] hover:bg-[#181B23] opacity-0 group-hover:opacity-100 focus:opacity-100 transition"
                                         aria-label={`Remove ${emote.code}`}
                                     >
                                         <Trash2 className="w-3.5 h-3.5" />

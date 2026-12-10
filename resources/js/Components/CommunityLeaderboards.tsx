@@ -60,14 +60,14 @@ export default function CommunityLeaderboards({ streamId, isLive }: { streamId: 
 
     const tabClass = (t: Tab) =>
         `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
-            active === t ? 'bg-[#7C3AED] text-white' : 'text-[#746783] hover:bg-[#F5F0FF]'
+            active === t ? 'bg-[#7C3AED] text-white' : 'text-[#9AA1B2] hover:bg-[#181B23]'
         }`;
 
     return (
-        <section className="bg-white rounded-2xl border border-[#E9DDFB] p-4 shadow-sm" aria-labelledby="leaderboard-heading">
+        <section className="bg-[#12141A] rounded-2xl border border-[#232733] p-4 shadow-sm" aria-labelledby="leaderboard-heading">
             <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
-                <h3 id="leaderboard-heading" className="flex items-center gap-2 text-sm font-extrabold text-[#211533]">
-                    <Trophy className="w-4 h-4 text-[#7C3AED]" /> Community
+                <h3 id="leaderboard-heading" className="flex items-center gap-2 text-sm font-bold text-[#ECEEF3]">
+                    <Trophy className="w-4 h-4 text-[#A78BFA]" /> Community
                 </h3>
                 {showPoints && (
                     <div className="flex items-center gap-1" role="tablist">
@@ -81,24 +81,24 @@ export default function CommunityLeaderboards({ streamId, isLive }: { streamId: 
                 )}
             </div>
 
-            <p className="text-[11px] text-[#9B91A7] mb-2">
+            <p className="text-[11px] text-[#8A91A3] mb-2">
                 {active === 'chatters' ? 'Top chatters: most messages in this stream' : `Most ${boards.points_name} on this channel`}
             </p>
 
             {rows.length === 0 ? (
-                <p className="text-xs text-[#9B91A7] py-3">Nobody yet. Be the first!</p>
+                <p className="text-xs text-[#8A91A3] py-3">Nobody yet. Be the first!</p>
             ) : (
                 <ol className="grid sm:grid-cols-2 gap-x-6 gap-y-1">
                     {rows.map((r, i) => (
                         <li
                             key={r.user_id}
                             className={`flex items-center gap-2.5 py-1.5 px-2 -mx-2 rounded-lg ${
-                                r.user_id === auth.user?.id ? 'bg-[#F5F0FF]' : ''
+                                r.user_id === auth.user?.id ? 'bg-[#181B23]' : ''
                             }`}
                         >
                             <span
-                                className={`w-5 text-center text-xs font-extrabold tabular-nums ${
-                                    i === 0 ? 'text-[#B45309]' : i < 3 ? 'text-[#7C3AED]' : 'text-[#9B91A7]'
+                                className={`w-5 text-center text-xs font-bold tabular-nums ${
+                                    i === 0 ? 'text-[#FBBF24]' : i < 3 ? 'text-[#A78BFA]' : 'text-[#8A91A3]'
                                 }`}
                             >
                                 {i + 1}
@@ -106,12 +106,12 @@ export default function CommunityLeaderboards({ streamId, isLive }: { streamId: 
                             {r.avatar_url ? (
                                 <img src={r.avatar_url} alt="" className="w-6 h-6 rounded-full object-cover" />
                             ) : (
-                                <span className="w-6 h-6 rounded-full bg-[#EDE3FF] text-[#7C3AED] text-[10px] font-bold flex items-center justify-center">
+                                <span className="w-6 h-6 rounded-full bg-[#2A2140] text-[#A78BFA] text-[10px] font-bold flex items-center justify-center">
                                     {r.username.slice(0, 1).toUpperCase()}
                                 </span>
                             )}
-                            <span className="flex-1 min-w-0 truncate text-xs font-bold text-[#211533]">{r.username}</span>
-                            <span className="text-xs tabular-nums text-[#746783]">
+                            <span className="flex-1 min-w-0 truncate text-xs font-bold text-[#ECEEF3]">{r.username}</span>
+                            <span className="text-xs tabular-nums text-[#9AA1B2]">
                                 {r.value.toLocaleString()} <span className="text-[10px]">{unit(r.value)}</span>
                             </span>
                         </li>
@@ -120,7 +120,7 @@ export default function CommunityLeaderboards({ streamId, isLive }: { streamId: 
             )}
 
             {boards.me && !meInList && (
-                <p className="mt-3 pt-3 border-t border-[#F5F0FF] text-[11px] text-[#746783]">
+                <p className="mt-3 pt-3 border-t border-[#1C1F28] text-[11px] text-[#9AA1B2]">
                     {active === 'chatters'
                         ? `You: ${boards.me.messages.toLocaleString()} ${boards.me.messages === 1 ? 'message' : 'messages'} this stream`
                         : boards.me.points_rank

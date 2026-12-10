@@ -12,9 +12,9 @@ interface Props {
     pointsVersion?: number;
 }
 
-const card = 'rounded-2xl border border-[#E9DDFB] bg-white p-3 space-y-2';
+const card = 'rounded-2xl border border-[#232733] bg-[#12141A] p-3 space-y-2';
 const smallButton = 'px-2.5 py-1 rounded-lg text-[11px] font-bold transition disabled:opacity-50';
-const input = 'w-full px-2.5 py-1.5 text-xs bg-[#FAF8FF] border border-[#E9DDFB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#7C3AED]';
+const input = 'w-full px-2.5 py-1.5 text-xs bg-[#0D0F14] border border-[#232733] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#7C3AED]';
 
 function useCountdown(target: string | null | undefined): number {
     const [left, setLeft] = useState(0);
@@ -113,7 +113,7 @@ export default function StreamInteractionPanel({ streamId, isLive, pointsVersion
             )}
 
             {error && (
-                <div className="flex items-start gap-2 px-3 py-2 rounded-xl bg-[#EF4444]/10 border border-[#EF4444]/20 text-[#EF4444] font-semibold">
+                <div className="flex items-start gap-2 px-3 py-2 rounded-xl bg-[#EF4444]/10 border border-[#EF4444]/20 text-[#F87171] font-semibold">
                     <span className="flex-1">{error}</span>
                     <button onClick={() => setError(null)} aria-label="Dismiss">
                         <X className="w-3.5 h-3.5" />
@@ -179,13 +179,13 @@ export default function StreamInteractionPanel({ streamId, isLive, pointsVersion
                         />
                     ) : (
                         <div className="flex items-center gap-2">
-                            <span className="font-bold text-[#211533] flex-1">Mod tools</span>
-                            <button className={`${smallButton} bg-[#F5F0FF] text-[#7C3AED] hover:bg-[#EDE3FF]`} onClick={() => setComposer('poll')}>
+                            <span className="font-bold text-[#ECEEF3] flex-1">Mod tools</span>
+                            <button className={`${smallButton} bg-[#181B23] text-[#A78BFA] hover:bg-[#2A2140]`} onClick={() => setComposer('poll')}>
                                 <BarChart2 className="w-3 h-3 inline mr-1" />
                                 Poll
                             </button>
                             {points.enabled && (
-                                <button className={`${smallButton} bg-[#F5F0FF] text-[#7C3AED] hover:bg-[#EDE3FF]`} onClick={() => setComposer('prediction')}>
+                                <button className={`${smallButton} bg-[#181B23] text-[#A78BFA] hover:bg-[#2A2140]`} onClick={() => setComposer('prediction')}>
                                     <Trophy className="w-3 h-3 inline mr-1" />
                                     Prediction
                                 </button>
@@ -199,8 +199,8 @@ export default function StreamInteractionPanel({ streamId, isLive, pointsVersion
                 <div className={card}>
                     <div className="flex items-center gap-2">
                         <Coins className="w-4 h-4 text-[#F59E0B]" />
-                        <span className="font-extrabold text-[#211533]">{points.balance.toLocaleString()}</span>
-                        <span className="text-[#746783] flex-1">{points.name}</span>
+                        <span className="font-bold text-[#ECEEF3]">{points.balance.toLocaleString()}</span>
+                        <span className="text-[#9AA1B2] flex-1">{points.name}</span>
                         {rewards.length > 0 && (
                             <button className={`${smallButton} bg-gradient-primary text-white`} onClick={() => setRewardsOpen(!rewardsOpen)}>
                                 <Sparkles className="w-3 h-3 inline mr-1" />
@@ -253,23 +253,23 @@ function PollCard({
     return (
         <div className={card}>
             <div className="flex items-center gap-2">
-                <BarChart2 className="w-4 h-4 text-[#7C3AED]" />
-                <span className="font-extrabold text-[#211533] flex-1">{poll.question}</span>
-                <span className="text-[10px] font-bold text-[#746783]">{open ? formatSeconds(left) : 'Final results'}</span>
+                <BarChart2 className="w-4 h-4 text-[#A78BFA]" />
+                <span className="font-bold text-[#ECEEF3] flex-1">{poll.question}</span>
+                <span className="text-[10px] font-bold text-[#9AA1B2]">{open ? formatSeconds(left) : 'Final results'}</span>
             </div>
             <div className="space-y-1.5">
                 {poll.options.map((option) => {
                     const pct = percent(option.votes, poll.total_votes);
                     const mine = myVote === option.id;
                     return showResults ? (
-                        <div key={option.id} className="relative overflow-hidden rounded-lg border border-[#E9DDFB] px-2.5 py-1.5">
+                        <div key={option.id} className="relative overflow-hidden rounded-lg border border-[#232733] px-2.5 py-1.5">
                             <div
-                                className={`absolute inset-y-0 left-0 ${!open && option.votes === winner && winner > 0 ? 'bg-[#7C3AED]/25' : 'bg-[#EDE3FF]'}`}
+                                className={`absolute inset-y-0 left-0 ${!open && option.votes === winner && winner > 0 ? 'bg-[#7C3AED]/25' : 'bg-[#2A2140]'}`}
                                 style={{ width: `${pct}%` }}
                             />
-                            <div className="relative flex justify-between gap-2 font-semibold text-[#211533]">
+                            <div className="relative flex justify-between gap-2 font-semibold text-[#ECEEF3]">
                                 <span>
-                                    {option.label} {mine && <span className="text-[#7C3AED]">✓</span>}
+                                    {option.label} {mine && <span className="text-[#A78BFA]">✓</span>}
                                 </span>
                                 <span className="tabular-nums">
                                     {pct}% · {option.votes}
@@ -281,20 +281,20 @@ function PollCard({
                             key={option.id}
                             disabled={!canVote}
                             onClick={() => onVote(option.id)}
-                            className="w-full text-left rounded-lg border border-[#E9DDFB] px-2.5 py-1.5 font-semibold text-[#211533] hover:bg-[#F5F0FF] hover:border-[#7C3AED] disabled:opacity-60 transition"
+                            className="w-full text-left rounded-lg border border-[#232733] px-2.5 py-1.5 font-semibold text-[#ECEEF3] hover:bg-[#181B23] hover:border-[#7C3AED] disabled:opacity-60 transition"
                         >
                             {option.label}
                         </button>
                     );
                 })}
             </div>
-            <div className="flex items-center justify-between text-[10px] text-[#746783]">
+            <div className="flex items-center justify-between text-[10px] text-[#9AA1B2]">
                 <span>
                     {poll.total_votes} vote{poll.total_votes === 1 ? '' : 's'}
                     {!canVote && open ? ' · log in to vote' : ''}
                 </span>
                 {canManage && open && (
-                    <button className={`${smallButton} text-[#EF4444] hover:bg-red-50`} onClick={onEnd}>
+                    <button className={`${smallButton} text-[#F87171] hover:bg-[#2A1215]`} onClick={onEnd}>
                         End poll
                     </button>
                 )}
@@ -339,9 +339,9 @@ function PredictionCard({
         <div className={card}>
             <div className="flex items-center gap-2">
                 <Trophy className="w-4 h-4 text-[#F59E0B]" />
-                <span className="font-extrabold text-[#211533] flex-1">{prediction.title}</span>
+                <span className="font-bold text-[#ECEEF3] flex-1">{prediction.title}</span>
             </div>
-            <p className="text-[10px] font-bold text-[#746783]">{statusText}</p>
+            <p className="text-[10px] font-bold text-[#9AA1B2]">{statusText}</p>
             <div className="grid grid-cols-2 gap-1.5">
                 {prediction.outcomes.map((outcome) => {
                     const share = percent(outcome.total_points, prediction.total_points);
@@ -352,16 +352,16 @@ function PredictionCard({
                     return (
                         <div
                             key={outcome.id}
-                            className={`rounded-lg border p-2 space-y-0.5 ${won ? 'border-[#16A34A] bg-[#DCFCE7]' : mine ? 'border-[#7C3AED] bg-[#F5F0FF]' : 'border-[#E9DDFB]'}`}
+                            className={`rounded-lg border p-2 space-y-0.5 ${won ? 'border-[#16A34A] bg-[#0F2A1C]' : mine ? 'border-[#7C3AED] bg-[#181B23]' : 'border-[#232733]'}`}
                         >
-                            <div className="font-bold text-[#211533] truncate">
+                            <div className="font-bold text-[#ECEEF3] truncate">
                                 {won && '🏆 '}
                                 {outcome.label}
                             </div>
-                            <div className="text-[10px] text-[#746783] tabular-nums">
+                            <div className="text-[10px] text-[#9AA1B2] tabular-nums">
                                 {share}% · {outcome.total_points.toLocaleString()} pts · {outcome.users_count} 👤
                             </div>
-                            <div className="text-[10px] font-bold text-[#7C3AED]">{ratio ? `1:${ratio.toFixed(2)}` : '—'}</div>
+                            <div className="text-[10px] font-bold text-[#A78BFA]">{ratio ? `1:${ratio.toFixed(2)}` : '—'}</div>
                             {canBet && takingBets && (!myEntry || mine) && (
                                 <button
                                     className={`${smallButton} w-full bg-gradient-primary text-white`}
@@ -391,14 +391,14 @@ function PredictionCard({
                         onChange={(e) => setAmount(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
                         className={`${input} w-24`}
                     />
-                    <span className="text-[10px] text-[#746783]">
+                    <span className="text-[10px] text-[#9AA1B2]">
                         of {balance.toLocaleString()} {pointsName}
                     </span>
                 </div>
             )}
 
             {myEntry && (
-                <p className="text-[10px] font-semibold text-[#211533]">
+                <p className="text-[10px] font-semibold text-[#ECEEF3]">
                     You bet {myEntry.points.toLocaleString()}
                     {prediction.status === 'resolved' &&
                         (myEntry.payout > 0 ? ` and won ${myEntry.payout.toLocaleString()}! 🎉` : ' and lost this one.')}
@@ -406,17 +406,17 @@ function PredictionCard({
             )}
 
             {canManage && !finished && (
-                <div className="flex flex-wrap gap-1.5 pt-1 border-t border-[#F5F0FF]">
+                <div className="flex flex-wrap gap-1.5 pt-1 border-t border-[#1C1F28]">
                     {prediction.status === 'active' && (
-                        <button className={`${smallButton} bg-[#F5F0FF] text-[#7C3AED]`} onClick={() => onManage('lock')}>
+                        <button className={`${smallButton} bg-[#181B23] text-[#A78BFA]`} onClick={() => onManage('lock')}>
                             <Lock className="w-3 h-3 inline mr-1" />
                             Close bets
                         </button>
                     )}
-                    <button className={`${smallButton} bg-[#DCFCE7] text-[#16A34A]`} onClick={() => setPickingWinner(!pickingWinner)}>
+                    <button className={`${smallButton} bg-[#0F2A1C] text-[#4ADE80]`} onClick={() => setPickingWinner(!pickingWinner)}>
                         {pickingWinner ? 'Cancel picking' : 'Pick result'}
                     </button>
-                    <button className={`${smallButton} text-[#EF4444] hover:bg-red-50`} onClick={() => onManage('cancel')}>
+                    <button className={`${smallButton} text-[#F87171] hover:bg-[#2A1215]`} onClick={() => onManage('cancel')}>
                         Cancel & refund
                     </button>
                 </div>
@@ -449,7 +449,7 @@ function Composer({
                 onSubmit(isPoll ? { question: title, options: filled, duration_seconds: seconds } : { title, outcomes: filled, window_seconds: seconds });
             }}
         >
-            <div className="font-bold text-[#211533]">{isPoll ? 'New poll' : 'New prediction'}</div>
+            <div className="font-bold text-[#ECEEF3]">{isPoll ? 'New poll' : 'New prediction'}</div>
             <input className={input} placeholder={isPoll ? 'Question' : 'What will happen?'} maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
             {options.map((option, i) => (
                 <input
@@ -462,11 +462,11 @@ function Composer({
                 />
             ))}
             {options.length < max && (
-                <button type="button" className="text-[11px] font-bold text-[#7C3AED]" onClick={() => setOptions([...options, ''])}>
+                <button type="button" className="text-[11px] font-bold text-[#A78BFA]" onClick={() => setOptions([...options, ''])}>
                     <Plus className="w-3 h-3 inline" /> Add {isPoll ? 'option' : 'outcome'}
                 </button>
             )}
-            <label className="flex items-center gap-2 text-[11px] text-[#746783]">
+            <label className="flex items-center gap-2 text-[11px] text-[#9AA1B2]">
                 {isPoll ? 'Runs for' : 'Bets open for'}
                 <select className={`${input} w-auto`} value={seconds} onChange={(e) => setSeconds(Number(e.target.value))}>
                     {[30, 60, 120, 300, 600].map((s) => (
@@ -480,7 +480,7 @@ function Composer({
                 <button type="submit" disabled={!title.trim() || filled.length < 2} className={`${smallButton} bg-gradient-primary text-white`}>
                     Start
                 </button>
-                <button type="button" onClick={onCancel} className={`${smallButton} text-[#746783]`}>
+                <button type="button" onClick={onCancel} className={`${smallButton} text-[#9AA1B2]`}>
                     Cancel
                 </button>
             </div>
@@ -510,10 +510,10 @@ function RewardList({
                     onRedeem(selected, text);
                 }}
             >
-                <div className="font-bold text-[#211533]">
+                <div className="font-bold text-[#ECEEF3]">
                     {selected.title} · {selected.cost.toLocaleString()}
                 </div>
-                {selected.description && <p className="text-[11px] text-[#746783]">{selected.description}</p>}
+                {selected.description && <p className="text-[11px] text-[#9AA1B2]">{selected.description}</p>}
                 {needsText && (
                     <textarea
                         className={input}
@@ -529,7 +529,7 @@ function RewardList({
                     <button type="submit" disabled={Boolean(needsText && !text.trim())} className={`${smallButton} bg-gradient-primary text-white`}>
                         Redeem
                     </button>
-                    <button type="button" className={`${smallButton} text-[#746783]`} onClick={() => (setSelected(null), setText(''))}>
+                    <button type="button" className={`${smallButton} text-[#9AA1B2]`} onClick={() => (setSelected(null), setText(''))}>
                         Back
                     </button>
                 </div>
@@ -546,11 +546,11 @@ function RewardList({
                         key={reward.id}
                         disabled={!affordable}
                         onClick={() => setSelected(reward)}
-                        className="text-left rounded-lg border border-[#E9DDFB] p-2 hover:border-[#7C3AED] disabled:opacity-50 transition"
+                        className="text-left rounded-lg border border-[#232733] p-2 hover:border-[#7C3AED] disabled:opacity-50 transition"
                         style={{ borderLeft: `4px solid ${reward.color}` }}
                         title={affordable ? reward.description ?? '' : `You need ${reward.cost - balance} more`}
                     >
-                        <div className="font-bold text-[#211533] text-[11px] line-clamp-2">{reward.title}</div>
+                        <div className="font-bold text-[#ECEEF3] text-[11px] line-clamp-2">{reward.title}</div>
                         <div className="text-[10px] font-bold text-[#F59E0B] flex items-center gap-0.5">
                             <Coins className="w-3 h-3" />
                             {reward.cost.toLocaleString()}

@@ -46,21 +46,21 @@ export default function EmbedCodeButton({ channelSlug, channelName }: { channelS
             <button
                 onClick={() => setOpen((o) => !o)}
                 aria-expanded={open}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 sm:px-4 sm:py-2 bg-white border border-[#E9DDFB] hover:bg-[#F5F0FF] rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-bold text-[#746783] hover:text-[#7C3AED] transition shadow-sm"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition bg-[#181B23] border border-[#2A2F3C] text-[#ECEEF3] hover:bg-[#1C1F28]"
             >
-                <Code2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                <Code2 className="w-4 h-4" />
                 <span>Embed</span>
             </button>
 
             {open && (
-                <div className="absolute right-0 top-full mt-2 w-[min(92vw,380px)] bg-white rounded-2xl border border-[#E9DDFB] shadow-2xl p-4 z-40 space-y-3">
+                <div className="absolute right-0 top-full mt-2 w-[min(92vw,380px)] bg-[#12141A] rounded-2xl border border-[#232733] shadow-2xl p-4 z-40 space-y-3">
                     <div className="flex items-center justify-between">
-                        <p className="text-sm font-extrabold text-[#211533]">Embed this channel</p>
-                        <button onClick={() => setOpen(false)} className="p-1 text-[#9B91A7] hover:text-[#211533]" aria-label="Close">
+                        <p className="text-sm font-bold text-[#ECEEF3]">Embed this channel</p>
+                        <button onClick={() => setOpen(false)} className="p-1 text-[#8A91A3] hover:text-[#ECEEF3]" aria-label="Close">
                             <X className="w-4 h-4" />
                         </button>
                     </div>
-                    <p className="text-xs text-[#746783]">
+                    <p className="text-xs text-[#9AA1B2]">
                         Paste this into any website. It always shows {channelName}'s live stream, and an offline card in between.
                     </p>
                     <textarea
@@ -69,9 +69,9 @@ export default function EmbedCodeButton({ channelSlug, channelName }: { channelS
                         onFocus={(e) => e.currentTarget.select()}
                         rows={4}
                         aria-label="Embed code"
-                        className="w-full text-[11px] font-mono p-2.5 rounded-xl bg-[#FAF8FF] border border-[#E9DDFB] text-[#211533] resize-none"
+                        className="w-full text-[11px] font-mono p-2.5 rounded-xl bg-[#0D0F14] border border-[#232733] text-[#ECEEF3] resize-none"
                     />
-                    <label className="flex items-center gap-2 text-xs text-[#746783]">
+                    <label className="flex items-center gap-2 text-xs text-[#9AA1B2]">
                         <input type="checkbox" checked={muted} onChange={(e) => setMuted(e.target.checked)} className="accent-[#7C3AED]" />
                         Start muted (browsers only autoplay muted video)
                     </label>

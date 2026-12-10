@@ -56,70 +56,51 @@ export default function Overview({
     const maxChartValue = Math.max(...chartData.map((d) => d.viewers), 100);
 
     return (
-        <DashboardLayout title="Creator Studio Overview">
+        <DashboardLayout title="Overview">
             <Head title="Streamer Dashboard" />
 
-            <div className="space-y-8">
-                {/* Live Broadcast Status Banner */}
+            <div className="space-y-6">
+                {/* Broadcast status bar */}
                 <div
-                    className={`rounded-3xl p-6 md:p-8 border flex flex-col md:flex-row items-center justify-between gap-6 shadow-sm transition ${
-                        stats.isLive
-                            ? 'bg-gradient-to-r from-[#7C3AED] to-[#9333EA] text-white border-transparent'
-                            : 'bg-white text-[#211533] border-[#E9DDFB]'
+                    className={`rounded-xl border px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${
+                        stats.isLive ? 'bg-[#12141A] border-[#DC2626]/40' : 'bg-[#12141A] border-[#232733]'
                     }`}
                 >
-                    <div className="flex items-center gap-4 text-center md:text-left">
-                        <div
-                            className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 shadow-lg ${
-                                stats.isLive
-                                    ? 'bg-white/20 backdrop-blur-md text-white'
-                                    : 'bg-[#EDE3FF] text-[#7C3AED]'
-                            }`}
-                        >
-                            <Radio className={`w-7 h-7 ${stats.isLive ? 'animate-pulse text-[#EF4444]' : ''}`} />
-                        </div>
-                        <div>
-                            <div className="flex flex-wrap items-center gap-2 mb-1">
+                    <div className="flex items-center gap-4 min-w-0">
+                        <span className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${stats.isLive ? 'bg-[#DC2626]/15 text-[#F87171]' : 'bg-[#181B23] text-[#8A91A3]'}`}>
+                            <Radio className="w-5 h-5" />
+                        </span>
+                        <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
                                 <span
-                                    className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${
-                                        stats.isLive ? 'bg-[#EF4444] text-white' : 'bg-[#F5F0FF] text-[#746783]'
+                                    className={`px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wide ${
+                                        stats.isLive ? 'bg-[#DC2626] text-white' : 'bg-[#232733] text-[#9AA1B2]'
                                     }`}
                                 >
-                                    {stats.isLive ? 'BROADCASTING LIVE' : 'OFFLINE'}
+                                    {stats.isLive ? 'Live now' : 'Offline'}
                                 </span>
                                 {stats.isLive && (
-                                    <span className="text-xs font-semibold opacity-90">
-                                        {currentStream?.current_viewers ?? 0} Concurrent Viewers
+                                    <span className="text-sm font-semibold text-[#F87171]">
+                                        {currentStream?.current_viewers ?? 0} {(currentStream?.current_viewers ?? 0) === 1 ? 'viewer' : 'viewers'}
                                     </span>
                                 )}
-
-                                {/* MediaMTX Server Connection Status */}
                                 {mediaMtxStatus && (
-                                    <span
-                                        className={`flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                                            mediaMtxStatus.connected
-                                                ? 'bg-[#16A34A]/15 text-[#16A34A] border border-[#16A34A]/25'
-                                                : 'bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/25'
-                                        }`}
-                                    >
-                                        <span className={`w-1.5 h-1.5 rounded-full ${mediaMtxStatus.connected ? 'bg-[#16A34A] animate-pulse' : 'bg-[#F59E0B]'}`} />
-                                        <span>
-                                            MediaMTX {mediaMtxStatus.connected ? `Connected (${mediaMtxStatus.latency_ms}ms)` : 'Standby (Port 1935)'}
-                                        </span>
+                                    <span className={`flex items-center gap-1.5 text-xs ${mediaMtxStatus.connected ? 'text-[#4ADE80]' : 'text-[#FBBF24]'}`}>
+                                        <span className={`w-1.5 h-1.5 rounded-full ${mediaMtxStatus.connected ? 'bg-[#4ADE80]' : 'bg-[#FBBF24]'}`} />
+                                        Media server {mediaMtxStatus.connected ? `connected (${mediaMtxStatus.latency_ms}ms)` : 'on standby'}
                                     </span>
                                 )}
                             </div>
-                            <h2 className="text-xl md:text-2xl font-extrabold">
-                                {channel.title || `${channel.name}'s Stream Channel`}
+                            <h2 className="mt-1 text-base font-semibold text-[#ECEEF3] truncate">
+                                {(stats.isLive && currentStream?.title) || channel.title || `${channel.name}'s channel`}
                             </h2>
-                            <p className="text-xs opacity-80 mt-1">
-                                MediaMTX Ingest Ready • 4 Independent Quality Feeds (1080p, 720p, 480p, 360p)
-                            </p>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-3 shrink-0">
-                        {stats.isLive && (
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <Link href="/dashboard/settings" className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition bg-[#181B23] border border-[#2A2F3C] text-[#ECEEF3] hover:bg-[#1C1F28]">OBS settings</Link>
+                        <Link href="/dashboard/create-stream" className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition bg-[#181B23] border border-[#2A2F3C] text-[#ECEEF3] hover:bg-[#1C1F28]">Edit stream info</Link>
+                        {stats.isLive ? (
                             <button
                                 onClick={async () => {
                                     if (await confirmDialog({
@@ -132,32 +113,17 @@ export default function Overview({
                                         router.post('/dashboard/stream/end');
                                     }
                                 }}
-                                className="px-5 py-2.5 rounded-xl bg-[#EF4444] hover:bg-[#DC2626] text-white font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-red-500/30 transition hover:scale-105"
+                                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition bg-[#DC2626] hover:bg-[#B91C1C] text-white"
                             >
-                                <Square className="w-3.5 h-3.5 fill-white" />
-                                <span>End Stream</span>
+                                <Square className="w-4 h-4 fill-white" />
+                                End stream
                             </button>
+                        ) : (
+                            <Link href="/dashboard/create-stream" className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition bg-[#7C3AED] hover:bg-[#6D28D9] text-white">
+                                <Radio className="w-4 h-4" />
+                                Go live
+                            </Link>
                         )}
-                        <Link
-                            href="/dashboard/settings"
-                            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition ${
-                                stats.isLive
-                                    ? 'bg-white/20 hover:bg-white/30 text-white backdrop-blur-md'
-                                    : 'bg-[#FAF8FF] border border-[#E9DDFB] text-[#7C3AED] hover:bg-[#EDE3FF]'
-                            }`}
-                        >
-                            OBS Ingest Config
-                        </Link>
-                        <Link
-                            href="/dashboard/create-stream"
-                            className={`px-5 py-2.5 rounded-xl text-xs font-bold shadow-lg transition ${
-                                stats.isLive
-                                    ? 'bg-white text-[#7C3AED] hover:bg-[#F5F0FF]'
-                                    : 'bg-gradient-primary text-white shadow-[#7C3AED]/25 hover:opacity-95'
-                            }`}
-                        >
-                            Edit Stream Info
-                        </Link>
                     </div>
                 </div>
 
@@ -166,54 +132,54 @@ export default function Overview({
 
                 {/* Key Metrics Grid */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="bg-white rounded-2xl border border-[#E9DDFB] p-5 shadow-sm space-y-1">
-                        <div className="flex items-center justify-between text-[#746783]">
-                            <span className="text-xs font-bold uppercase">Followers</span>
-                            <div className="p-2 rounded-xl bg-[#EDE3FF] text-[#7C3AED]"><Users className="w-4 h-4" /></div>
+                    <div className="bg-[#12141A] rounded-xl border border-[#232733] p-5 space-y-1">
+                        <div className="flex items-center justify-between text-[#9AA1B2]">
+                            <span className="text-xs font-medium uppercase tracking-wide">Followers</span>
+                            <div className="p-2 rounded-xl bg-[#2A2140] text-[#A78BFA]"><Users className="w-4 h-4" /></div>
                         </div>
-                        <p className="text-2xl font-extrabold text-[#211533]">{stats.followers.toLocaleString()}</p>
-                        <p className="text-[11px] text-[#16A34A] font-semibold flex items-center gap-1">
+                        <p className="text-2xl font-semibold tabular-nums text-[#ECEEF3]">{stats.followers.toLocaleString()}</p>
+                        <p className="text-[11px] text-[#4ADE80] font-semibold flex items-center gap-1">
                             <TrendingUp className="w-3.5 h-3.5" />
                             Active channel community
                         </p>
                     </div>
 
-                    <div className="bg-white rounded-2xl border border-[#E9DDFB] p-5 shadow-sm space-y-1">
-                        <div className="flex items-center justify-between text-[#746783]">
-                            <span className="text-xs font-bold uppercase">Total Views</span>
-                            <div className="p-2 rounded-xl bg-[#EDE3FF] text-[#9333EA]"><Eye className="w-4 h-4" /></div>
+                    <div className="bg-[#12141A] rounded-xl border border-[#232733] p-5 space-y-1">
+                        <div className="flex items-center justify-between text-[#9AA1B2]">
+                            <span className="text-xs font-medium uppercase tracking-wide">Total Views</span>
+                            <div className="p-2 rounded-xl bg-[#2A2140] text-[#C084FC]"><Eye className="w-4 h-4" /></div>
                         </div>
-                        <p className="text-2xl font-extrabold text-[#211533]">{stats.totalViews.toLocaleString()}</p>
-                        <p className="text-[11px] text-[#746783] font-medium">Across all broadcasts</p>
+                        <p className="text-2xl font-semibold tabular-nums text-[#ECEEF3]">{stats.totalViews.toLocaleString()}</p>
+                        <p className="text-[11px] text-[#9AA1B2] font-medium">Across all broadcasts</p>
                     </div>
 
-                    <div className="bg-white rounded-2xl border border-[#E9DDFB] p-5 shadow-sm space-y-1">
-                        <div className="flex items-center justify-between text-[#746783]">
-                            <span className="text-xs font-bold uppercase">Peak Concurrent</span>
-                            <div className="p-2 rounded-xl bg-[#EDE3FF] text-[#EF4444]"><Radio className="w-4 h-4" /></div>
+                    <div className="bg-[#12141A] rounded-xl border border-[#232733] p-5 space-y-1">
+                        <div className="flex items-center justify-between text-[#9AA1B2]">
+                            <span className="text-xs font-medium uppercase tracking-wide">Peak Concurrent</span>
+                            <div className="p-2 rounded-xl bg-[#2A2140] text-[#F87171]"><Radio className="w-4 h-4" /></div>
                         </div>
-                        <p className="text-2xl font-extrabold text-[#211533]">{stats.peakViewers.toLocaleString()}</p>
-                        <p className="text-[11px] text-[#746783] font-medium">Highest stream viewers</p>
+                        <p className="text-2xl font-semibold tabular-nums text-[#ECEEF3]">{stats.peakViewers.toLocaleString()}</p>
+                        <p className="text-[11px] text-[#9AA1B2] font-medium">Highest stream viewers</p>
                     </div>
 
-                    <div className="bg-white rounded-2xl border border-[#E9DDFB] p-5 shadow-sm space-y-1">
-                        <div className="flex items-center justify-between text-[#746783]">
-                            <span className="text-xs font-bold uppercase">VODs Saved</span>
-                            <div className="p-2 rounded-xl bg-[#EDE3FF] text-[#7C3AED]"><Film className="w-4 h-4" /></div>
+                    <div className="bg-[#12141A] rounded-xl border border-[#232733] p-5 space-y-1">
+                        <div className="flex items-center justify-between text-[#9AA1B2]">
+                            <span className="text-xs font-medium uppercase tracking-wide">VODs Saved</span>
+                            <div className="p-2 rounded-xl bg-[#2A2140] text-[#A78BFA]"><Film className="w-4 h-4" /></div>
                         </div>
-                        <p className="text-2xl font-extrabold text-[#211533]">{stats.totalRecordings}</p>
-                        <p className="text-[11px] text-[#746783] font-medium">1080p Past Broadcasts</p>
+                        <p className="text-2xl font-semibold tabular-nums text-[#ECEEF3]">{stats.totalRecordings}</p>
+                        <p className="text-[11px] text-[#9AA1B2] font-medium">1080p Past Broadcasts</p>
                     </div>
                 </div>
 
                 {/* Viewership Activity Chart */}
-                <div className="bg-white rounded-3xl border border-[#E9DDFB] p-6 shadow-sm space-y-4">
+                <div className="bg-[#12141A] rounded-xl border border-[#232733] p-6 shadow-sm space-y-4">
                     <div className="flex items-center justify-between">
                         <div>
-                            <h3 className="font-extrabold text-base text-[#211533]">Viewer Trends (Last 7 Days)</h3>
-                            <p className="text-xs text-[#746783]">Concurrent viewers and total broadcast activity</p>
+                            <h3 className="font-bold text-base text-[#ECEEF3]">Viewer Trends (Last 7 Days)</h3>
+                            <p className="text-xs text-[#9AA1B2]">Concurrent viewers and total broadcast activity</p>
                         </div>
-                        <div className="flex items-center gap-3 text-xs font-semibold text-[#746783]">
+                        <div className="flex items-center gap-3 text-xs font-semibold text-[#9AA1B2]">
                             <div className="flex items-center gap-1.5">
                                 <span className="w-3 h-3 rounded bg-gradient-primary inline-block" />
                                 <span>Peak Viewers</span>
@@ -222,7 +188,7 @@ export default function Overview({
                     </div>
 
                     {/* CSS Bar Chart */}
-                    <div className="h-44 pt-6 flex items-stretch justify-between gap-2 border-b border-[#F5F0FF]">
+                    <div className="h-44 pt-6 flex items-stretch justify-between gap-2 border-b border-[#1C1F28]">
                         {chartData.map((d, i) => {
                             const barHeight = d.viewers > 0 ? Math.max(4, Math.round((d.viewers / maxChartValue) * 100)) : 0;
                             return (
@@ -231,16 +197,16 @@ export default function Overview({
                                     className="flex-1 min-w-0 flex flex-col items-center gap-2 group"
                                     title={`${d.date}: ${d.viewers} peak viewers`}
                                 >
-                                    <div className="h-4 text-[10px] font-bold text-[#7C3AED] opacity-0 group-hover:opacity-100 transition">
+                                    <div className="h-4 text-[10px] font-bold text-[#A78BFA] opacity-0 group-hover:opacity-100 transition">
                                         {d.viewers > 0 ? d.viewers : ''}
                                     </div>
                                     <div className="flex-1 w-full min-h-0 flex items-end justify-center">
                                         <div
                                             style={{ height: `${barHeight}%` }}
-                                            className="w-full max-w-[36px] bg-gradient-primary rounded-t-xl group-hover:brightness-110 transition-all cursor-pointer shadow-sm shadow-[#7C3AED]/20"
+                                            className="w-full max-w-[36px] bg-gradient-primary rounded-t-xl group-hover:brightness-110 transition-all cursor-pointer shadow-sm"
                                         />
                                     </div>
-                                    <span className="text-xs font-bold text-[#746783]">{d.day}</span>
+                                    <span className="text-xs font-bold text-[#9AA1B2]">{d.day}</span>
                                 </div>
                             );
                         })}
@@ -250,16 +216,16 @@ export default function Overview({
                 {/* Recent Past Broadcasts & Streams Grid */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     {/* Recent Recordings (VODs) */}
-                    <div className="bg-white rounded-3xl border border-[#E9DDFB] p-6 shadow-sm space-y-4">
+                    <div className="bg-[#12141A] rounded-xl border border-[#232733] p-6 shadow-sm space-y-4">
                         <div className="flex items-center justify-between">
-                            <h3 className="font-extrabold text-base text-[#211533]">Recent Past Broadcasts (VOD)</h3>
-                            <Link href="/dashboard/recordings" className="text-xs font-bold text-[#7C3AED] hover:underline">
+                            <h3 className="font-bold text-base text-[#ECEEF3]">Recent Past Broadcasts (VOD)</h3>
+                            <Link href="/dashboard/recordings" className="text-xs font-bold text-[#A78BFA] hover:underline">
                                 View all VODs
                             </Link>
                         </div>
 
                         {recentRecordings.length === 0 ? (
-                            <div className="p-6 text-center text-xs text-[#9B91A7] bg-[#FAF8FF] rounded-2xl border border-[#E9DDFB]">
+                            <div className="p-6 text-center text-xs text-[#8A91A3] bg-[#0D0F14] rounded-xl border border-[#232733]">
                                 No past broadcasts recorded yet. Enable "Save past broadcast" when going live!
                             </div>
                         ) : (
@@ -267,7 +233,7 @@ export default function Overview({
                                 {recentRecordings.map((vod) => (
                                     <div
                                         key={vod.id}
-                                        className="flex items-center justify-between p-3 rounded-2xl bg-[#FAF8FF] border border-[#E9DDFB] hover:bg-[#F5F0FF] transition"
+                                        className="flex items-center justify-between p-3 rounded-2xl bg-[#0D0F14] border border-[#232733] hover:bg-[#181B23] transition"
                                     >
                                         <div className="flex items-center gap-3">
                                             <div className="relative w-16 h-10 rounded-lg bg-black overflow-hidden shrink-0">
@@ -278,20 +244,20 @@ export default function Overview({
                                                 />
                                             </div>
                                             <div className="min-w-0">
-                                                <h4 className="font-bold text-xs text-[#211533] truncate max-w-[180px] sm:max-w-xs">
+                                                <h4 className="font-bold text-xs text-[#ECEEF3] truncate max-w-[180px] sm:max-w-xs">
                                                     {vod.title}
                                                 </h4>
-                                                <p className="text-[10px] text-[#746783]">
+                                                <p className="text-[10px] text-[#9AA1B2]">
                                                     {Math.floor(vod.duration_seconds / 60)} mins • {vod.views_count} views
                                                 </p>
                                             </div>
                                         </div>
                                         <Link
                                             href={`/videos/${vod.unique_id || vod.id}`}
-                                            className="p-2 rounded-xl text-[#7C3AED] hover:bg-white transition"
+                                            className="p-2 rounded-xl text-[#A78BFA] hover:bg-[#181B23] transition"
                                             title="Play VOD"
                                         >
-                                            <Play className="w-4 h-4 fill-[#7C3AED]" />
+                                            <Play className="w-4 h-4 fill-[#A78BFA]" />
                                         </Link>
                                     </div>
                                 ))}
@@ -300,14 +266,14 @@ export default function Overview({
                     </div>
 
                     {/* Recent Streams */}
-                    <div className="bg-white rounded-3xl border border-[#E9DDFB] p-6 shadow-sm space-y-4">
+                    <div className="bg-[#12141A] rounded-xl border border-[#232733] p-6 shadow-sm space-y-4">
                         <div className="flex items-center justify-between">
-                            <h3 className="font-extrabold text-base text-[#211533]">Recent Stream Sessions</h3>
-                            <span className="text-xs text-[#746783]">Total: {stats.totalStreams}</span>
+                            <h3 className="font-bold text-base text-[#ECEEF3]">Recent Stream Sessions</h3>
+                            <span className="text-xs text-[#9AA1B2]">Total: {stats.totalStreams}</span>
                         </div>
 
                         {recentStreams.length === 0 ? (
-                            <div className="p-6 text-center text-xs text-[#9B91A7] bg-[#FAF8FF] rounded-2xl border border-[#E9DDFB]">
+                            <div className="p-6 text-center text-xs text-[#8A91A3] bg-[#0D0F14] rounded-xl border border-[#232733]">
                                 No stream sessions recorded yet. Start publishing with OBS!
                             </div>
                         ) : (
@@ -315,26 +281,26 @@ export default function Overview({
                                 {recentStreams.map((s) => (
                                     <div
                                         key={s.id}
-                                        className="flex items-center justify-between p-3 rounded-2xl bg-[#FAF8FF] border border-[#E9DDFB]"
+                                        className="flex items-center justify-between p-3 rounded-2xl bg-[#0D0F14] border border-[#232733]"
                                     >
                                         <div className="min-w-0">
                                             <div className="flex items-center gap-2">
                                                 <span
                                                     className={`w-2 h-2 rounded-full ${
-                                                        s.is_live ? 'bg-[#EF4444] animate-pulse' : 'bg-[#9B91A7]'
+                                                        s.is_live ? 'bg-[#DC2626] animate-pulse' : 'bg-[#4B5162]'
                                                     }`}
                                                 />
-                                                <h4 className="font-bold text-xs text-[#211533] truncate max-w-xs">
+                                                <h4 className="font-bold text-xs text-[#ECEEF3] truncate max-w-xs">
                                                     {s.title}
                                                 </h4>
                                             </div>
-                                            <p className="text-[10px] text-[#746783] mt-0.5">
-                                                Category: <span className="font-semibold text-[#7C3AED]">{s.category?.name || 'Uncategorized'}</span>
+                                            <p className="text-[10px] text-[#9AA1B2] mt-0.5">
+                                                Category: <span className="font-semibold text-[#A78BFA]">{s.category?.name || 'Uncategorized'}</span>
                                             </p>
                                         </div>
                                         <div className="text-right shrink-0">
-                                            <span className="text-xs font-bold text-[#211533]">{s.peak_viewers} peak</span>
-                                            <p className="text-[10px] text-[#746783]">
+                                            <span className="text-xs font-bold text-[#ECEEF3]">{s.peak_viewers} peak</span>
+                                            <p className="text-[10px] text-[#9AA1B2]">
                                                 {s.started_at ? new Date(s.started_at).toLocaleDateString() : 'Recent'}
                                             </p>
                                         </div>
