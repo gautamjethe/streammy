@@ -3,6 +3,7 @@ import { Head, Link, usePage, router } from '@inertiajs/react';
 import { Stream, Category, Channel, PageProps } from '@/types';
 import Navbar from '@/Components/Navbar';
 import Footer from '@/Components/Footer';
+import { PastStreamCard, PastStreamItem } from '@/Components/VodCard';
 import StreamCard from '@/Components/StreamCard';
 import CategoryCard, { formatCount } from '@/Components/CategoryCard';
 import FlashMessage from '@/Components/FlashMessage';
@@ -23,6 +24,8 @@ interface HomeProps {
     followedChannelIds?: number[];
     followedChannels?: FollowedChannel[];
     recommendedForYou?: Stream[];
+    // Most viewed past broadcasts
+    topPastStreams?: PastStreamItem[];
     // Legacy fallback props
     recommendedStreams?: Stream[];
     trendingCategories?: Category[];
@@ -75,6 +78,7 @@ export default function Home({
     followedChannelIds,
     followedChannels = [],
     recommendedForYou = [],
+    topPastStreams = [],
     recommendedStreams,
     trendingCategories,
     popularStreamers,
@@ -286,6 +290,15 @@ export default function Home({
                                 <SectionHeader title="Popular right now" href="/browse?sort=popular" label="Show all" />
                                 <div className={STREAM_GRID}>
                                     {popList.slice(0, 8).map((s) => <StreamCard key={s.id} stream={s} />)}
+                                </div>
+                            </section>
+                        )}
+
+                        {topPastStreams.length > 0 && (
+                            <section className="flex flex-col gap-4">
+                                <SectionHeader title="Top past streams" />
+                                <div className={STREAM_GRID}>
+                                    {topPastStreams.slice(0, 8).map((item) => <PastStreamCard key={item.key} item={item} />)}
                                 </div>
                             </section>
                         )}

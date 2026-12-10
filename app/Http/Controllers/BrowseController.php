@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Channel;
 use App\Models\Stream;
+use App\Services\PastStreams;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -54,8 +55,12 @@ class BrowseController extends Controller
 
         [$languages, $tags] = self::liveFacets();
 
+        // Searching also looks through past broadcasts (recordings and unrecorded ended streams)
+        $pastResults = $search ? app(PastStreams::class)->search((string) $search, 12) : [];
+
         return Inertia::render('Browse', [
             'streams' => $streams,
+            'pastResults' => $pastResults,
             'categories' => $categories,
             'languages' => $languages,
             'popularTags' => $tags,

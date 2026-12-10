@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Channel;
 use App\Models\Stream;
+use App\Services\PastStreams;
 use App\Services\Recommendations;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -78,7 +79,11 @@ class HomeController extends Controller
                 ->get(['channels.id', 'channels.name', 'channels.slug', 'channels.avatar_url', 'channels.is_live', 'channels.current_stream_id']);
         }
 
+        // 9. Most viewed past broadcasts (recordings and unrecorded ended streams)
+        $topPastStreams = app(PastStreams::class)->top(8);
+
         return Inertia::render('Home', [
+            'topPastStreams' => $topPastStreams,
             'featuredStream' => $featuredStream,
             'liveChannels' => $liveChannels,
             'upcomingStreams' => $upcomingStreams,

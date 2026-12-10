@@ -4,6 +4,7 @@ import { Stream, Category } from '@/types';
 import Navbar from '@/Components/Navbar';
 import Footer from '@/Components/Footer';
 import StreamCard from '@/Components/StreamCard';
+import { PastStreamCard, PastStreamItem } from '@/Components/VodCard';
 import FlashMessage from '@/Components/FlashMessage';
 import { Compass, Filter, Search, Hash, X } from 'lucide-react';
 
@@ -16,6 +17,8 @@ interface BrowseProps {
         total: number;
     };
     categories: Category[];
+    // Past broadcasts matching the search (only when searching)
+    pastResults?: PastStreamItem[];
     // Languages being streamed in right now, most streams first
     languages?: { code: string; count: number }[];
     // Most used tags across live streams
@@ -45,7 +48,8 @@ function languageLabel(code: string): string {
     }
 }
 
-export default function Browse({ streams, categories, languages = [], popularTags = [], filters }: BrowseProps) {
+export default function Browse({ streams, categories, pastResults = [], languages = [], popularTags = [], filters }: BrowseProps) {
+    const searching = Boolean(filters.q && filters.q.trim());
     const [categoryFilter, setCategoryFilter] = useState(filters.category || '');
     const [languageFilter, setLanguageFilter] = useState(filters.language || '');
     const [sortFilter, setSortFilter] = useState(filters.sort || 'viewers');
@@ -108,7 +112,7 @@ export default function Browse({ streams, categories, languages = [], popularTag
                         <div className="relative w-full sm:w-72">
                             <input
                                 type="text"
-                                placeholder="Search channels & titles..."
+                                placeholder="Search live and past streams"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 onKeyDown={(e) => e.key === 'Enter' && applyFilters({ q: searchQuery })}
@@ -208,8 +212,19 @@ export default function Browse({ streams, categories, languages = [], popularTag
                         </div>
                     )}
 
+                    {searching && (
+                        <h2 className="text-lg font-bold tracking-[-0.01em] text-[#ECEEF3]">
+                            Live now
+                            <span className="ml-2 text-sm font-semibold text-[#8A91A3]">{streams.total}</span>
+                        </h2>
+                    )}
+
                     {/* Streams Grid */}
-                    {streams.data.length === 0 ? (
+                    {streams.data.length === 0 && searching && pastResults.length > 0 ? (
+                        <p className="rounded-[14px] border border-[#232733] bg-[#12141A] px-5 py-4 text-sm text-[#9AA1B2]">
+                            Nobody matching “{filters.q}” is live right now. Past streams that match are listed below.
+                        </p>
+                    ) : streams.data.length === 0 ? (
                         <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-12 text-center max-w-lg mx-auto space-y-3">
                             <Compass className="w-12 h-12 text-[#C084FC] mx-auto stroke-1" />
                             <h3 className="font-bold text-lg text-[#ECEEF3]">No live streams match your filter</h3>
@@ -255,6 +270,27 @@ export default function Browse({ streams, categories, languages = [], popularTag
                                 />
                             ))}
                         </div>
+                    )}
+
+                    {/* Past broadcasts matching the search */}
+                    {searching && (
+                        <section className="space-y-4 pt-4">
+                            <h2 className="text-lg font-bold tracking-[-0.01em] text-[#ECEEF3]">
+                                Past streams
+                                <span className="ml-2 text-sm font-semibold text-[#8A91A3]">{pastResults.length}</span>
+                            </h2>
+                            {pastResults.length === 0 ? (
+                                <p className="rounded-[14px] border border-[#232733] bg-[#12141A] px-5 py-4 text-sm text-[#9AA1B2]">
+                                    No past streams match “{filters.q}”.
+                                </p>
+                            ) : (
+                                <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-5">
+                                    {pastResults.map((item) => (
+                                        <PastStreamCard key={item.key} item={item} />
+                                    ))}
+                                </div>
+                            )}
+                        </section>
                     )}
                 </main>
 

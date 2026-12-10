@@ -12,6 +12,58 @@ interface Props {
     badgeTone?: 'dark' | 'accent';
     meta?: string;
     category?: string | null;
+    /** Channel shown with an avatar next to the title (lists that mix channels). */
+    channel?: { name: string; avatar_url?: string | null } | null;
+}
+
+/** A past broadcast from the server: a recording, or an ended stream without one. */
+export interface PastStreamItem {
+    key: string;
+    type: 'recording' | 'stream';
+    href: string;
+    title: string;
+    thumbnail_url?: string | null;
+    views: number;
+    duration_seconds: number;
+    date?: string | null;
+    channel?: { id: number; name: string; slug: string; avatar_url?: string | null } | null;
+    category?: { id: number; name: string; slug: string } | null;
+}
+
+const TINTS = ['#3B2F6B', '#1F3B4D', '#4A2E22', '#23402E', '#3F2438', '#1F2E4D'];
+
+function compact(n: number) {
+    if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1).replace(/\.0$/, '')}M`;
+    if (n >= 1_000) return `${(n / 1_000).toFixed(n >= 10_000 ? 0 : 1).replace(/\.0$/, '')}K`;
+    return String(n);
+}
+
+export function timeAgo(iso?: string | null) {
+    if (!iso) return '';
+    const diff = (Date.now() - new Date(iso).getTime()) / 1000;
+    if (Number.isNaN(diff)) return '';
+    const units: [number, string][] = [[31536000, 'year'], [2592000, 'month'], [604800, 'week'], [86400, 'day'], [3600, 'hour'], [60, 'minute']];
+    for (const [sec, name] of units) {
+        const v = Math.floor(diff / sec);
+        if (v >= 1) return `${v} ${name}${v > 1 ? 's' : ''} ago`;
+    }
+    return 'just now';
+}
+
+/** Card for a PastStreamItem: replay or ended-stream page, with channel, views and age. */
+export function PastStreamCard({ item }: { item: PastStreamItem }) {
+    return (
+        <VodCard
+            href={item.href}
+            title={item.title}
+            thumbnail={item.thumbnail_url}
+            duration={item.duration_seconds > 0 ? formatDuration(item.duration_seconds) : undefined}
+            badge={item.type === 'stream' ? 'Not recorded' : undefined}
+            channel={item.channel}
+            meta={item.channel?.name}
+            category={[`${compact(item.views)} ${item.views === 1 ? 'view' : 'views'}`, timeAgo(item.date)].filter(Boolean).join(' · ')}
+        />
+    );
 }
 
 export function formatDuration(seconds?: number | null) {
@@ -23,7 +75,7 @@ export function formatDuration(seconds?: number | null) {
 }
 
 /** Video tile in the same style as StreamCard: borderless thumbnail, text below. */
-export default function VodCard({ href, title, thumbnail, duration, badge, badgeTone = 'dark', meta, category }: Props) {
+export default function VodCard({ href, title, thumbnail, duration, badge, badgeTone = 'dark', meta, category, channel }: Props) {
     return (
         <Link href={href} className="group block min-w-0 text-[#ECEEF3] hover:text-[#ECEEF3]">
             <div className="relative aspect-video rounded-xl overflow-hidden bg-[#1A1430] border border-[#1C1F28] group-hover:border-[#353B4A] transition-colors">
@@ -55,12 +107,26 @@ export default function VodCard({ href, title, thumbnail, duration, badge, badge
                     </span>
                 </span>
             </div>
-            <div className="pt-2.5 min-w-0">
+            <div className="pt-2.5 min-w-0 flex gap-2.5">
+                {channel && (
+                    channel.avatar_url ? (
+                        <img src={channel.avatar_url} alt="" className="w-[34px] h-[34px] rounded-full object-cover shrink-0 bg-[#12141A]" />
+                    ) : (
+                        <span
+                            className="w-[34px] h-[34px] rounded-full shrink-0 flex items-center justify-center text-sm font-bold text-white"
+                            style={{ background: TINTS[(channel.name.charCodeAt(0) || 0) % TINTS.length] }}
+                        >
+                            {channel.name.charAt(0).toUpperCase()}
+                        </span>
+                    )
+                )}
+                <div className="min-w-0 flex-1">
                 <h3 className="text-sm font-semibold leading-snug line-clamp-2 group-hover:text-[#DDD6FE] transition-colors" title={title}>
                     {title}
                 </h3>
                 {meta && <p className="text-[13px] text-[#8A91A3] mt-0.5 truncate">{meta}</p>}
                 {category && <p className="text-[13px] text-[#8A91A3] truncate">{category}</p>}
+                </div>
             </div>
         </Link>
     );

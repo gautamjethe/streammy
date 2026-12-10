@@ -25,6 +25,8 @@ export default function Embed({ channel, stream, qualities, watchUrl }: EmbedPro
     const { appName } = usePage<PageProps>().props;
     const [viewers, setViewers] = useState(stream?.current_viewers ?? 0);
     const muted = overlayParam('muted') === '1';
+    // Preview inside the site's own Embed dialog: don't count it as a viewer
+    const preview = overlayParam('preview') === '1';
 
     // Full-bleed black page inside the iframe
     useEffect(() => {
@@ -39,7 +41,7 @@ export default function Embed({ channel, stream, qualities, watchUrl }: EmbedPro
 
     // Viewer heartbeat (no cookies, no CSRF: the embed endpoints are stateless)
     useEffect(() => {
-        if (!stream) return;
+        if (!stream || preview) return;
         let token = '';
         const beat = () =>
             fetch(`/api/embed/${stream.id}/heartbeat`, {
@@ -65,7 +67,7 @@ export default function Embed({ channel, stream, qualities, watchUrl }: EmbedPro
             window.removeEventListener('pagehide', leave);
             leave();
         };
-    }, [stream]);
+    }, [stream, preview]);
 
     // Offline: reload when the channel goes live
     useEffect(() => {
