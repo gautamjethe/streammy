@@ -27,13 +27,13 @@ export default function TwoFactorChallenge() {
             <main className="flex-1 w-full px-4 py-10 flex items-center justify-center">
                 <form
                     onSubmit={submit}
-                    className="w-full max-w-md bg-[#12141A] rounded-2xl border border-[#232733] shadow-2xl p-8 sm:p-10 space-y-6"
+                    className="w-full max-w-md bg-[#12141A] rounded-[14px] border border-[#232733] shadow-2xl p-8 sm:p-10 space-y-6"
                 >
                     <div className="text-center space-y-3">
-                        <div className="w-16 h-16 mx-auto rounded-2xl bg-[#2A2140] text-[#A78BFA] flex items-center justify-center">
+                        <div className="w-16 h-16 mx-auto rounded-[14px] bg-[#2A2140] text-[#A78BFA] flex items-center justify-center">
                             <ShieldCheck className="w-8 h-8" />
                         </div>
-                        <h1 className="text-2xl font-black tracking-tight">Two-factor login</h1>
+                        <h1 className="text-[26px] font-extrabold tracking-[-0.02em] text-[#ECEEF3]">Two-factor login</h1>
                         <p className="text-sm text-[#9AA1B2]">
                             {useRecovery
                                 ? 'Enter one of the recovery codes you saved when you turned on two-factor login.'
@@ -49,7 +49,7 @@ export default function TwoFactorChallenge() {
                             placeholder="xxxxx-xxxxx"
                             value={form.data.recovery_code}
                             onChange={(e) => form.setData('recovery_code', e.target.value)}
-                            className="w-full px-4 py-3 text-center text-lg font-mono bg-[#0D0F14] border border-[#232733] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
+                            className="w-full px-4 py-3 text-center text-lg font-mono bg-[#0D0F14] border border-[#232733] rounded-[14px] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
                         />
                     ) : (
                         <input
@@ -61,7 +61,7 @@ export default function TwoFactorChallenge() {
                             placeholder="000000"
                             value={form.data.code}
                             onChange={(e) => form.setData('code', e.target.value.replace(/\D/g, ''))}
-                            className="w-full px-4 py-3 text-center text-2xl tracking-[0.5em] font-mono bg-[#0D0F14] border border-[#232733] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
+                            className="w-full px-4 py-3 text-center text-2xl tracking-[0.5em] font-mono bg-[#0D0F14] border border-[#232733] rounded-[14px] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
                         />
                     )}
 
@@ -70,7 +70,7 @@ export default function TwoFactorChallenge() {
                     <button
                         type="submit"
                         disabled={form.processing || (useRecovery ? !form.data.recovery_code : form.data.code.length !== 6)}
-                        className="w-full py-3 bg-gradient-primary text-white rounded-2xl text-sm font-bold shadow-lg hover:opacity-95 disabled:opacity-50 transition"
+                        className="w-full py-3 bg-gradient-primary text-white rounded-[14px] text-sm font-bold shadow-lg hover:opacity-95 disabled:opacity-50 transition"
                     >
                         Log in
                     </button>

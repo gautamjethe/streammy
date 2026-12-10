@@ -52,7 +52,7 @@ export default function AdminDashboard({ metrics, recentUsers, activeStreams }: 
             <div className="space-y-8">
                 {/* Metrics Cards */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-5 shadow-sm space-y-1">
+                    <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-5 space-y-1">
                         <div className="flex items-center justify-between text-[#9AA1B2]">
                             <span className="text-xs font-bold uppercase">Total Users</span>
                             <div className="p-2 rounded-xl bg-[#2A2140] text-[#A78BFA]"><Users className="w-4 h-4" /></div>
@@ -61,7 +61,7 @@ export default function AdminDashboard({ metrics, recentUsers, activeStreams }: 
                         <p className="text-[11px] text-[#9AA1B2]">{metrics.totalStreamers} channels</p>
                     </div>
 
-                    <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-5 shadow-sm space-y-1">
+                    <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-5 space-y-1">
                         <div className="flex items-center justify-between text-[#9AA1B2]">
                             <span className="text-xs font-bold uppercase">Channels Live</span>
                             <div className="p-2 rounded-xl bg-[#EF4444]/10 text-[#F87171]"><Radio className="w-4 h-4" /></div>
@@ -73,7 +73,7 @@ export default function AdminDashboard({ metrics, recentUsers, activeStreams }: 
                         </p>
                     </div>
 
-                    <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-5 shadow-sm space-y-1">
+                    <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-5 space-y-1">
                         <div className="flex items-center justify-between text-[#9AA1B2]">
                             <span className="text-xs font-bold uppercase">VOD Archive</span>
                             <div className="p-2 rounded-xl bg-[#2A2140] text-[#C084FC]"><Film className="w-4 h-4" /></div>
@@ -82,7 +82,7 @@ export default function AdminDashboard({ metrics, recentUsers, activeStreams }: 
                         <p className="text-[11px] text-[#9AA1B2] font-mono">{metrics.formattedStorage} used</p>
                     </div>
 
-                    <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-5 shadow-sm space-y-1">
+                    <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-5 space-y-1">
                         <div className="flex items-center justify-between text-[#9AA1B2]">
                             <span className="text-xs font-bold uppercase">Pending Reports</span>
                             <div className="p-2 rounded-xl bg-[#F59E0B]/10 text-[#F59E0B]"><AlertTriangle className="w-4 h-4" /></div>
@@ -95,7 +95,7 @@ export default function AdminDashboard({ metrics, recentUsers, activeStreams }: 
                 </div>
 
                 {/* Active Live Streams Table */}
-                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 shadow-sm space-y-4">
+                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 space-y-4">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                             <span className="w-2.5 h-2.5 rounded-full bg-[#DC2626] animate-pulse" />
@@ -179,7 +179,7 @@ export default function AdminDashboard({ metrics, recentUsers, activeStreams }: 
                 </div>
 
                 {/* Recent Users Table */}
-                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 shadow-sm space-y-4">
+                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 space-y-4">
                     <div className="flex items-center justify-between">
                         <h3 className="font-bold text-base text-[#ECEEF3]">Recent Registrations</h3>
                         <Link href="/admin/users" className="text-xs font-bold text-[#A78BFA] hover:underline">

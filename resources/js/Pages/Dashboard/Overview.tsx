@@ -1,24 +1,34 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
-import { Channel, Stream, Recording } from '@/types';
 import DashboardLayout from '@/Components/DashboardLayout';
-import { confirmDialog } from '@/Components/ConfirmModal';
 import StreamHealthPanel from '@/Components/StreamHealthPanel';
-import {
-    Users,
-    Eye,
-    Radio,
-    Film,
-    Sparkles,
-    ArrowUpRight,
-    TrendingUp,
-    Clock,
-    Play,
-    Square,
-    CheckCircle2,
-    AlertCircle,
-    Activity,
-} from 'lucide-react';
+import { confirmDialog } from '@/Components/ConfirmModal';
+import { Channel, Stream } from '@/types';
+
+interface PeriodStats {
+    new_followers: number;
+    avg_viewers: number;
+    watch_hours: number;
+    chat_messages: number;
+}
+
+interface PeakPoint {
+    id: number;
+    title: string;
+    date: string;
+    peak: number;
+}
+
+interface StreamRow {
+    id: number;
+    unique_id: string | null;
+    title: string;
+    is_live: boolean;
+    started_at: string;
+    duration_seconds: number;
+    peak: number;
+    new_followers: number;
+}
 
 interface OverviewProps {
     channel: Channel;
@@ -31,285 +41,264 @@ interface OverviewProps {
         totalRecordings: number;
         isLive: boolean;
     };
-    recentStreams: Stream[];
-    recentRecordings: Recording[];
-    chartData: Array<{ day: string; viewers: number; hours: number }>;
+    range: 7 | 30 | 90;
+    periodStats: { current: PeriodStats; previous: PeriodStats };
+    peakSeries: PeakPoint[];
+    streamRows: StreamRow[];
     mediaMtxStatus?: {
         connected: boolean;
         latency_ms: number;
-        host: string;
-        rtmp_port: number;
-        api_port: number;
-        checked_at: string;
-    };
+    } | null;
 }
 
-export default function Overview({
-    channel,
-    currentStream,
-    stats,
-    recentStreams,
-    recentRecordings,
-    chartData,
-    mediaMtxStatus,
-}: OverviewProps) {
-    const maxChartValue = Math.max(...chartData.map((d) => d.viewers), 100);
+const RANGES = [7, 30, 90] as const;
+
+function compact(n: number): string {
+    if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+    if (n >= 10_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, '')}K`;
+    return n.toLocaleString();
+}
+
+function duration(seconds: number): string {
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    return h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m`;
+}
+
+function shortDate(iso: string): string {
+    return new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric' });
+}
+
+/** "+18% vs before", or a neutral note when there is nothing to compare with. */
+function delta(current: number, previous: number): { text: string; tone: string } {
+    if (previous <= 0) {
+        return current > 0 ? { text: 'New this period', tone: 'text-[#34D399]' } : { text: 'No activity yet', tone: 'text-[#8A91A3]' };
+    }
+    const pct = Math.round(((current - previous) / previous) * 100);
+    if (pct === 0) return { text: 'Same as before', tone: 'text-[#8A91A3]' };
+    return pct > 0
+        ? { text: `+${pct}% vs before`, tone: 'text-[#34D399]' }
+        : { text: `${pct}% vs before`, tone: 'text-[#F87171]' };
+}
+
+function Uptime({ since }: { since: string }) {
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        const t = setInterval(() => setNow(Date.now()), 1000);
+        return () => clearInterval(t);
+    }, []);
+    const secs = Math.max(0, Math.floor((now - new Date(since).getTime()) / 1000));
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return <span className="tabular-nums">{Math.floor(secs / 3600)}:{pad(Math.floor((secs % 3600) / 60))}:{pad(secs % 60)}</span>;
+}
+
+export default function Overview({ channel, currentStream, stats, range, periodStats, peakSeries, streamRows, mediaMtxStatus }: OverviewProps) {
+    const [hovered, setHovered] = useState<number | null>(null);
+    const cur = periodStats.current;
+    const prev = periodStats.previous;
+    const isLive = stats.isLive && !!currentStream;
+
+    const statTiles = [
+        { label: 'Followers', value: compact(stats.followers), d: { text: `+${cur.new_followers.toLocaleString()} this period`, tone: cur.new_followers > 0 ? 'text-[#34D399]' : 'text-[#8A91A3]' } },
+        { label: 'Average viewers', value: compact(cur.avg_viewers), d: delta(cur.avg_viewers, prev.avg_viewers) },
+        { label: 'Hours watched', value: compact(Math.round(cur.watch_hours)), d: delta(cur.watch_hours, prev.watch_hours) },
+        { label: 'Chat messages', value: compact(cur.chat_messages), d: delta(cur.chat_messages, prev.chat_messages) },
+    ];
+
+    const maxPeak = Math.max(1, ...peakSeries.map((p) => p.peak));
+    const axisIdx = peakSeries.length > 0
+        ? [0, Math.floor((peakSeries.length - 1) / 3), Math.floor(((peakSeries.length - 1) * 2) / 3), peakSeries.length - 1].filter((v, i, a) => a.indexOf(v) === i)
+        : [];
+    const axisLabels = axisIdx.map((i, idx) => {
+        const isLast = idx === axisIdx.length - 1;
+        const d = new Date(peakSeries[i].date);
+        return isLast && d.toDateString() === new Date().toDateString() ? 'Today' : shortDate(peakSeries[i].date);
+    });
+
+    const endStream = async () => {
+        if (await confirmDialog({
+            title: 'End your live stream?',
+            message: 'Your broadcast will stop and viewers will be disconnected.',
+            confirmText: 'End Stream',
+            cancelText: 'Keep Streaming',
+            variant: 'danger',
+        })) {
+            router.post('/dashboard/stream/end');
+        }
+    };
 
     return (
-        <DashboardLayout title="Overview">
-            <Head title="Streamer Dashboard" />
+        <DashboardLayout>
+            <Head title="Overview" />
 
-            <div className="space-y-6">
-                {/* Broadcast status bar */}
-                <div
-                    className={`rounded-xl border px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${
-                        stats.isLive ? 'bg-[#12141A] border-[#DC2626]/40' : 'bg-[#12141A] border-[#232733]'
-                    }`}
-                >
-                    <div className="flex items-center gap-4 min-w-0">
-                        <span className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${stats.isLive ? 'bg-[#DC2626]/15 text-[#F87171]' : 'bg-[#181B23] text-[#8A91A3]'}`}>
-                            <Radio className="w-5 h-5" />
-                        </span>
-                        <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <span
-                                    className={`px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wide ${
-                                        stats.isLive ? 'bg-[#DC2626] text-white' : 'bg-[#232733] text-[#9AA1B2]'
-                                    }`}
-                                >
-                                    {stats.isLive ? 'Live now' : 'Offline'}
-                                </span>
-                                {stats.isLive && (
-                                    <span className="text-sm font-semibold text-[#F87171]">
-                                        {currentStream?.current_viewers ?? 0} {(currentStream?.current_viewers ?? 0) === 1 ? 'viewer' : 'viewers'}
-                                    </span>
-                                )}
-                                {mediaMtxStatus && (
-                                    <span className={`flex items-center gap-1.5 text-xs ${mediaMtxStatus.connected ? 'text-[#4ADE80]' : 'text-[#FBBF24]'}`}>
-                                        <span className={`w-1.5 h-1.5 rounded-full ${mediaMtxStatus.connected ? 'bg-[#4ADE80]' : 'bg-[#FBBF24]'}`} />
-                                        Media server {mediaMtxStatus.connected ? `connected (${mediaMtxStatus.latency_ms}ms)` : 'on standby'}
-                                    </span>
-                                )}
-                            </div>
-                            <h2 className="mt-1 text-base font-semibold text-[#ECEEF3] truncate">
-                                {(stats.isLive && currentStream?.title) || channel.title || `${channel.name}'s channel`}
-                            </h2>
-                        </div>
+            <div className="max-w-[1120px] mx-auto flex flex-col gap-6">
+                {/* Title + range switch */}
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <h1 className="text-[26px] font-extrabold tracking-[-0.02em] text-[#ECEEF3]">Overview</h1>
+                        <p className="mt-1.5 text-sm text-[#9AA1B2]">Last {range} days compared with the {range} before</p>
                     </div>
-
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
-                        <Link href="/dashboard/settings" className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition bg-[#181B23] border border-[#2A2F3C] text-[#ECEEF3] hover:bg-[#1C1F28]">OBS settings</Link>
-                        <Link href="/dashboard/create-stream" className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition bg-[#181B23] border border-[#2A2F3C] text-[#ECEEF3] hover:bg-[#1C1F28]">Edit stream info</Link>
-                        {stats.isLive ? (
+                    <div className="flex gap-1 bg-[#12141A] border border-[#232733] rounded-[10px] p-[3px]" role="group" aria-label="Time range">
+                        {RANGES.map((r) => (
                             <button
-                                onClick={async () => {
-                                    if (await confirmDialog({
-                                        title: 'End your live stream?',
-                                        message: 'Your broadcast will stop and viewers will be disconnected.',
-                                        confirmText: 'End Stream',
-                                        cancelText: 'Keep Streaming',
-                                        variant: 'danger',
-                                    })) {
-                                        router.post('/dashboard/stream/end');
-                                    }
-                                }}
-                                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition bg-[#DC2626] hover:bg-[#B91C1C] text-white"
+                                key={r}
+                                type="button"
+                                aria-pressed={range === r}
+                                onClick={() => router.get('/dashboard', { range: r }, { preserveScroll: true, preserveState: true, replace: true })}
+                                className={`rounded-[7px] px-3 py-[7px] text-[13px] font-semibold transition ${range === r ? 'bg-[#232733] text-[#ECEEF3]' : 'text-[#9AA1B2] hover:text-[#ECEEF3]'}`}
                             >
-                                <Square className="w-4 h-4 fill-white" />
-                                End stream
+                                {r} days
                             </button>
-                        ) : (
-                            <Link href="/dashboard/create-stream" className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition bg-[#7C3AED] hover:bg-[#6D28D9] text-white">
-                                <Radio className="w-4 h-4" />
-                                Go live
-                            </Link>
-                        )}
+                        ))}
                     </div>
                 </div>
 
-                {/* Live encoder health from the media server */}
-                <StreamHealthPanel />
-
-                {/* Key Metrics Grid */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="bg-[#12141A] rounded-xl border border-[#232733] p-5 space-y-1">
-                        <div className="flex items-center justify-between text-[#9AA1B2]">
-                            <span className="text-xs font-medium uppercase tracking-wide">Followers</span>
-                            <div className="p-2 rounded-xl bg-[#2A2140] text-[#A78BFA]"><Users className="w-4 h-4" /></div>
+                {/* Live status bar */}
+                <section className="flex flex-wrap items-center gap-5 px-6 py-5 border border-[#232733] rounded-[14px] bg-[#12141A]">
+                    {isLive ? (
+                        <span className="flex items-center gap-2 font-bold text-[#F87171]">
+                            <span className="w-[9px] h-[9px] rounded-full bg-[#EF4444] shadow-[0_0_0_4px_rgba(239,68,68,0.18)]" />
+                            Live now
+                        </span>
+                    ) : (
+                        <span className="flex items-center gap-2 font-bold text-[#9AA1B2]">
+                            <span className="w-[9px] h-[9px] rounded-full bg-[#4B5162]" />
+                            Offline
+                        </span>
+                    )}
+                    <div className="flex-[1_1_260px] min-w-0">
+                        <div className="font-semibold text-[#ECEEF3] truncate">
+                            {isLive ? currentStream!.title : channel.title || `${channel.name}'s channel`}
                         </div>
-                        <p className="text-2xl font-semibold tabular-nums text-[#ECEEF3]">{stats.followers.toLocaleString()}</p>
-                        <p className="text-[11px] text-[#4ADE80] font-semibold flex items-center gap-1">
-                            <TrendingUp className="w-3.5 h-3.5" />
-                            Active channel community
-                        </p>
-                    </div>
-
-                    <div className="bg-[#12141A] rounded-xl border border-[#232733] p-5 space-y-1">
-                        <div className="flex items-center justify-between text-[#9AA1B2]">
-                            <span className="text-xs font-medium uppercase tracking-wide">Total Views</span>
-                            <div className="p-2 rounded-xl bg-[#2A2140] text-[#C084FC]"><Eye className="w-4 h-4" /></div>
+                        <div className="text-[13px] text-[#9AA1B2]">
+                            {isLive ? (
+                                <>
+                                    {currentStream!.started_at && <><Uptime since={currentStream!.started_at} /> · </>}
+                                    {(currentStream!.current_viewers ?? 0).toLocaleString()} watching
+                                    {mediaMtxStatus && <> · media server {mediaMtxStatus.connected ? 'connected' : 'not responding'}</>}
+                                </>
+                            ) : (
+                                <>
+                                    {streamRows[0] ? `Last stream ${shortDate(streamRows[0].started_at)}` : 'You have not streamed yet'}
+                                    {mediaMtxStatus && <> · media server {mediaMtxStatus.connected ? 'ready' : 'on standby'}</>}
+                                </>
+                            )}
                         </div>
-                        <p className="text-2xl font-semibold tabular-nums text-[#ECEEF3]">{stats.totalViews.toLocaleString()}</p>
-                        <p className="text-[11px] text-[#9AA1B2] font-medium">Across all broadcasts</p>
                     </div>
+                    <Link href="/dashboard/settings" className="h-10 px-4 rounded-[10px] border border-[#2A2F3C] text-[#ECEEF3] font-semibold flex items-center hover:bg-[#181B23] transition">
+                        Stream settings
+                    </Link>
+                    {isLive ? (
+                        <button type="button" onClick={endStream} className="h-10 px-4 rounded-[10px] bg-[#B91C1C] hover:bg-[#991B1B] text-white font-bold transition">
+                            End stream
+                        </button>
+                    ) : (
+                        <Link href="/dashboard/create-stream" className="h-10 px-4 rounded-[10px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-bold flex items-center transition">
+                            Go live
+                        </Link>
+                    )}
+                </section>
 
-                    <div className="bg-[#12141A] rounded-xl border border-[#232733] p-5 space-y-1">
-                        <div className="flex items-center justify-between text-[#9AA1B2]">
-                            <span className="text-xs font-medium uppercase tracking-wide">Peak Concurrent</span>
-                            <div className="p-2 rounded-xl bg-[#2A2140] text-[#F87171]"><Radio className="w-4 h-4" /></div>
-                        </div>
-                        <p className="text-2xl font-semibold tabular-nums text-[#ECEEF3]">{stats.peakViewers.toLocaleString()}</p>
-                        <p className="text-[11px] text-[#9AA1B2] font-medium">Highest stream viewers</p>
-                    </div>
-
-                    <div className="bg-[#12141A] rounded-xl border border-[#232733] p-5 space-y-1">
-                        <div className="flex items-center justify-between text-[#9AA1B2]">
-                            <span className="text-xs font-medium uppercase tracking-wide">VODs Saved</span>
-                            <div className="p-2 rounded-xl bg-[#2A2140] text-[#A78BFA]"><Film className="w-4 h-4" /></div>
-                        </div>
-                        <p className="text-2xl font-semibold tabular-nums text-[#ECEEF3]">{stats.totalRecordings}</p>
-                        <p className="text-[11px] text-[#9AA1B2] font-medium">1080p Past Broadcasts</p>
-                    </div>
+                {/* Stat tiles */}
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+                    {statTiles.map((s) => (
+                        <section key={s.label} className="p-5 border border-[#232733] rounded-[14px] bg-[#12141A] flex flex-col gap-1.5">
+                            <span className="text-[13px] text-[#9AA1B2] font-medium">{s.label}</span>
+                            <span className="text-[28px] font-extrabold tracking-[-0.02em] text-[#ECEEF3] tabular-nums">{s.value}</span>
+                            <span className={`text-xs font-semibold ${s.d.tone}`}>{s.d.text}</span>
+                        </section>
+                    ))}
                 </div>
 
-                {/* Viewership Activity Chart */}
-                <div className="bg-[#12141A] rounded-xl border border-[#232733] p-6 shadow-sm space-y-4">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <h3 className="font-bold text-base text-[#ECEEF3]">Viewer Trends (Last 7 Days)</h3>
-                            <p className="text-xs text-[#9AA1B2]">Concurrent viewers and total broadcast activity</p>
+                {/* Chart + health */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <section className="lg:col-span-2 min-w-0 p-[22px] border border-[#232733] rounded-[14px] bg-[#12141A] flex flex-col gap-4">
+                        <div className="flex justify-between items-baseline">
+                            <h2 className="text-[15px] font-bold text-[#ECEEF3]">Peak viewers per stream</h2>
+                            <span className="text-xs text-[#8A91A3]">Last {peakSeries.length || 12} streams</span>
                         </div>
-                        <div className="flex items-center gap-3 text-xs font-semibold text-[#9AA1B2]">
-                            <div className="flex items-center gap-1.5">
-                                <span className="w-3 h-3 rounded bg-gradient-primary inline-block" />
-                                <span>Peak Viewers</span>
+                        {peakSeries.length === 0 ? (
+                            <div className="h-[220px] flex items-center justify-center text-sm text-[#8A91A3] border-b border-[#2A2F3C]">
+                                Your streams will show up here after your first broadcast.
                             </div>
-                        </div>
-                    </div>
-
-                    {/* CSS Bar Chart */}
-                    <div className="h-44 pt-6 flex items-stretch justify-between gap-2 border-b border-[#1C1F28]">
-                        {chartData.map((d, i) => {
-                            const barHeight = d.viewers > 0 ? Math.max(4, Math.round((d.viewers / maxChartValue) * 100)) : 0;
-                            return (
-                                <div
-                                    key={i}
-                                    className="flex-1 min-w-0 flex flex-col items-center gap-2 group"
-                                    title={`${d.date}: ${d.viewers} peak viewers`}
-                                >
-                                    <div className="h-4 text-[10px] font-bold text-[#A78BFA] opacity-0 group-hover:opacity-100 transition">
-                                        {d.viewers > 0 ? d.viewers : ''}
-                                    </div>
-                                    <div className="flex-1 w-full min-h-0 flex items-end justify-center">
+                        ) : (
+                            <>
+                                <div className="relative h-[220px] flex items-end gap-0.5 border-b border-[#2A2F3C]" role="img" aria-label={`Peak viewers for your last ${peakSeries.length} streams, highest ${maxPeak.toLocaleString()}`}>
+                                    <div className="absolute inset-x-0 top-0 border-t border-dashed border-[#1F232D]" />
+                                    <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-[#1F232D]" />
+                                    {peakSeries.map((p, i) => (
                                         <div
-                                            style={{ height: `${barHeight}%` }}
-                                            className="w-full max-w-[36px] bg-gradient-primary rounded-t-xl group-hover:brightness-110 transition-all cursor-pointer shadow-sm"
-                                        />
-                                    </div>
-                                    <span className="text-xs font-bold text-[#9AA1B2]">{d.day}</span>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
-
-                {/* Recent Past Broadcasts & Streams Grid */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    {/* Recent Recordings (VODs) */}
-                    <div className="bg-[#12141A] rounded-xl border border-[#232733] p-6 shadow-sm space-y-4">
-                        <div className="flex items-center justify-between">
-                            <h3 className="font-bold text-base text-[#ECEEF3]">Recent Past Broadcasts (VOD)</h3>
-                            <Link href="/dashboard/recordings" className="text-xs font-bold text-[#A78BFA] hover:underline">
-                                View all VODs
-                            </Link>
-                        </div>
-
-                        {recentRecordings.length === 0 ? (
-                            <div className="p-6 text-center text-xs text-[#8A91A3] bg-[#0D0F14] rounded-xl border border-[#232733]">
-                                No past broadcasts recorded yet. Enable "Save past broadcast" when going live!
-                            </div>
-                        ) : (
-                            <div className="space-y-3">
-                                {recentRecordings.map((vod) => (
-                                    <div
-                                        key={vod.id}
-                                        className="flex items-center justify-between p-3 rounded-2xl bg-[#0D0F14] border border-[#232733] hover:bg-[#181B23] transition"
-                                    >
-                                        <div className="flex items-center gap-3">
-                                            <div className="relative w-16 h-10 rounded-lg bg-black overflow-hidden shrink-0">
-                                                <img
-                                                    src={vod.thumbnail_url || 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=200&auto=format&fit=crop&q=80'}
-                                                    alt={vod.title}
-                                                    className="w-full h-full object-cover"
-                                                />
-                                            </div>
-                                            <div className="min-w-0">
-                                                <h4 className="font-bold text-xs text-[#ECEEF3] truncate max-w-[180px] sm:max-w-xs">
-                                                    {vod.title}
-                                                </h4>
-                                                <p className="text-[10px] text-[#9AA1B2]">
-                                                    {Math.floor(vod.duration_seconds / 60)} mins • {vod.views_count} views
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <Link
-                                            href={`/videos/${vod.unique_id || vod.id}`}
-                                            className="p-2 rounded-xl text-[#A78BFA] hover:bg-[#181B23] transition"
-                                            title="Play VOD"
+                                            key={p.id}
+                                            className="relative flex-1 h-full flex items-end"
+                                            onMouseEnter={() => setHovered(i)}
+                                            onMouseLeave={() => setHovered(null)}
                                         >
-                                            <Play className="w-4 h-4 fill-[#A78BFA]" />
-                                        </Link>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Recent Streams */}
-                    <div className="bg-[#12141A] rounded-xl border border-[#232733] p-6 shadow-sm space-y-4">
-                        <div className="flex items-center justify-between">
-                            <h3 className="font-bold text-base text-[#ECEEF3]">Recent Stream Sessions</h3>
-                            <span className="text-xs text-[#9AA1B2]">Total: {stats.totalStreams}</span>
-                        </div>
-
-                        {recentStreams.length === 0 ? (
-                            <div className="p-6 text-center text-xs text-[#8A91A3] bg-[#0D0F14] rounded-xl border border-[#232733]">
-                                No stream sessions recorded yet. Start publishing with OBS!
-                            </div>
-                        ) : (
-                            <div className="space-y-3">
-                                {recentStreams.map((s) => (
-                                    <div
-                                        key={s.id}
-                                        className="flex items-center justify-between p-3 rounded-2xl bg-[#0D0F14] border border-[#232733]"
-                                    >
-                                        <div className="min-w-0">
-                                            <div className="flex items-center gap-2">
-                                                <span
-                                                    className={`w-2 h-2 rounded-full ${
-                                                        s.is_live ? 'bg-[#DC2626] animate-pulse' : 'bg-[#4B5162]'
-                                                    }`}
-                                                />
-                                                <h4 className="font-bold text-xs text-[#ECEEF3] truncate max-w-xs">
-                                                    {s.title}
-                                                </h4>
-                                            </div>
-                                            <p className="text-[10px] text-[#9AA1B2] mt-0.5">
-                                                Category: <span className="font-semibold text-[#A78BFA]">{s.category?.name || 'Uncategorized'}</span>
-                                            </p>
+                                            <div
+                                                className="w-full max-w-[56px] mx-auto rounded-t"
+                                                style={{
+                                                    height: `${Math.max(1.5, (p.peak / maxPeak) * 100)}%`,
+                                                    backgroundColor: i === peakSeries.length - 1 || hovered === i ? '#A78BFA' : '#5B3FB8',
+                                                }}
+                                            />
+                                            {hovered === i && (
+                                                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-10 whitespace-nowrap rounded-lg border border-[#2A2F3C] bg-[#0D0F14] px-2.5 py-1.5 text-xs shadow-lg shadow-black/40 pointer-events-none">
+                                                    <div className="font-semibold text-[#ECEEF3] tabular-nums">{p.peak.toLocaleString()} peak</div>
+                                                    <div className="text-[#8A91A3] max-w-[200px] truncate">{shortDate(p.date)} · {p.title}</div>
+                                                </div>
+                                            )}
                                         </div>
-                                        <div className="text-right shrink-0">
-                                            <span className="text-xs font-bold text-[#ECEEF3]">{s.peak_viewers} peak</span>
-                                            <p className="text-[10px] text-[#9AA1B2]">
-                                                {s.started_at ? new Date(s.started_at).toLocaleDateString() : 'Recent'}
-                                            </p>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
+                                    ))}
+                                </div>
+                                <div className="flex justify-between text-xs text-[#8A91A3]">
+                                    {axisLabels.map((l, i) => <span key={i}>{l}</span>)}
+                                </div>
+                            </>
                         )}
-                    </div>
+                    </section>
+
+                    <StreamHealthPanel compact />
                 </div>
+
+                {/* Recent streams table */}
+                <section className="border border-[#232733] rounded-[14px] bg-[#12141A] overflow-hidden">
+                    <div className="flex justify-between items-center px-[22px] py-[18px] border-b border-[#232733]">
+                        <h2 className="text-[15px] font-bold text-[#ECEEF3]">Recent streams</h2>
+                        <Link href="/dashboard/analytics" className="text-[13px] font-semibold text-[#C4B5FD] hover:text-[#DDD6FE]">All analytics</Link>
+                    </div>
+                    {streamRows.length === 0 ? (
+                        <p className="px-[22px] py-8 text-sm text-[#8A91A3]">No streams yet. When you go live, each broadcast is listed here.</p>
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <table className="w-full border-collapse text-[13px] min-w-[640px]">
+                                <thead>
+                                    <tr className="text-[#8A91A3] text-left">
+                                        <th className="px-[22px] py-3 font-semibold">Stream</th>
+                                        <th className="p-3 font-semibold">Date</th>
+                                        <th className="p-3 font-semibold">Length</th>
+                                        <th className="p-3 font-semibold text-right">Peak</th>
+                                        <th className="px-[22px] py-3 font-semibold text-right">New followers</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {streamRows.map((r) => (
+                                        <tr key={r.id} className="border-t border-[#1C1F28] hover:bg-[#181B23] transition-colors">
+                                            <td className="px-[22px] py-3.5 font-semibold text-[#ECEEF3]">
+                                                <Link href={`/dashboard/analytics/${r.id}`} className="hover:text-[#C4B5FD] flex items-center gap-2">
+                                                    {r.is_live && <span className="px-1.5 py-px rounded bg-[#DC2626] text-white text-[10px] font-bold uppercase">Live</span>}
+                                                    <span className="truncate max-w-[360px]">{r.title}</span>
+                                                </Link>
+                                            </td>
+                                            <td className="px-3 py-3.5 text-[#9AA1B2]">{shortDate(r.started_at)}</td>
+                                            <td className="px-3 py-3.5 text-[#9AA1B2]">{duration(r.duration_seconds)}</td>
+                                            <td className="px-3 py-3.5 text-right tabular-nums text-[#ECEEF3]">{r.peak.toLocaleString()}</td>
+                                            <td className="px-[22px] py-3.5 text-right tabular-nums text-[#ECEEF3]">{r.new_followers > 0 ? `+${r.new_followers}` : '0'}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </section>
             </div>
         </DashboardLayout>
     );

@@ -137,20 +137,20 @@ export default function NotificationBell() {
                     setOpen((o) => !o);
                     if (!open) load(1);
                 }}
-                className="relative p-2 rounded-full text-[#ECEEF3] hover:bg-[#181B23] hover:text-[#A78BFA] transition"
+                className="relative w-10 h-10 rounded-[10px] border border-[#232733] bg-[#12141A] text-[#C9CDD8] hover:text-[#ECEEF3] hover:border-[#2A2F3C] flex items-center justify-center transition"
                 aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
                 aria-expanded={open}
             >
-                <Bell className="w-4 h-4 text-[#A78BFA]" />
+                <Bell className="w-[17px] h-[17px]" />
                 {unread > 0 && (
-                    <span className="absolute top-0.5 right-0.5 min-w-4 h-4 px-1 rounded-full bg-[#DC2626] text-white text-[9px] font-bold flex items-center justify-center shadow-sm">
+                    <span className="absolute top-1.5 right-1.5 min-w-4 h-4 px-1 rounded-lg bg-[#DC2626] text-white text-[10px] font-bold flex items-center justify-center">
                         {badge}
                     </span>
                 )}
             </button>
 
             {open && (
-                <div className="absolute left-3 right-3 top-full mt-2 sm:left-auto sm:right-0 sm:top-auto sm:w-96 bg-[#12141A] rounded-2xl shadow-2xl border border-[#232733] overflow-hidden z-50">
+                <div className="absolute left-3 right-3 top-full mt-2 sm:left-auto sm:right-0 sm:top-auto sm:w-96 bg-[#12141A] rounded-[14px] shadow-2xl border border-[#232733] overflow-hidden z-50">
                     <div className="px-4 py-3 bg-[#0D0F14] border-b border-[#232733] flex items-center justify-between">
                         <div className="flex items-center gap-2">
                             <span className="font-bold text-sm text-[#ECEEF3]">Notifications</span>

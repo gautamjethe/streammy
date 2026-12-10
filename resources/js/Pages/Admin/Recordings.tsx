@@ -32,7 +32,7 @@ export default function AdminRecordings({ recordings, totalStorage }: AdminRecor
             <Head title="Admin - Recordings" />
 
             <div className="space-y-6">
-                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
                         <div className="p-2.5 rounded-xl bg-[#2A2140] text-[#A78BFA]">
                             <Film className="w-5 h-5" />
@@ -44,7 +44,7 @@ export default function AdminRecordings({ recordings, totalStorage }: AdminRecor
                     </div>
                 </div>
 
-                <div className="bg-[#12141A] rounded-2xl border border-[#232733] shadow-sm overflow-hidden">
+                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs">
                             <thead className="bg-[#0D0F14] text-[#ECEEF3] uppercase font-bold border-b border-[#232733]">

@@ -10,9 +10,15 @@ interface Props {
     isLive: boolean;
     /** Changes whenever the heartbeat awarded points, so the balance is reloaded */
     pointsVersion?: number;
+    /** Rendered inside the chat card: no points bar (the chat footer shows the balance) */
+    embedded?: boolean;
+    /** Reports the viewer's points so the chat footer can show them */
+    onPoints?: (p: { balance: number; name: string; visible: boolean; hasRewards: boolean }) => void;
+    /** Increment to open or close the rewards list from outside */
+    rewardsToggle?: number;
 }
 
-const card = 'rounded-2xl border border-[#232733] bg-[#12141A] p-3 space-y-2';
+const card = 'rounded-xl border border-[#2A2F3C] bg-[#181B23] p-3.5 space-y-2';
 const smallButton = 'px-2.5 py-1 rounded-lg text-[11px] font-bold transition disabled:opacity-50';
 const input = 'w-full px-2.5 py-1.5 text-xs bg-[#0D0F14] border border-[#232733] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#7C3AED]';
 
@@ -35,7 +41,7 @@ const percent = (part: number, total: number) => (total > 0 ? Math.round((part /
  * Live poll, prediction and channel points for the watch page.
  * Live updates arrive over the stream's WebSocket room; it re-syncs every 20s as a fallback.
  */
-export default function StreamInteractionPanel({ streamId, isLive, pointsVersion = 0 }: Props) {
+export default function StreamInteractionPanel({ streamId, isLive, pointsVersion = 0, embedded = false, onPoints, rewardsToggle = 0 }: Props) {
     const { auth, reverb } = usePage<PageProps>().props;
     const [state, setState] = useState<InteractionState | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -43,6 +49,11 @@ export default function StreamInteractionPanel({ streamId, isLive, pointsVersion
     const [composer, setComposer] = useState<'poll' | 'prediction' | null>(null);
     const [rewardsOpen, setRewardsOpen] = useState(false);
     const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+    // The chat footer's points button toggles the rewards list
+    useEffect(() => {
+        if (rewardsToggle > 0) setRewardsOpen((o) => !o);
+    }, [rewardsToggle]);
 
     const load = useCallback(async () => {
         try {
@@ -97,16 +108,26 @@ export default function StreamInteractionPanel({ streamId, isLive, pointsVersion
         }
     };
 
+    const pointsVisible = Boolean(state && auth.user && state.points.enabled && isLive);
+    const balance = state?.points.balance ?? 0;
+    const pointsName = state?.points.name ?? '';
+    const hasRewards = (state?.rewards.length ?? 0) > 0;
+    useEffect(() => {
+        onPoints?.({ balance, name: pointsName, visible: pointsVisible, hasRewards });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [balance, pointsName, pointsVisible, hasRewards]);
+
     if (!state) return null;
 
     const { poll, prediction, points, rewards, can_manage: canManage } = state;
-    const showPointsBar = Boolean(auth.user && points.enabled && isLive);
-    if (!poll && !prediction && !canManage && !showPointsBar && !toast) return null;
+    // Embedded in chat the balance lives in the chat footer; the card only appears for the rewards list
+    const showPointsBar = pointsVisible && (!embedded || rewardsOpen);
+    if (!poll && !prediction && !canManage && !showPointsBar && !toast && !error) return null;
 
     return (
-        <div className="space-y-2 text-xs">
+        <div className={`space-y-2 text-xs ${embedded ? 'p-3 pb-1 max-h-[45%] overflow-y-auto shrink-0' : ''}`}>
             {toast && (
-                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-gradient-primary text-white font-semibold shadow-md">
+                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#2A2140] border border-[#7C3AED]/40 text-[#E9E3FF] font-semibold">
                     <Gift className="w-4 h-4 shrink-0" />
                     <span className="flex-1">{toast}</span>
                 </div>
@@ -202,7 +223,7 @@ export default function StreamInteractionPanel({ streamId, isLive, pointsVersion
                         <span className="font-bold text-[#ECEEF3]">{points.balance.toLocaleString()}</span>
                         <span className="text-[#9AA1B2] flex-1">{points.name}</span>
                         {rewards.length > 0 && (
-                            <button className={`${smallButton} bg-gradient-primary text-white`} onClick={() => setRewardsOpen(!rewardsOpen)}>
+                            <button className={`${smallButton} bg-[#7C3AED] hover:bg-[#6D28D9] text-white`} onClick={() => setRewardsOpen(!rewardsOpen)}>
                                 <Sparkles className="w-3 h-3 inline mr-1" />
                                 Rewards
                             </button>
@@ -252,28 +273,26 @@ function PollCard({
 
     return (
         <div className={card}>
-            <div className="flex items-center gap-2">
-                <BarChart2 className="w-4 h-4 text-[#A78BFA]" />
-                <span className="font-bold text-[#ECEEF3] flex-1">{poll.question}</span>
-                <span className="text-[10px] font-bold text-[#9AA1B2]">{open ? formatSeconds(left) : 'Final results'}</span>
+            <div className="flex justify-between text-xs text-[#9AA1B2]">
+                <span className="font-bold text-[#A78BFA]">POLL</span>
+                <span>{open ? `${formatSeconds(left)} left` : 'Final results'}</span>
             </div>
-            <div className="space-y-1.5">
+            <p className="text-sm font-semibold text-[#ECEEF3]">{poll.question}</p>
+            <div className="space-y-2">
                 {poll.options.map((option) => {
                     const pct = percent(option.votes, poll.total_votes);
                     const mine = myVote === option.id;
                     return showResults ? (
-                        <div key={option.id} className="relative overflow-hidden rounded-lg border border-[#232733] px-2.5 py-1.5">
+                        <div key={option.id} className="relative overflow-hidden rounded-lg bg-[#0D0F14] h-8">
                             <div
-                                className={`absolute inset-y-0 left-0 ${!open && option.votes === winner && winner > 0 ? 'bg-[#7C3AED]/25' : 'bg-[#2A2140]'}`}
+                                className={`absolute inset-y-0 left-0 ${(mine || (!open && option.votes === winner && winner > 0)) ? 'bg-[#3B2A6E]' : 'bg-[#262A36]'}`}
                                 style={{ width: `${pct}%` }}
                             />
-                            <div className="relative flex justify-between gap-2 font-semibold text-[#ECEEF3]">
+                            <div className="relative flex justify-between gap-2 px-2.5 leading-8 text-[13px] font-semibold text-[#ECEEF3]">
                                 <span>
                                     {option.label} {mine && <span className="text-[#A78BFA]">✓</span>}
                                 </span>
-                                <span className="tabular-nums">
-                                    {pct}% · {option.votes}
-                                </span>
+                                <span className="tabular-nums">{pct}%</span>
                             </div>
                         </div>
                     ) : (
@@ -281,7 +300,7 @@ function PollCard({
                             key={option.id}
                             disabled={!canVote}
                             onClick={() => onVote(option.id)}
-                            className="w-full text-left rounded-lg border border-[#232733] px-2.5 py-1.5 font-semibold text-[#ECEEF3] hover:bg-[#181B23] hover:border-[#7C3AED] disabled:opacity-60 transition"
+                            className="w-full h-8 text-left rounded-lg bg-[#0D0F14] border border-transparent px-2.5 text-[13px] font-semibold text-[#ECEEF3] hover:border-[#7C3AED] disabled:opacity-60 transition"
                         >
                             {option.label}
                         </button>
@@ -364,7 +383,7 @@ function PredictionCard({
                             <div className="text-[10px] font-bold text-[#A78BFA]">{ratio ? `1:${ratio.toFixed(2)}` : '—'}</div>
                             {canBet && takingBets && (!myEntry || mine) && (
                                 <button
-                                    className={`${smallButton} w-full bg-gradient-primary text-white`}
+                                    className={`${smallButton} w-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white`}
                                     disabled={amount < 1 || amount > balance}
                                     onClick={() => onBet(outcome.id, amount)}
                                 >
@@ -477,7 +496,7 @@ function Composer({
                 </select>
             </label>
             <div className="flex gap-2">
-                <button type="submit" disabled={!title.trim() || filled.length < 2} className={`${smallButton} bg-gradient-primary text-white`}>
+                <button type="submit" disabled={!title.trim() || filled.length < 2} className={`${smallButton} bg-[#7C3AED] hover:bg-[#6D28D9] text-white`}>
                     Start
                 </button>
                 <button type="button" onClick={onCancel} className={`${smallButton} text-[#9AA1B2]`}>
@@ -526,7 +545,7 @@ function RewardList({
                     />
                 )}
                 <div className="flex gap-2">
-                    <button type="submit" disabled={Boolean(needsText && !text.trim())} className={`${smallButton} bg-gradient-primary text-white`}>
+                    <button type="submit" disabled={Boolean(needsText && !text.trim())} className={`${smallButton} bg-[#7C3AED] hover:bg-[#6D28D9] text-white`}>
                         Redeem
                     </button>
                     <button type="button" className={`${smallButton} text-[#9AA1B2]`} onClick={() => (setSelected(null), setText(''))}>

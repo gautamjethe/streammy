@@ -2,32 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, usePage, router } from '@inertiajs/react';
 import { PageProps } from '@/types';
 import NotificationBell from '@/Components/NotificationBell';
-import {
-    Search,
-    Home,
-    Compass,
-    Bell,
-    Tv,
-    Video,
-    Shield,
-    Settings,
-    LogOut,
-    ChevronDown,
-    Menu,
-    X,
-    Eye,
-    Gamepad2,
-    Check,
-    CheckCircle2,
-    Radio,
-    Clock,
-    Sparkles,
-    LayoutGrid,
-    Heart,
-    LogIn,
-    UserPlus,
-    Hash,
-} from 'lucide-react';
+import UserMenu from '@/Components/UserMenu';
+import { Search, Home, Compass, Tv, Video, Shield, Settings, LogOut, Menu, X, Gamepad2, LayoutGrid, Heart, LogIn, UserPlus, Hash } from 'lucide-react';
 
 interface SearchSuggestionsData {
     query: string;
@@ -37,6 +13,7 @@ interface SearchSuggestionsData {
         thumbnail_url?: string;
         current_viewers: number;
         is_live: boolean;
+        unique_id?: string | null;
         channel?: {
             name: string;
             slug: string;
@@ -73,7 +50,6 @@ export default function Navbar() {
 
 
     // User dropdown & mobile menu state
-    const [userDropdownOpen, setUserDropdownOpen] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     // On phones the search bar is hidden until the search icon is tapped
     const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
@@ -168,79 +144,33 @@ export default function Navbar() {
         return false;
     };
 
+    const navLink = (path: string, label: string, active: boolean) => (
+        <Link
+            key={path}
+            href={path}
+            aria-current={active ? 'page' : undefined}
+            className={`px-3 py-2 rounded-lg font-semibold transition ${active ? 'bg-[#181B23] text-[#ECEEF3]' : 'text-[#9AA1B2] hover:text-[#ECEEF3] hover:bg-[#14161D]'}`}
+        >
+            {label}
+        </Link>
+    );
+
     return (
-        <header className="sticky top-0 z-50 w-full bg-[#0D0F14]/90 backdrop-blur-md border-b border-[#232733]">
-            <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 flex items-center justify-between h-14 md:h-16 gap-4">
-                {/* Left: Brand & Navigation Pills */}
-                <div className="flex items-center gap-3 lg:gap-6 shrink-0">
-                    {/* Brand Logo */}
-                    <Link href="/" className="flex items-center gap-2 group shrink-0">
-                        <div className="w-8 h-8 rounded-lg bg-[#7C3AED] flex items-center justify-center text-white group-hover:bg-[#6D28D9] transition-colors">
-                            {/* Play Icon */}
-                            <svg className="w-4 h-4 fill-white ml-0.5" viewBox="0 0 24 24">
-                                <path d="M5 3l14 9-14 9V3z" />
-                            </svg>
-                        </div>
-                        <span className="font-bold text-base min-[380px]:text-lg tracking-tight text-[#ECEEF3]">
-                            StreamVerse
-                        </span>
-                    </Link>
+        <header className="sticky top-0 z-50 w-full bg-[#0D0F14] border-b border-[#1C1F28] text-sm">
+            <div className="w-full px-4 sm:px-6 flex items-center h-16 gap-4 lg:gap-6">
+                {/* Brand + main nav */}
+                <Link href="/" className="flex items-center gap-2.5 shrink-0 text-[#ECEEF3] hover:text-[#ECEEF3] font-extrabold text-[17px] tracking-[-0.02em]">
+                    <span className="w-[30px] h-[30px] rounded-lg bg-[#7C3AED] flex items-center justify-center">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4v16l13-8z" /></svg>
+                    </span>
+                    <span className="hidden min-[380px]:inline">StreamVerse</span>
+                </Link>
 
-                    {/* Navigation Pills */}
-                    <nav className="hidden md:flex items-center gap-1 text-sm">
-                        {/* Home Pill */}
-                        <Link
-                            href="/"
-                            className={`px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition ${
-                                isCurrent('/')
-                                    ? 'bg-[#1C1F28] text-[#ECEEF3]'
-                                    : 'text-[#9AA1B2] hover:text-[#ECEEF3] hover:bg-[#181B23]'
-                            }`}
-                        >
-                            <Home className="w-3.5 h-3.5" />
-                            <span>Home</span>
-                        </Link>
-
-                        {/* Browse Pill */}
-                        <Link
-                            href="/browse"
-                            className={`px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition ${
-                                isCurrent('/browse') && !url.includes('following')
-                                    ? 'bg-[#1C1F28] text-[#ECEEF3]'
-                                    : 'text-[#9AA1B2] hover:text-[#ECEEF3] hover:bg-[#181B23]'
-                            }`}
-                        >
-                            <Compass className={`w-3.5 h-3.5 `} />
-                            <span>Browse</span>
-                        </Link>
-
-                        {/* Categories Link */}
-                        <Link
-                            href="/categories"
-                            className={`px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition ${
-                                isCurrent('/categories')
-                                    ? 'bg-[#1C1F28] text-[#ECEEF3]'
-                                    : 'text-[#9AA1B2] hover:text-[#ECEEF3] hover:bg-[#181B23]'
-                            }`}
-                        >
-                            <LayoutGrid className={`w-3.5 h-3.5 `} />
-                            <span>Categories</span>
-                        </Link>
-
-                        {/* Following Link */}
-                        <Link
-                            href="/following"
-                            className={`px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition ${
-                                isCurrent('/following') || url.includes('following')
-                                    ? 'bg-[#1C1F28] text-[#ECEEF3]'
-                                    : 'text-[#9AA1B2] hover:text-[#ECEEF3] hover:bg-[#181B23]'
-                            }`}
-                        >
-                            <Heart className={`w-3.5 h-3.5 `} />
-                            <span>Following</span>
-                        </Link>
-                    </nav>
-                </div>
+                <nav className="hidden md:flex items-center gap-1" aria-label="Main">
+                    {navLink('/', 'Home', url === '/')}
+                    {navLink('/browse', 'Browse', url.startsWith('/browse') || url.startsWith('/categor'))}
+                    {navLink('/following', 'Following', url.startsWith('/following'))}
+                </nav>
 
                 {/* Center: Live Interactive Search Bar */}
                 {/* Phones: a full-width row under the top bar, opened with the search icon.
@@ -249,25 +179,25 @@ export default function Navbar() {
                     ref={searchRef}
                     className={`${
                         mobileSearchOpen
-                            ? 'absolute left-0 right-0 top-full z-40 bg-[#12141A] border-b border-[#232733] px-4 py-3 shadow-md'
+                            ? 'absolute left-0 right-0 top-full z-40 bg-[#12141A] border-b border-[#232733] px-4 py-3'
                             : 'hidden'
-                    } sm:block sm:relative sm:top-auto sm:z-auto sm:flex-1 sm:max-w-md sm:bg-transparent sm:border-0 sm:p-0 sm:shadow-none`}
+                    } sm:block sm:relative sm:top-auto sm:z-auto sm:flex-[1_1_280px] sm:max-w-[520px] sm:mx-auto sm:bg-transparent sm:border-0 sm:p-0 sm:shadow-none`}
                 >
                     <form onSubmit={handleSearchSubmit} className="relative w-full">
-                        <Search className="w-3.5 h-3.5 text-[#8A91A3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <Search className="w-4 h-4 text-[#8A91A3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
                             ref={searchInputRef}
                             type="text"
-                            placeholder="Search streams, games, creators"
+                            placeholder="Search streams, channels, categories"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             onFocus={() => {
                                 if (searchQuery.trim().length > 0) setShowSuggestions(true);
                             }}
-                            className="w-full pl-9 pr-9 py-2 text-sm bg-[#12141A] hover:border-[#2A2F3C] focus:bg-[#0D0F14] border border-[#232733] focus:border-[#7C3AED] rounded-lg text-[#ECEEF3] placeholder-[#6F7689] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/25 transition"
+                            className="w-full h-10 pl-10 pr-10 text-sm bg-[#12141A] hover:border-[#2A2F3C] border border-[#232733] focus:border-[#7C3AED] rounded-[10px] text-[#ECEEF3] placeholder-[#6F7689] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/25 transition"
                         />
                         {!searchQuery && (
-                            <kbd className="hidden sm:flex absolute right-2.5 top-1/2 -translate-y-1/2 items-center justify-center w-5 h-5 rounded border border-[#2A2F3C] bg-[#181B23] text-[11px] font-medium text-[#8A91A3] pointer-events-none">
+                            <kbd className="hidden sm:block absolute right-3.5 top-1/2 -translate-y-1/2 px-1.5 py-px rounded-[5px] border border-[#2A2F3C] text-[11px] font-sans text-[#8A91A3] pointer-events-none">
                                 /
                             </kbd>
                         )}
@@ -288,7 +218,7 @@ export default function Navbar() {
 
                     {/* Live Search Suggestions Dropdown */}
                     {showSuggestions && suggestions && (
-                        <div className="absolute left-0 right-0 mt-2 bg-[#12141A] rounded-2xl shadow-2xl border border-[#232733] overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150 max-h-[min(480px,55vh)] overflow-y-auto">
+                        <div className="absolute left-0 right-0 mt-2 bg-[#12141A] rounded-[14px] shadow-2xl border border-[#232733] overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150 max-h-[min(480px,55vh)] overflow-y-auto">
                             {/* 1. Live Streams Matches */}
                             {suggestions.streams && suggestions.streams.length > 0 && (
                                 <div className="p-3 border-b border-[#1C1F28]">
@@ -454,118 +384,26 @@ export default function Navbar() {
                     )}
                 </div>
 
-                {/* Right: Notification Center & Auth Actions */}
-                <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-                    {/* Streamers: quick link to the dashboard to go live */}
-                    {auth?.user && (
-                        <Link
-                            href="/dashboard"
-                            className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold text-white bg-[#7C3AED] hover:bg-[#6D28D9] transition"
-                        >
-                            <Radio className="w-4 h-4" />
-                            Go live
-                        </Link>
-                    )}
-
-                    {/* Notification centre (logged-in users) */}
-                    <NotificationBell />
-
+                {/* Right: notifications, Go live, account */}
+                <div className="flex items-center gap-2 shrink-0 ml-auto sm:ml-0">
                     {auth?.user ? (
-                        <div className="relative">
-                            <button
-                                onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                                className="flex items-center gap-2 p-1 rounded-full hover:bg-[#181B23] transition border border-transparent hover:border-[#232733]"
+                        <>
+                            <NotificationBell />
+                            <Link
+                                href="/dashboard/create-stream"
+                                className="hidden lg:flex h-10 px-4 rounded-[10px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white hover:text-white font-semibold items-center gap-2 transition"
                             >
-                                <img
-                                    src={auth.user.avatar_url || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80'}
-                                    alt={auth.user.name}
-                                    className="w-7 h-7 rounded-full object-cover border border-[#2A2F3C]"
-                                />
-                                <span className="hidden lg:block text-xs font-semibold text-[#ECEEF3] max-w-[100px] truncate">
-                                    {auth.user.name}
-                                </span>
-                                <ChevronDown className="w-3.5 h-3.5 text-[#8A91A3]" />
-                            </button>
-
-                            {/* Dropdown Menu */}
-                            {userDropdownOpen && (
-                                <div
-                                    className="absolute right-0 mt-2 w-52 bg-[#12141A] rounded-xl shadow-xl shadow-black/40 border border-[#232733] py-2 z-50 animate-in fade-in zoom-in-95 duration-150"
-                                    onClick={() => setUserDropdownOpen(false)}
-                                >
-                                    <div className="px-4 py-2 border-b border-[#1C1F28]">
-                                        <p className="text-xs font-bold text-[#ECEEF3] truncate">{auth.user.name}</p>
-                                        <p className="text-[11px] text-[#9AA1B2] truncate">@{auth.user.username}</p>
-                                        <span className="inline-block mt-1 px-2 py-0.5 text-[9px] font-bold rounded-full bg-[#2A2140] text-[#A78BFA] uppercase">
-                                            {auth.user.role.replace('_', ' ')}
-                                        </span>
-                                    </div>
-
-                                    <div className="py-1">
-                                        <Link
-                                            href={`/channel/${auth.user.channel?.slug || auth.user.username}`}
-                                            className="flex items-center gap-2 px-4 py-1.5 text-xs text-[#9AA1B2] hover:text-[#A78BFA] hover:bg-[#181B23] transition"
-                                        >
-                                            <Tv className="w-3.5 h-3.5" />
-                                            My Channel
-                                        </Link>
-
-                                        <Link
-                                            href="/dashboard"
-                                            className="flex items-center gap-2 px-4 py-1.5 text-xs text-[#9AA1B2] hover:text-[#A78BFA] hover:bg-[#181B23] transition"
-                                        >
-                                            <Video className="w-3.5 h-3.5" />
-                                            Streamer Dashboard
-                                        </Link>
-
-                                        {(auth.user.role === 'admin' || auth.user.role === 'super_admin') && (
-                                            <Link
-                                                href="/admin"
-                                                className="flex items-center gap-2 px-4 py-1.5 text-xs text-[#A78BFA] font-semibold hover:bg-[#2A2140] transition"
-                                            >
-                                                <Shield className="w-3.5 h-3.5" />
-                                                Admin Panel
-                                            </Link>
-                                        )}
-
-                                        <Link
-                                            href="/profile"
-                                            className="flex items-center gap-2 px-4 py-1.5 text-xs text-[#9AA1B2] hover:text-[#A78BFA] hover:bg-[#181B23] transition"
-                                        >
-                                            <Settings className="w-3.5 h-3.5" />
-                                            Account Settings
-                                        </Link>
-                                    </div>
-
-                                    <div className="pt-1 border-t border-[#1C1F28]">
-                                        <Link
-                                            href="/logout"
-                                            method="post"
-                                            as="button"
-                                            className="w-full text-left flex items-center gap-2 px-4 py-1.5 text-xs text-[#F87171] hover:bg-[#2A1215] transition"
-                                        >
-                                            <LogOut className="w-3.5 h-3.5" />
-                                            Log Out
-                                        </Link>
-                                    </div>
-                                </div>
-                            )}
-                        </div>
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8" /></svg>
+                                Go live
+                            </Link>
+                            <UserMenu />
+                        </>
                     ) : (
                         <div className="hidden sm:flex items-center gap-2">
-                            {/* Login Button (phones use the menu drawer instead) */}
-                            <Link
-                                href="/login"
-                                className="px-3.5 py-1.5 rounded-lg text-sm font-semibold text-[#ECEEF3] bg-[#181B23] border border-[#2A2F3C] hover:bg-[#1C1F28] transition"
-                            >
+                            <Link href="/login" className="h-10 px-4 rounded-[10px] border border-[#2A2F3C] text-[#ECEEF3] hover:text-[#ECEEF3] font-semibold flex items-center hover:bg-[#181B23] transition">
                                 Log in
                             </Link>
-
-                            {/* Register Button */}
-                            <Link
-                                href="/register"
-                                className="px-3.5 py-1.5 rounded-lg text-sm font-semibold text-white bg-[#7C3AED] hover:bg-[#6D28D9] transition"
-                            >
+                            <Link href="/register" className="h-10 px-4 rounded-[10px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white hover:text-white font-semibold flex items-center transition">
                                 Sign up
                             </Link>
                         </div>
@@ -578,7 +416,7 @@ export default function Navbar() {
                             setMobileSearchOpen(!mobileSearchOpen);
                             setMobileMenuOpen(false);
                         }}
-                        className="sm:hidden p-1.5 rounded-lg text-[#9AA1B2] hover:bg-[#181B23]"
+                        className="sm:hidden w-10 h-10 rounded-[10px] flex items-center justify-center text-[#C9CDD8] hover:bg-[#181B23]"
                         aria-label="Search"
                         aria-expanded={mobileSearchOpen}
                     >
@@ -591,7 +429,7 @@ export default function Navbar() {
                             setMobileMenuOpen(!mobileMenuOpen);
                             setMobileSearchOpen(false);
                         }}
-                        className="md:hidden p-1.5 rounded-lg text-[#9AA1B2] hover:bg-[#181B23]"
+                        className="md:hidden w-10 h-10 rounded-[10px] flex items-center justify-center text-[#C9CDD8] hover:bg-[#181B23]"
                         aria-label="Toggle mobile menu"
                     >
                         {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -601,21 +439,21 @@ export default function Navbar() {
 
             {/* Mobile Nav Drawer */}
             {mobileMenuOpen && (
-                <div className="md:hidden border-t border-[#232733] bg-[#12141A] px-4 py-3 space-y-2 animate-in slide-in-from-top duration-200">
+                <div className="md:hidden border-t border-[#1C1F28] bg-[#0D0F14] px-4 py-3 space-y-2 animate-in slide-in-from-top duration-200">
                     <div className="flex flex-col gap-1">
-                        <Link href="/" className="px-3 py-2 rounded-lg bg-[#7C3AED] text-white font-semibold text-xs flex items-center gap-2">
+                        <Link href="/" className="px-3 py-2 rounded-lg text-[#ECEEF3] hover:bg-[#181B23] font-semibold text-sm flex items-center gap-2">
                             <Home className="w-3.5 h-3.5" />
                             Home
                         </Link>
-                        <Link href="/browse" className="px-3 py-2 rounded-lg text-[#ECEEF3] hover:bg-[#181B23] font-semibold text-xs flex items-center gap-2">
+                        <Link href="/browse" className="px-3 py-2 rounded-lg text-[#ECEEF3] hover:bg-[#181B23] font-semibold text-sm flex items-center gap-2">
                             <Compass className="w-3.5 h-3.5 text-[#A78BFA]" />
                             Browse
                         </Link>
-                        <Link href="/categories" className="px-3 py-2 rounded-lg text-[#ECEEF3] hover:bg-[#181B23] font-semibold text-xs flex items-center gap-2">
+                        <Link href="/categories" className="px-3 py-2 rounded-lg text-[#ECEEF3] hover:bg-[#181B23] font-semibold text-sm flex items-center gap-2">
                             <LayoutGrid className="w-3.5 h-3.5 text-[#A78BFA]" />
                             Categories
                         </Link>
-                        <Link href="/following" className="px-3 py-2 rounded-lg text-[#ECEEF3] hover:bg-[#181B23] font-semibold text-xs flex items-center gap-2">
+                        <Link href="/following" className="px-3 py-2 rounded-lg text-[#ECEEF3] hover:bg-[#181B23] font-semibold text-sm flex items-center gap-2">
                             <Heart className="w-3.5 h-3.5 text-[#A78BFA]" />
                             Following
                         </Link>
@@ -625,25 +463,25 @@ export default function Navbar() {
                     <div className="pt-2 mt-2 border-t border-[#1C1F28] flex flex-col gap-1">
                         {auth?.user ? (
                             <>
-                                <Link href={`/channel/${auth.user.channel?.slug || auth.user.username}`} className="px-3 py-2 rounded-lg text-[#9AA1B2] hover:bg-[#181B23] font-semibold text-xs flex items-center gap-2">
+                                <Link href={`/channel/${auth.user.channel?.slug || auth.user.username}`} className="px-3 py-2 rounded-lg text-[#9AA1B2] hover:bg-[#181B23] font-semibold text-sm flex items-center gap-2">
                                     <Tv className="w-3.5 h-3.5" />
                                     My Channel
                                 </Link>
-                                <Link href="/dashboard" className="px-3 py-2 rounded-lg text-[#9AA1B2] hover:bg-[#181B23] font-semibold text-xs flex items-center gap-2">
+                                <Link href="/dashboard" className="px-3 py-2 rounded-lg text-[#9AA1B2] hover:bg-[#181B23] font-semibold text-sm flex items-center gap-2">
                                     <Video className="w-3.5 h-3.5" />
                                     Streamer Dashboard
                                 </Link>
                                 {(auth.user.role === 'admin' || auth.user.role === 'super_admin') && (
-                                    <Link href="/admin" className="px-3 py-2 rounded-lg text-[#A78BFA] hover:bg-[#2A2140] font-semibold text-xs flex items-center gap-2">
+                                    <Link href="/admin" className="px-3 py-2 rounded-lg text-[#A78BFA] hover:bg-[#2A2140] font-semibold text-sm flex items-center gap-2">
                                         <Shield className="w-3.5 h-3.5" />
                                         Admin Panel
                                     </Link>
                                 )}
-                                <Link href="/profile" className="px-3 py-2 rounded-lg text-[#9AA1B2] hover:bg-[#181B23] font-semibold text-xs flex items-center gap-2">
+                                <Link href="/profile" className="px-3 py-2 rounded-lg text-[#9AA1B2] hover:bg-[#181B23] font-semibold text-sm flex items-center gap-2">
                                     <Settings className="w-3.5 h-3.5" />
                                     Account Settings
                                 </Link>
-                                <Link href="/logout" method="post" as="button" className="w-full text-left px-3 py-2 rounded-lg text-[#F87171] hover:bg-[#2A1215] font-semibold text-xs flex items-center gap-2">
+                                <Link href="/logout" method="post" as="button" className="w-full text-left px-3 py-2 rounded-lg text-[#F87171] hover:bg-[#2A1215] font-semibold text-sm flex items-center gap-2">
                                     <LogOut className="w-3.5 h-3.5" />
                                     Log Out
                                 </Link>
@@ -654,7 +492,7 @@ export default function Navbar() {
                                     <LogIn className="w-3.5 h-3.5" />
                                     Login
                                 </Link>
-                                <Link href="/register" className="px-3 py-2 rounded-xl text-center bg-[#7C3AED] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm">
+                                <Link href="/register" className="px-3 py-2 rounded-xl text-center bg-[#7C3AED] text-white font-bold text-xs flex items-center justify-center gap-1.5">
                                     <UserPlus className="w-3.5 h-3.5" />
                                     Register
                                 </Link>

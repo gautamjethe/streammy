@@ -55,7 +55,7 @@ function sourceLabel(source: string): string {
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
     return (
-        <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-4 shadow-sm">
+        <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-4">
             <p className="text-[11px] font-bold uppercase tracking-wider text-[#9AA1B2]">{label}</p>
             <p className="text-2xl font-bold text-[#ECEEF3] tabular-nums mt-1">{value}</p>
             {hint && <p className="text-[11px] text-[#8A91A3] mt-0.5">{hint}</p>}
@@ -96,7 +96,7 @@ export default function StreamAnalytics({ stream, summary, viewerTimeline, chatT
                     <Stat label="Views" value={summary.total_views.toLocaleString()} />
                 </div>
 
-                <section className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 shadow-sm" aria-labelledby="viewers-heading">
+                <section className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6" aria-labelledby="viewers-heading">
                     <h3 id="viewers-heading" className="text-sm font-bold text-[#ECEEF3]">Viewers over time</h3>
                     <p className="text-xs text-[#9AA1B2] mb-4">Hours:minutes into the stream. Sampled every minute.</p>
                     {viewerTimeline.length < 2 ? (
@@ -116,7 +116,7 @@ export default function StreamAnalytics({ stream, summary, viewerTimeline, chatT
                 </section>
 
                 <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-                    <section className="lg:col-span-3 bg-[#12141A] rounded-2xl border border-[#232733] p-6 shadow-sm" aria-labelledby="chat-heading">
+                    <section className="lg:col-span-3 bg-[#12141A] rounded-[14px] border border-[#232733] p-6" aria-labelledby="chat-heading">
                         <h3 id="chat-heading" className="text-sm font-bold text-[#ECEEF3]">Chat activity</h3>
                         <p className="text-xs text-[#9AA1B2] mb-4">Messages per {chatBucketMinutes === 1 ? 'minute' : `${chatBucketMinutes} minutes`}.</p>
                         {chatTimeline.length === 0 ? (
@@ -134,7 +134,7 @@ export default function StreamAnalytics({ stream, summary, viewerTimeline, chatT
                         )}
                     </section>
 
-                    <section className="lg:col-span-2 bg-[#12141A] rounded-2xl border border-[#232733] p-6 shadow-sm" aria-labelledby="sources-heading">
+                    <section className="lg:col-span-2 bg-[#12141A] rounded-[14px] border border-[#232733] p-6" aria-labelledby="sources-heading">
                         <h3 id="sources-heading" className="text-sm font-bold text-[#ECEEF3]">Where viewers came from</h3>
                         <p className="text-xs text-[#9AA1B2] mb-4">Share of viewer sessions.</p>
                         {sources.length === 0 ? (

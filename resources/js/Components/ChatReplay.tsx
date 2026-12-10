@@ -76,7 +76,7 @@ export default function ChatReplay({ videoId, currentTime, emotes = [] }: Props)
     }, [visible.length, visible[visible.length - 1]?.id]);
 
     return (
-        <div className="flex flex-col h-full bg-[#12141A] rounded-2xl border border-[#232733] shadow-sm overflow-hidden">
+        <div className="flex flex-col h-full bg-[#12141A] rounded-[14px] border border-[#232733] overflow-hidden">
             <div className="px-4 py-3 border-b border-[#1C1F28] flex items-center gap-2">
                 <MessageSquare className="w-4 h-4 text-[#A78BFA]" />
                 <h3 className="font-bold text-sm text-[#ECEEF3]">Chat replay</h3>

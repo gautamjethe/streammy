@@ -25,7 +25,7 @@ export default function Followers({ channel, followers }: FollowersProps) {
             <Head title="Channel Followers" />
 
             <div className="space-y-6 max-w-4xl">
-                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 shadow-sm flex items-center justify-between">
+                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <div className="p-2.5 rounded-xl bg-[#2A2140] text-[#A78BFA]">
                             <Users className="w-5 h-5" />
@@ -37,7 +37,7 @@ export default function Followers({ channel, followers }: FollowersProps) {
                     </div>
                 </div>
 
-                <div className="bg-[#12141A] rounded-2xl border border-[#232733] shadow-sm divide-y divide-[#1C1F28] overflow-hidden">
+                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] divide-y divide-[#1C1F28] overflow-hidden">
                     {followers.data.length === 0 ? (
                         <div className="p-8 text-center text-xs text-[#8A91A3]">
                             No followers yet. Promote your channel stream link on social media!

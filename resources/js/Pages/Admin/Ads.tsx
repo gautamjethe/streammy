@@ -105,7 +105,7 @@ export default function AdminAds({ settings, analytics, range }: AdsPageProps) {
     const maxDaily = Math.max(1, ...analytics.daily.map((d) => d.requests));
 
     const stat = (label: string, value: string, sub?: string) => (
-        <div className="bg-[#0D0F14] border border-[#232733] rounded-2xl p-4">
+        <div className="bg-[#0D0F14] border border-[#232733] rounded-[14px] p-4">
             <p className="text-[10px] font-bold uppercase tracking-wider text-[#9AA1B2]">{label}</p>
             <p className="text-2xl font-black text-[#ECEEF3] mt-1">{value}</p>
             {sub && <p className="text-[11px] text-[#9AA1B2] font-semibold mt-0.5">{sub}</p>}
@@ -128,7 +128,7 @@ export default function AdminAds({ settings, analytics, range }: AdsPageProps) {
         <AdminLayout title="Advertisements">
             <Head title="Admin - Advertisements" />
 
-            <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 md:p-8 shadow-sm max-w-4xl space-y-6">
+            <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 md:p-8 max-w-4xl space-y-6">
                 <div className="flex items-center gap-3 pb-4 border-b border-[#1C1F28]">
                     <div className="p-2.5 rounded-xl bg-[#2A2140] text-[#A78BFA]">
                         <Megaphone className="w-5 h-5" />
@@ -170,7 +170,7 @@ export default function AdminAds({ settings, analytics, range }: AdsPageProps) {
                 {tab === 'settings' && (
                     <form onSubmit={submit} className="space-y-6 text-xs">
                         {/* Master switch */}
-                        <div className="p-4 rounded-2xl bg-[#0D0F14] border border-[#232733]">
+                        <div className="p-4 rounded-[14px] bg-[#0D0F14] border border-[#232733]">
                             <Toggle
                                 checked={data.enabled}
                                 onChange={(v) => setData('enabled', v)}
@@ -342,7 +342,7 @@ export default function AdminAds({ settings, analytics, range }: AdsPageProps) {
                             <button
                                 type="submit"
                                 disabled={processing}
-                                className="flex items-center gap-2 px-6 py-2.5 bg-gradient-primary text-white font-bold rounded-xl shadow-md hover:opacity-95 disabled:opacity-50"
+                                className="flex items-center gap-2 px-6 py-2.5 bg-gradient-primary text-white font-bold rounded-xl hover:opacity-95 disabled:opacity-50"
                             >
                                 <Save className="w-4 h-4" />
                                 <span>Save Advertising Settings</span>

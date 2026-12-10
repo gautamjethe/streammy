@@ -13,7 +13,7 @@ type Step = 'idle' | 'password' | 'scan' | 'codes' | 'disable' | 'regenerate';
 const inputClass =
     'w-full px-3 py-2.5 text-sm bg-[#0D0F14] border border-[#232733] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7C3AED]';
 const primaryButton =
-    'px-4 py-2 bg-gradient-primary text-white rounded-xl text-xs font-bold shadow-md hover:opacity-95 disabled:opacity-50 transition';
+    'px-4 py-2 bg-gradient-primary text-white rounded-xl text-xs font-bold hover:opacity-95 disabled:opacity-50 transition';
 const secondaryButton =
     'px-4 py-2 bg-[#12141A] border border-[#232733] text-[#9AA1B2] rounded-xl text-xs font-bold hover:bg-[#181B23] transition';
 
@@ -106,7 +106,7 @@ export default function TwoFactorSettings({ enabled, recoveryCodesLeft }: Props)
     };
 
     return (
-        <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 md:p-8 shadow-sm space-y-5">
+        <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 md:p-8 space-y-5">
             <div className="flex items-center gap-3 pb-4 border-b border-[#1C1F28]">
                 <div className={`p-2.5 rounded-xl ${enabled ? 'bg-[#0F2A1C] text-[#4ADE80]' : 'bg-[#2A2140] text-[#A78BFA]'}`}>
                     {enabled ? <ShieldCheck className="w-5 h-5" /> : <ShieldAlert className="w-5 h-5" />}
@@ -195,7 +195,7 @@ export default function TwoFactorSettings({ enabled, recoveryCodesLeft }: Props)
                         confirmSetup();
                     }}
                 >
-                    <div className="p-3 bg-[#12141A] border border-[#232733] rounded-2xl w-fit" dangerouslySetInnerHTML={{ __html: qr.svg }} />
+                    <div className="p-3 bg-[#12141A] border border-[#232733] rounded-[14px] w-fit" dangerouslySetInnerHTML={{ __html: qr.svg }} />
                     <div className="space-y-3">
                         <ol className="text-xs text-[#ECEEF3] space-y-1.5 list-decimal list-inside">
                             <li>Open your authenticator app and scan this QR code.</li>
@@ -235,7 +235,7 @@ export default function TwoFactorSettings({ enabled, recoveryCodesLeft }: Props)
                             you lose your phone.
                         </span>
                     </div>
-                    <div className="grid grid-cols-2 gap-2 max-w-sm p-4 rounded-2xl bg-[#0D0F14] border border-[#232733] font-mono text-sm">
+                    <div className="grid grid-cols-2 gap-2 max-w-sm p-4 rounded-[14px] bg-[#0D0F14] border border-[#232733] font-mono text-sm">
                         {codes.map((c) => (
                             <span key={c}>{c}</span>
                         ))}

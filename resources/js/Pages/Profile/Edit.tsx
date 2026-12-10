@@ -54,7 +54,7 @@ export default function ProfileEdit({ profileUser, recoveryCodesLeft, pushConfig
 
             <div className="space-y-8 max-w-4xl">
                 {/* Channel & Profile Info Card */}
-                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 md:p-8 shadow-sm space-y-6">
+                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 md:p-8 space-y-6">
                     <div className="flex items-center gap-3 pb-4 border-b border-[#1C1F28]">
                         <div className="p-2.5 rounded-xl bg-[#2A2140] text-[#A78BFA]">
                             <UserIcon className="w-5 h-5" />
@@ -163,7 +163,7 @@ export default function ProfileEdit({ profileUser, recoveryCodesLeft, pushConfig
                             <button
                                 type="submit"
                                 disabled={profileForm.processing}
-                                className="flex items-center gap-2 px-6 py-2.5 bg-gradient-primary text-white text-xs font-bold rounded-xl shadow-md hover:opacity-95 disabled:opacity-50 transition"
+                                className="flex items-center gap-2 px-6 py-2.5 bg-gradient-primary text-white text-xs font-bold rounded-xl hover:opacity-95 disabled:opacity-50 transition"
                             >
                                 <Save className="w-4 h-4" />
                                 <span>Save Profile Changes</span>
@@ -173,7 +173,7 @@ export default function ProfileEdit({ profileUser, recoveryCodesLeft, pushConfig
                 </div>
 
                 {/* Password Change Card */}
-                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 md:p-8 shadow-sm space-y-6">
+                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 md:p-8 space-y-6">
                     <div className="flex items-center gap-3 pb-4 border-b border-[#1C1F28]">
                         <div className="p-2.5 rounded-xl bg-[#2A2140] text-[#A78BFA]">
                             <Lock className="w-5 h-5" />
@@ -234,7 +234,7 @@ export default function ProfileEdit({ profileUser, recoveryCodesLeft, pushConfig
                             <button
                                 type="submit"
                                 disabled={passwordForm.processing}
-                                className="px-6 py-2.5 bg-gradient-primary text-white text-xs font-bold rounded-xl shadow-md hover:opacity-95 disabled:opacity-50 transition"
+                                className="px-6 py-2.5 bg-gradient-primary text-white text-xs font-bold rounded-xl hover:opacity-95 disabled:opacity-50 transition"
                             >
                                 Update Password
                             </button>

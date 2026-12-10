@@ -53,7 +53,7 @@ export default function AdminCategories({ categories }: AdminCategoriesProps) {
             <Head title="Admin - Categories" />
 
             <div className="space-y-6">
-                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 shadow-sm flex items-center justify-between">
+                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <div className="p-2.5 rounded-xl bg-[#2A2140] text-[#A78BFA]">
                             <Grid className="w-5 h-5" />
@@ -66,7 +66,7 @@ export default function AdminCategories({ categories }: AdminCategoriesProps) {
 
                     <button
                         onClick={() => setCreateModalOpen(true)}
-                        className="flex items-center gap-1.5 px-4 py-2.5 bg-gradient-primary text-white text-xs font-bold rounded-xl shadow-md hover:opacity-95 transition"
+                        className="flex items-center gap-1.5 px-4 py-2.5 bg-gradient-primary text-white text-xs font-bold rounded-xl hover:opacity-95 transition"
                     >
                         <Plus className="w-4 h-4" />
                         <span>Add Category</span>
@@ -74,7 +74,7 @@ export default function AdminCategories({ categories }: AdminCategoriesProps) {
                 </div>
 
                 {/* Categories Table */}
-                <div className="bg-[#12141A] rounded-2xl border border-[#232733] shadow-sm overflow-hidden">
+                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs">
                             <thead className="bg-[#0D0F14] text-[#ECEEF3] uppercase font-bold border-b border-[#232733]">
@@ -145,7 +145,7 @@ export default function AdminCategories({ categories }: AdminCategoriesProps) {
             {/* Modal: Create Category */}
             {createModalOpen && (
                 <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                    <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl animate-in zoom-in-95 space-y-4">
+                    <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl animate-in zoom-in-95 space-y-4">
                         <h3 className="font-bold text-base text-[#ECEEF3]">Add New Category</h3>
                         <form onSubmit={handleCreate} className="space-y-3 text-xs">
                             <div>
@@ -223,7 +223,7 @@ export default function AdminCategories({ categories }: AdminCategoriesProps) {
                                 <button
                                     type="submit"
                                     disabled={createForm.processing}
-                                    className="px-5 py-2 bg-gradient-primary text-white font-bold rounded-xl shadow-md"
+                                    className="px-5 py-2 bg-gradient-primary text-white font-bold rounded-xl"
                                 >
                                     Create Category
                                 </button>

@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { usePage } from '@inertiajs/react';
-import { MessageSquare, Sparkles, Trophy } from 'lucide-react';
 import { PageProps } from '@/types';
 
 interface Row {
@@ -49,7 +48,7 @@ export default function CommunityLeaderboards({ streamId, isLive }: { streamId: 
         };
     }, [streamId, isLive]);
 
-    if (!boards || (boards.top_chatters.length === 0 && boards.points.length === 0)) return null;
+    if (!boards) return null;
 
     const showPoints = boards.points_enabled && boards.points.length > 0;
     const active: Tab = showPoints ? tab : 'chatters';
@@ -59,60 +58,56 @@ export default function CommunityLeaderboards({ streamId, isLive }: { streamId: 
     const meInList = rows.some((r) => r.user_id === auth.user?.id);
 
     const tabClass = (t: Tab) =>
-        `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
-            active === t ? 'bg-[#7C3AED] text-white' : 'text-[#9AA1B2] hover:bg-[#181B23]'
+        `rounded-md px-2.5 py-[5px] text-xs font-semibold transition ${
+            active === t ? 'bg-[#232733] text-[#ECEEF3]' : 'text-[#9AA1B2] hover:text-[#ECEEF3]'
         }`;
 
     return (
-        <section className="bg-[#12141A] rounded-2xl border border-[#232733] p-4 shadow-sm" aria-labelledby="leaderboard-heading">
-            <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
-                <h3 id="leaderboard-heading" className="flex items-center gap-2 text-sm font-bold text-[#ECEEF3]">
-                    <Trophy className="w-4 h-4 text-[#A78BFA]" /> Community
-                </h3>
-                {showPoints && (
-                    <div className="flex items-center gap-1" role="tablist">
+        <section className="bg-[#12141A] rounded-[14px] border border-[#232733] p-5 flex flex-col gap-3" aria-labelledby="leaderboard-heading">
+            <div className="flex items-center justify-between gap-3">
+                <h2 id="leaderboard-heading" className="text-[15px] font-bold text-[#ECEEF3]">Community</h2>
+                {showPoints ? (
+                    <div className="flex gap-1 bg-[#0D0F14] rounded-lg p-[3px]" role="tablist">
                         <button role="tab" aria-selected={active === 'chatters'} className={tabClass('chatters')} onClick={() => setTab('chatters')}>
-                            <MessageSquare className="w-3.5 h-3.5" /> Top chatters
+                            Top chatters
                         </button>
                         <button role="tab" aria-selected={active === 'points'} className={tabClass('points')} onClick={() => setTab('points')}>
-                            <Sparkles className="w-3.5 h-3.5" /> {boards.points_name}
+                            {boards.points_name}
                         </button>
                     </div>
+                ) : (
+                    <span className="text-xs text-[#8A91A3]">Top chatters</span>
                 )}
             </div>
 
-            <p className="text-[11px] text-[#8A91A3] mb-2">
-                {active === 'chatters' ? 'Top chatters: most messages in this stream' : `Most ${boards.points_name} on this channel`}
-            </p>
-
             {rows.length === 0 ? (
-                <p className="text-xs text-[#8A91A3] py-3">Nobody yet. Be the first!</p>
+                <p className="text-[13px] text-[#8A91A3]">
+                    {active === 'chatters' ? 'Nobody has chatted yet. Say hello to be first.' : `Nobody has ${boards.points_name} yet.`}
+                </p>
             ) : (
-                <ol className="grid sm:grid-cols-2 gap-x-6 gap-y-1">
+                <ol className="flex flex-col gap-2.5">
                     {rows.map((r, i) => (
                         <li
                             key={r.user_id}
-                            className={`flex items-center gap-2.5 py-1.5 px-2 -mx-2 rounded-lg ${
-                                r.user_id === auth.user?.id ? 'bg-[#181B23]' : ''
+                            className={`flex items-center gap-2.5 text-[13px] rounded-lg ${
+                                r.user_id === auth.user?.id ? 'bg-[#181B23] -mx-2 px-2 py-1' : ''
                             }`}
                         >
                             <span
-                                className={`w-5 text-center text-xs font-bold tabular-nums ${
-                                    i === 0 ? 'text-[#FBBF24]' : i < 3 ? 'text-[#A78BFA]' : 'text-[#8A91A3]'
-                                }`}
+                                className="w-[18px] text-center font-bold tabular-nums text-[#8A91A3]"
                             >
                                 {i + 1}
                             </span>
                             {r.avatar_url ? (
-                                <img src={r.avatar_url} alt="" className="w-6 h-6 rounded-full object-cover" />
+                                <img src={r.avatar_url} alt="" className="w-[26px] h-[26px] rounded-full object-cover" />
                             ) : (
-                                <span className="w-6 h-6 rounded-full bg-[#2A2140] text-[#A78BFA] text-[10px] font-bold flex items-center justify-center">
+                                <span className="w-[26px] h-[26px] rounded-full bg-[#262A36] text-[#ECEEF3] text-[11px] font-bold flex items-center justify-center">
                                     {r.username.slice(0, 1).toUpperCase()}
                                 </span>
                             )}
-                            <span className="flex-1 min-w-0 truncate text-xs font-bold text-[#ECEEF3]">{r.username}</span>
-                            <span className="text-xs tabular-nums text-[#9AA1B2]">
-                                {r.value.toLocaleString()} <span className="text-[10px]">{unit(r.value)}</span>
+                            <span className="flex-1 min-w-0 truncate font-semibold text-[#ECEEF3]">{r.username}</span>
+                            <span className="tabular-nums text-[#9AA1B2]">
+                                {r.value.toLocaleString()} {unit(r.value)}
                             </span>
                         </li>
                     ))}
@@ -120,7 +115,7 @@ export default function CommunityLeaderboards({ streamId, isLive }: { streamId: 
             )}
 
             {boards.me && !meInList && (
-                <p className="mt-3 pt-3 border-t border-[#1C1F28] text-[11px] text-[#9AA1B2]">
+                <p className="pt-3 border-t border-[#1C1F28] text-xs text-[#9AA1B2]">
                     {active === 'chatters'
                         ? `You: ${boards.me.messages.toLocaleString()} ${boards.me.messages === 1 ? 'message' : 'messages'} this stream`
                         : boards.me.points_rank

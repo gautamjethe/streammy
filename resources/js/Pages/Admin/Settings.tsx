@@ -37,7 +37,7 @@ export default function AdminSettings({ settings }: AdminSettingsProps) {
         <AdminLayout title="Global Platform Settings">
             <Head title="Admin - Settings" />
 
-            <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 md:p-8 shadow-sm max-w-3xl space-y-6">
+            <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 md:p-8 max-w-3xl space-y-6">
                 <div className="flex items-center gap-3 pb-4 border-b border-[#1C1F28]">
                     <div className="p-2.5 rounded-xl bg-[#2A2140] text-[#A78BFA]">
                         <Settings className="w-5 h-5" />
@@ -135,7 +135,7 @@ export default function AdminSettings({ settings }: AdminSettingsProps) {
                         <button
                             type="submit"
                             disabled={processing}
-                            className="flex items-center gap-2 px-6 py-2.5 bg-gradient-primary text-white font-bold rounded-xl shadow-md hover:opacity-95 disabled:opacity-50"
+                            className="flex items-center gap-2 px-6 py-2.5 bg-gradient-primary text-white font-bold rounded-xl hover:opacity-95 disabled:opacity-50"
                         >
                             <Save className="w-4 h-4" />
                             <span>Save Platform Settings</span>

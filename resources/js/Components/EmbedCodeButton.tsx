@@ -53,7 +53,7 @@ export default function EmbedCodeButton({ channelSlug, channelName }: { channelS
             </button>
 
             {open && (
-                <div className="absolute right-0 top-full mt-2 w-[min(92vw,380px)] bg-[#12141A] rounded-2xl border border-[#232733] shadow-2xl p-4 z-40 space-y-3">
+                <div className="absolute right-0 top-full mt-2 w-[min(92vw,380px)] bg-[#12141A] rounded-[14px] border border-[#232733] shadow-2xl p-4 z-40 space-y-3">
                     <div className="flex items-center justify-between">
                         <p className="text-sm font-bold text-[#ECEEF3]">Embed this channel</p>
                         <button onClick={() => setOpen(false)} className="p-1 text-[#8A91A3] hover:text-[#ECEEF3]" aria-label="Close">

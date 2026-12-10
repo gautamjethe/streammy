@@ -25,7 +25,7 @@ class StreamerDashboardController extends Controller
     /**
      * Dashboard Overview
      */
-    public function overview(): Response
+    public function overview(Request $request): Response
     {
         $user = Auth::user();
         $channel = $user->channel ?? Channel::firstOrCreate(
@@ -83,7 +83,53 @@ class StreamerDashboardController extends Controller
 
         $mediaMtxStatus = self::checkMediaMtxStatus();
 
+        // Period stats for the 7 / 30 / 90 day switch, compared with the period before
+        $range = in_array((int) $request->query('range'), [7, 30, 90], true) ? (int) $request->query('range') : 30;
+        $now = now();
+        $periodStart = $now->copy()->subDays($range);
+        $prevStart = $now->copy()->subDays($range * 2);
+        $current = $this->periodStats($channel, $periodStart, $now);
+        $previous = $this->periodStats($channel, $prevStart, $periodStart);
+
+        // Peak viewers for the last 12 streams (oldest first)
+        $peakSeries = Stream::where('channel_id', $channel->id)
+            ->whereNotNull('started_at')
+            ->orderByDesc('started_at')
+            ->limit(12)
+            ->get(['id', 'title', 'started_at', 'peak_viewers'])
+            ->reverse()->values()
+            ->map(fn (Stream $s) => [
+                'id' => $s->id,
+                'title' => $s->title,
+                'date' => $s->started_at->toIso8601String(),
+                'peak' => (int) $s->peak_viewers,
+            ]);
+
+        // Recent streams table: length, peak and followers gained while live
+        $streamRows = Stream::where('channel_id', $channel->id)
+            ->whereNotNull('started_at')
+            ->orderByDesc('started_at')
+            ->limit(6)
+            ->get(['id', 'unique_id', 'title', 'is_live', 'started_at', 'ended_at', 'peak_viewers'])
+            ->map(fn (Stream $s) => [
+                'id' => $s->id,
+                'unique_id' => $s->unique_id,
+                'title' => $s->title,
+                'is_live' => (bool) $s->is_live,
+                'started_at' => $s->started_at->toIso8601String(),
+                'duration_seconds' => (int) $s->started_at->diffInSeconds($s->ended_at ?? now()),
+                'peak' => (int) $s->peak_viewers,
+                'new_followers' => $channel->followers()
+                    ->wherePivot('created_at', '>=', $s->started_at)
+                    ->wherePivot('created_at', '<=', $s->ended_at ?? now())
+                    ->count(),
+            ]);
+
         return Inertia::render('Dashboard/Overview', [
+            'range' => $range,
+            'periodStats' => ['current' => $current, 'previous' => $previous],
+            'peakSeries' => $peakSeries,
+            'streamRows' => $streamRows,
             'channel' => $channel,
             'currentStream' => $currentStream,
             'stats' => [
@@ -99,6 +145,31 @@ class StreamerDashboardController extends Controller
             'chartData' => $chartData,
             'mediaMtxStatus' => $mediaMtxStatus,
         ]);
+    }
+
+    /**
+     * Followers gained, average concurrent viewers, hours watched and chat messages between two dates.
+     *
+     * @return array{new_followers:int, avg_viewers:int, watch_hours:float, chat_messages:int}
+     */
+    private function periodStats(Channel $channel, \Carbon\CarbonInterface $from, \Carbon\CarbonInterface $to): array
+    {
+        $streams = Stream::where('channel_id', $channel->id)
+            ->whereNotNull('started_at')
+            ->whereBetween('started_at', [$from, $to])
+            ->get(['id', 'started_at', 'ended_at']);
+        $ids = $streams->pluck('id');
+
+        $watchSeconds = (int) \App\Models\ViewerSession::whereIn('stream_id', $ids)->sum('watch_seconds');
+        $streamSeconds = $streams->sum(fn (Stream $s) => (int) $s->started_at->diffInSeconds($s->ended_at ?? now()));
+
+        return [
+            'new_followers' => $channel->followers()->wherePivot('created_at', '>=', $from)->wherePivot('created_at', '<', $to)->count(),
+            // Average concurrent viewers = total time watched / total time live
+            'avg_viewers' => $streamSeconds > 0 ? (int) round($watchSeconds / $streamSeconds) : 0,
+            'watch_hours' => round($watchSeconds / 3600, 1),
+            'chat_messages' => \App\Models\ChatMessage::whereIn('stream_id', $ids)->count(),
+        ];
     }
 
     /**

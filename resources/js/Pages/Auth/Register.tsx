@@ -41,7 +41,7 @@ export default function Register() {
             <FlashMessage />
 
             <main className="flex-1 w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 py-10 flex items-center justify-center">
-                <div className="w-full max-w-5xl bg-[#12141A] rounded-2xl border border-[#232733] shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[620px]">
+                <div className="w-full max-w-5xl bg-[#12141A] rounded-[14px] border border-[#232733] shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[620px]">
                 {/* Left: Showcase & Storytelling Panel (5 cols) */}
                 <div className="hidden lg:flex lg:col-span-5 bg-[#12141A] border-r border-[#232733] p-10 text-white flex-col justify-between relative overflow-hidden">
                     {/* Play Watermark Background */}

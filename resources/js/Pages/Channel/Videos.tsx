@@ -32,17 +32,17 @@ export default function ChannelVideos({ channel, recordings }: ChannelVideosProp
                     </Link>
 
                     <div className="flex items-center gap-3">
-                        <div className="p-2.5 rounded-2xl bg-gradient-primary text-white shadow-md">
+                        <div className="p-2.5 rounded-[14px] bg-gradient-primary text-white">
                             <Film className="w-6 h-6" />
                         </div>
                         <div>
-                            <h1 className="text-2xl font-bold text-[#ECEEF3]">{channel.name}'s Past Broadcasts</h1>
+                            <h1 className="text-[26px] font-extrabold tracking-[-0.02em] text-[#ECEEF3]">{channel.name}'s Past Broadcasts</h1>
                             <p className="text-xs text-[#9AA1B2]">{recordings.total} recordings available</p>
                         </div>
                     </div>
 
                     {recordings.data.length === 0 ? (
-                        <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-12 text-center text-[#8A91A3]">
+                        <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-12 text-center text-[#8A91A3]">
                             No recordings found for this channel.
                         </div>
                     ) : (
@@ -51,7 +51,7 @@ export default function ChannelVideos({ channel, recordings }: ChannelVideosProp
                                 <Link
                                     key={vod.id}
                                     href={`/videos/${vod.unique_id || vod.id}`}
-                                    className="group bg-[#12141A] rounded-2xl border border-[#232733] overflow-hidden purple-shadow hover:shadow-xl transition"
+                                    className="group bg-[#12141A] rounded-[14px] border border-[#232733] overflow-hidden purple-shadow hover:shadow-xl transition"
                                 >
                                     <div className="relative aspect-video bg-black overflow-hidden">
                                         <img

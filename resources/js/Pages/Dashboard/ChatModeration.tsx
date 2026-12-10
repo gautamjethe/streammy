@@ -93,7 +93,7 @@ export default function ChatModeration({ channel, bannedUsers, moderators = [] }
 
             <div className="space-y-8 max-w-4xl">
                 {/* Chat Mode Toggles */}
-                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 md:p-8 shadow-sm space-y-6">
+                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 md:p-8 space-y-6">
                     <div className="flex items-center gap-3 pb-4 border-b border-[#1C1F28]">
                         <div className="p-2.5 rounded-xl bg-[#2A2140] text-[#A78BFA]">
                             <Shield className="w-5 h-5" />
@@ -106,7 +106,7 @@ export default function ChatModeration({ channel, bannedUsers, moderators = [] }
 
                     <form onSubmit={submitSettings} className="space-y-5">
                         {/* Slow Mode */}
-                        <div className="flex items-center justify-between p-4 rounded-2xl bg-[#0D0F14] border border-[#232733]">
+                        <div className="flex items-center justify-between p-4 rounded-[14px] bg-[#0D0F14] border border-[#232733]">
                             <div className="flex items-center gap-3">
                                 <Clock className="w-5 h-5 text-[#A78BFA]" />
                                 <div>
@@ -131,7 +131,7 @@ export default function ChatModeration({ channel, bannedUsers, moderators = [] }
                         </div>
 
                         {/* Followers-Only Mode */}
-                        <div className="flex items-center justify-between p-4 rounded-2xl bg-[#0D0F14] border border-[#232733]">
+                        <div className="flex items-center justify-between p-4 rounded-[14px] bg-[#0D0F14] border border-[#232733]">
                             <div className="flex items-center gap-3">
                                 <Users className="w-5 h-5 text-[#C084FC]" />
                                 <div>
@@ -156,7 +156,7 @@ export default function ChatModeration({ channel, bannedUsers, moderators = [] }
                             <button
                                 type="submit"
                                 disabled={processing}
-                                className="flex items-center gap-2 px-6 py-2.5 bg-gradient-primary text-white text-xs font-bold rounded-xl shadow-md hover:opacity-95 disabled:opacity-50 transition"
+                                className="flex items-center gap-2 px-6 py-2.5 bg-gradient-primary text-white text-xs font-bold rounded-xl hover:opacity-95 disabled:opacity-50 transition"
                             >
                                 <Save className="w-4 h-4" />
                                 <span>Save Chat Settings</span>
@@ -166,7 +166,7 @@ export default function ChatModeration({ channel, bannedUsers, moderators = [] }
                 </div>
 
                 {/* Moderators */}
-                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 md:p-8 shadow-sm space-y-4">
+                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 md:p-8 space-y-4">
                     <div className="flex items-center gap-3 pb-4 border-b border-[#1C1F28]">
                         <div className="p-2.5 rounded-xl bg-[#16A34A]/10 text-[#4ADE80]">
                             <ShieldCheck className="w-5 h-5" />
@@ -193,7 +193,7 @@ export default function ChatModeration({ channel, bannedUsers, moderators = [] }
                         <button
                             type="submit"
                             disabled={modBusy || !modUsername.trim()}
-                            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-primary text-white text-xs font-bold rounded-xl shadow-md disabled:opacity-50 transition"
+                            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-primary text-white text-xs font-bold rounded-xl disabled:opacity-50 transition"
                         >
                             <UserPlus className="w-4 h-4" />
                             {modBusy ? 'Adding…' : 'Add moderator'}
@@ -234,7 +234,7 @@ export default function ChatModeration({ channel, bannedUsers, moderators = [] }
                 </div>
 
                 {/* Banned Users & Timeouts */}
-                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 md:p-8 shadow-sm space-y-4">
+                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 md:p-8 space-y-4">
                     <div className="flex items-center gap-3 pb-4 border-b border-[#1C1F28]">
                         <div className="p-2.5 rounded-xl bg-[#EF4444]/10 text-[#F87171]">
                             <Ban className="w-5 h-5" />

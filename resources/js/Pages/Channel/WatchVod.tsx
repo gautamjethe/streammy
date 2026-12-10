@@ -81,7 +81,7 @@ export default function WatchVod({ recording, channel, relatedRecordings, chapte
 
                     {/* Chapters */}
                     {chapters.length > 0 && (
-                        <section className="bg-[#12141A] rounded-2xl border border-[#232733] p-5 shadow-sm">
+                        <section className="bg-[#12141A] rounded-[14px] border border-[#232733] p-5">
                             <h3 className="flex items-center gap-2 font-bold text-sm text-[#ECEEF3] mb-3">
                                 <ListVideo className="w-4 h-4 text-[#A78BFA]" />
                                 Chapters
@@ -109,7 +109,7 @@ export default function WatchVod({ recording, channel, relatedRecordings, chapte
                     )}
 
                     {/* VOD Details Card */}
-                    <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 shadow-sm space-y-4">
+                    <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 space-y-4">
                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                             <div className="space-y-1">
                                 <div className="flex items-center gap-2">
@@ -123,7 +123,7 @@ export default function WatchVod({ recording, channel, relatedRecordings, chapte
                                         </span>
                                     )}
                                 </div>
-                                <h1 className="text-2xl font-bold text-[#ECEEF3]">{recording.title}</h1>
+                                <h1 className="text-xl leading-[1.3] font-bold tracking-[-0.01em] text-[#ECEEF3]">{recording.title}</h1>
                                 <p className="text-xs text-[#9AA1B2] flex items-center gap-3">
                                     <span className="flex items-center gap-1">
                                         <Eye className="w-3.5 h-3.5 text-[#A78BFA]" />
@@ -141,7 +141,7 @@ export default function WatchVod({ recording, channel, relatedRecordings, chapte
 
                             <Link
                                 href={`/channel/${channel.slug}`}
-                                className="flex items-center gap-3 p-2 rounded-2xl hover:bg-[#0D0F14] border border-transparent hover:border-[#232733] transition shrink-0"
+                                className="flex items-center gap-3 p-2 rounded-[14px] hover:bg-[#0D0F14] border border-transparent hover:border-[#232733] transition shrink-0"
                             >
                                 <img
                                     src={channel.avatar_url || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80'}
@@ -171,7 +171,7 @@ export default function WatchVod({ recording, channel, relatedRecordings, chapte
                                     <Link
                                         key={vod.id}
                                         href={`/videos/${vod.unique_id || vod.id}`}
-                                        className="group bg-[#12141A] rounded-2xl border border-[#232733] overflow-hidden purple-shadow hover:shadow-xl transition"
+                                        className="group bg-[#12141A] rounded-[14px] border border-[#232733] overflow-hidden purple-shadow hover:shadow-xl transition"
                                     >
                                         <div className="relative aspect-video bg-black overflow-hidden">
                                             <img

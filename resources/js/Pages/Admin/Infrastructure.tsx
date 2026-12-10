@@ -163,7 +163,7 @@ export default function Infrastructure({ status, mediamtx: initialMediamtx }: In
 
             <div className="space-y-6 max-w-6xl">
                 {/* Top Action Bar & Live Status */}
-                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div className="space-y-1">
                         <div className="flex items-center gap-2">
                             <h2 className="text-xl font-bold text-[#ECEEF3]">MediaMTX Control & Metrics</h2>
@@ -181,7 +181,7 @@ export default function Infrastructure({ status, mediamtx: initialMediamtx }: In
                         <button
                             onClick={handleRefreshMetrics}
                             disabled={isRefreshing}
-                            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#12141A] border border-[#232733] hover:bg-[#0D0F14] text-xs font-bold text-[#A78BFA] transition shadow-sm disabled:opacity-50"
+                            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#12141A] border border-[#232733] hover:bg-[#0D0F14] text-xs font-bold text-[#A78BFA] transition disabled:opacity-50"
                         >
                             <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
                             <span>{isRefreshing ? 'Refreshing...' : 'Refresh Metrics'}</span>
@@ -192,7 +192,7 @@ export default function Infrastructure({ status, mediamtx: initialMediamtx }: In
                 {/* Feedback Toast */}
                 {feedbackMsg && (
                     <div
-                        className={`p-3 rounded-2xl border text-xs font-semibold animate-in fade-in flex items-center gap-2 ${
+                        className={`p-3 rounded-[14px] border text-xs font-semibold animate-in fade-in flex items-center gap-2 ${
                             feedbackMsg.type === 'success'
                                 ? 'bg-[#16A34A]/10 border-[#16A34A]/20 text-[#4ADE80]'
                                 : 'bg-[#EF4444]/10 border-[#EF4444]/20 text-[#F87171]'
@@ -205,7 +205,7 @@ export default function Infrastructure({ status, mediamtx: initialMediamtx }: In
 
                 {/* Real-time Telemetry Metrics Cards */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-5 shadow-sm space-y-2">
+                    <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-5 space-y-2">
                         <div className="flex items-center justify-between text-[#9AA1B2]">
                             <span className="text-xs font-bold uppercase tracking-wider">Active Ingest</span>
                             <Radio className="w-4 h-4 text-[#F87171] animate-pulse" />
@@ -221,7 +221,7 @@ export default function Infrastructure({ status, mediamtx: initialMediamtx }: In
                         </p>
                     </div>
 
-                    <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-5 shadow-sm space-y-2">
+                    <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-5 space-y-2">
                         <div className="flex items-center justify-between text-[#9AA1B2]">
                             <span className="text-xs font-bold uppercase tracking-wider">Live Viewers</span>
                             <Users className="w-4 h-4 text-[#A78BFA]" />
@@ -237,7 +237,7 @@ export default function Infrastructure({ status, mediamtx: initialMediamtx }: In
                         </p>
                     </div>
 
-                    <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-5 shadow-sm space-y-2">
+                    <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-5 space-y-2">
                         <div className="flex items-center justify-between text-[#9AA1B2]">
                             <span className="text-xs font-bold uppercase tracking-wider">HLS Muxers</span>
                             <Layers className="w-4 h-4 text-[#C084FC]" />
@@ -251,7 +251,7 @@ export default function Infrastructure({ status, mediamtx: initialMediamtx }: In
                         <p className="text-[11px] text-[#8A91A3]">1080p, 720p, 480p, 360p</p>
                     </div>
 
-                    <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-5 shadow-sm space-y-2">
+                    <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-5 space-y-2">
                         <div className="flex items-center justify-between text-[#9AA1B2]">
                             <span className="text-xs font-bold uppercase tracking-wider">Ingest Latency</span>
                             <Zap className="w-4 h-4 text-[#4ADE80]" />
@@ -269,7 +269,7 @@ export default function Infrastructure({ status, mediamtx: initialMediamtx }: In
                 {/* 2-Server Architecture Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* VPS 1 — Application Server */}
-                    <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 shadow-sm space-y-4">
+                    <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 space-y-4">
                         <div className="flex items-center justify-between pb-3 border-b border-[#1C1F28]">
                             <div className="flex items-center gap-2.5">
                                 <Server className="w-5 h-5 text-[#A78BFA]" />
@@ -302,13 +302,13 @@ export default function Infrastructure({ status, mediamtx: initialMediamtx }: In
                     </div>
 
                     {/* VPS 2 — Streaming Server (MediaMTX) */}
-                    <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 shadow-sm space-y-4">
+                    <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 space-y-4">
                         <div className="flex items-center justify-between pb-3 border-b border-[#1C1F28]">
                             <div className="flex items-center gap-2.5">
                                 <Activity className="w-5 h-5 text-[#C084FC]" />
                                 <h3 className="font-bold text-sm text-[#ECEEF3]">{status.streamingServer.name}</h3>
                             </div>
-                            <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#16A34A]/10 text-[#4ADE80] text-[10px] font-bold uppercase border border-[#16A34A]/20 shadow-sm">
+                            <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#16A34A]/10 text-[#4ADE80] text-[10px] font-bold uppercase border border-[#16A34A]/20">
                                 <CheckCircle2 className="w-3.5 h-3.5 text-[#4ADE80]" />
                                 Connected ({status.streamingServer.latencyMs}ms)
                             </span>
@@ -338,7 +338,7 @@ export default function Infrastructure({ status, mediamtx: initialMediamtx }: In
                 </div>
 
                 {/* Live Publishing Stream Paths Table */}
-                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 shadow-sm space-y-4">
+                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 space-y-4">
                     <div className="flex items-center justify-between pb-3 border-b border-[#1C1F28]">
                         <div className="flex items-center gap-2.5">
                             <Radio className="w-5 h-5 text-[#A78BFA]" />
@@ -416,7 +416,7 @@ export default function Infrastructure({ status, mediamtx: initialMediamtx }: In
                 </div>
 
                 {/* Storage & VOD Disk Usage */}
-                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 shadow-sm space-y-4">
+                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 space-y-4">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2.5">
                             <HardDrive className="w-5 h-5 text-[#A78BFA]" />
@@ -441,7 +441,7 @@ export default function Infrastructure({ status, mediamtx: initialMediamtx }: In
                 </div>
 
                 {/* MediaMTX Configuration & Setup Assistant Drawer */}
-                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 shadow-sm space-y-4">
+                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 space-y-4">
                     <div
                         onClick={() => setShowConfig(!showConfig)}
                         className="flex items-center justify-between cursor-pointer select-none"
@@ -466,21 +466,21 @@ export default function Infrastructure({ status, mediamtx: initialMediamtx }: In
                     {showConfig && (
                         <div className="pt-4 border-t border-[#1C1F28] space-y-4 animate-in fade-in text-xs text-[#9AA1B2]">
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                <div className="p-3 bg-[#0D0F14] border border-[#232733] rounded-2xl space-y-1">
+                                <div className="p-3 bg-[#0D0F14] border border-[#232733] rounded-[14px] space-y-1">
                                     <span className="font-bold text-[#ECEEF3] block">RTMP Port: 1935</span>
                                     <p className="text-[11px]">OBS Stream Publishing. Status: <strong className="text-[#4ADE80]">Active</strong></p>
                                 </div>
-                                <div className="p-3 bg-[#0D0F14] border border-[#232733] rounded-2xl space-y-1">
+                                <div className="p-3 bg-[#0D0F14] border border-[#232733] rounded-[14px] space-y-1">
                                     <span className="font-bold text-[#ECEEF3] block">HLS / Web: 443 / 8888</span>
                                     <p className="text-[11px]">Video Player Delivery. Status: <strong className="text-[#4ADE80]">Active</strong></p>
                                 </div>
-                                <div className="p-3 bg-[#0D0F14] border border-[#232733] rounded-2xl space-y-1">
+                                <div className="p-3 bg-[#0D0F14] border border-[#232733] rounded-[14px] space-y-1">
                                     <span className="font-bold text-[#ECEEF3] block">API Port: 9997</span>
                                     <p className="text-[11px]">Control REST API. Status: <strong className="text-[#A78BFA]">Ready</strong></p>
                                 </div>
                             </div>
 
-                            <div className="p-4 bg-[#262A36] text-white rounded-2xl space-y-2 font-mono text-[11px]">
+                            <div className="p-4 bg-[#262A36] text-white rounded-[14px] space-y-2 font-mono text-[11px]">
                                 <p className="text-[#C084FC] font-sans font-bold">Recommended /etc/mediamtx.yml config:</p>
                                 <pre className="text-white/90 overflow-x-auto whitespace-pre leading-relaxed">
 {`# MediaMTX Streaming Server Configuration

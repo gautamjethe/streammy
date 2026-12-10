@@ -92,7 +92,7 @@ export default function AdminUsers({ users, filters }: AdminUsersProps) {
 
             <div className="space-y-6">
                 {/* Search & Filter Header */}
-                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
                         <div className="p-2.5 rounded-xl bg-[#2A2140] text-[#A78BFA]">
                             <Users className="w-5 h-5" />
@@ -114,7 +114,7 @@ export default function AdminUsers({ users, filters }: AdminUsersProps) {
                         />
                         <button
                             onClick={applySearch}
-                            className="px-4 py-2 bg-gradient-primary text-white text-xs font-bold rounded-xl shadow-md"
+                            className="px-4 py-2 bg-gradient-primary text-white text-xs font-bold rounded-xl"
                         >
                             Search
                         </button>
@@ -122,7 +122,7 @@ export default function AdminUsers({ users, filters }: AdminUsersProps) {
                 </div>
 
                 {/* Users Table */}
-                <div className="bg-[#12141A] rounded-2xl border border-[#232733] shadow-sm overflow-hidden">
+                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs">
                             <thead className="bg-[#0D0F14] text-[#ECEEF3] uppercase font-bold border-b border-[#232733]">
@@ -216,7 +216,7 @@ export default function AdminUsers({ users, filters }: AdminUsersProps) {
             {/* Modal: Edit User Role & Account Status */}
             {selectedUser && (
                 <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                    <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 max-w-md w-full shadow-2xl animate-in zoom-in-95 space-y-4">
+                    <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 max-w-md w-full shadow-2xl animate-in zoom-in-95 space-y-4">
                         <h3 className="font-bold text-base text-[#ECEEF3]">
                             Edit Account: @{selectedUser.username}
                         </h3>
@@ -281,7 +281,7 @@ export default function AdminUsers({ users, filters }: AdminUsersProps) {
                                     </button>
                                     <button
                                         type="submit"
-                                        className="px-5 py-2 bg-gradient-primary text-white font-bold rounded-xl shadow-md hover:opacity-95"
+                                        className="px-5 py-2 bg-gradient-primary text-white font-bold rounded-xl hover:opacity-95"
                                     >
                                         Save Changes
                                     </button>

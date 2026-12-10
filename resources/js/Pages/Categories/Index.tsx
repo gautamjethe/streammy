@@ -24,16 +24,13 @@ export default function CategoriesIndex({ categories }: CategoriesProps) {
             <Navbar />
             <FlashMessage />
 
-            <main className="flex-1 p-4 md:p-8 w-full max-w-[1920px] mx-auto space-y-6">
+            <main className="flex-1 px-4 sm:px-8 pt-7 pb-12 w-full max-w-[1224px] mx-auto space-y-6">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div className="flex items-center gap-3">
-                            <div className="p-2.5 rounded-2xl bg-gradient-primary text-white shadow-md">
-                                <Grid className="w-6 h-6" />
-                            </div>
                             <div>
-                                <h1 className="text-2xl font-bold text-[#ECEEF3]">All Categories</h1>
-                                <p className="text-xs text-[#9AA1B2]">
-                                    Browse games, topics, and creative activities
+                                <h1 className="text-[26px] font-extrabold tracking-[-0.02em] text-[#ECEEF3]">Categories</h1>
+                                <p className="mt-1.5 text-sm text-[#9AA1B2]">
+                                    Browse games, topics and creative activities
                                 </p>
                             </div>
                         </div>

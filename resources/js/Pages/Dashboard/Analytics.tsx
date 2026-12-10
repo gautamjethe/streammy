@@ -31,7 +31,7 @@ interface Props {
 
 function Stat({ label, value }: { label: string; value: string }) {
     return (
-        <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-4 shadow-sm">
+        <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-4">
             <p className="text-[11px] font-bold uppercase tracking-wider text-[#9AA1B2]">{label}</p>
             <p className="text-2xl font-bold text-[#ECEEF3] tabular-nums mt-1">{value}</p>
         </div>
@@ -61,14 +61,14 @@ export default function Analytics({ streams, totals }: Props) {
                 </section>
 
                 {streams.length === 0 ? (
-                    <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-12 text-center space-y-2">
+                    <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-12 text-center space-y-2">
                         <BarChart3 className="w-10 h-10 text-[#C084FC] mx-auto" />
                         <h3 className="font-bold text-[#ECEEF3]">No streams yet</h3>
                         <p className="text-xs text-[#9AA1B2]">Go live and your viewer numbers, watch time and chat activity show up here.</p>
                     </div>
                 ) : (
                     <>
-                        <section className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 shadow-sm" aria-labelledby="peak-heading">
+                        <section className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6" aria-labelledby="peak-heading">
                             <h2 id="peak-heading" className="text-sm font-bold text-[#ECEEF3]">Peak viewers per stream</h2>
                             <p className="text-xs text-[#9AA1B2] mb-4">Your last {streams.length} streams, oldest on the left.</p>
                             <BarChart
@@ -85,7 +85,7 @@ export default function Analytics({ streams, totals }: Props) {
                             />
                         </section>
 
-                        <section className="bg-[#12141A] rounded-2xl border border-[#232733] shadow-sm overflow-hidden" aria-labelledby="streams-heading">
+                        <section className="bg-[#12141A] rounded-[14px] border border-[#232733] overflow-hidden" aria-labelledby="streams-heading">
                             <h2 id="streams-heading" className="text-sm font-bold text-[#ECEEF3] px-6 pt-6 pb-3">Streams</h2>
                             <div className="overflow-x-auto">
                                 <table className="w-full text-xs">

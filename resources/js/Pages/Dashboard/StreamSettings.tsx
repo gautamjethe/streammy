@@ -129,7 +129,7 @@ export default function StreamSettings({
 
             <div className="space-y-8 max-w-5xl">
                 {/* Stream Key & RTMP Server Card */}
-                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 md:p-8 shadow-sm space-y-6">
+                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 md:p-8 space-y-6">
                     <div className="flex items-center gap-3 pb-4 border-b border-[#1C1F28]">
                         <div className="p-2.5 rounded-xl bg-[#2A2140] text-[#A78BFA]">
                             <Key className="w-5 h-5" />
@@ -143,7 +143,7 @@ export default function StreamSettings({
                     </div>
 
                     {/* OBS Quick-Start Card */}
-                    <div className="p-5 rounded-2xl bg-[#181B23] border-2 border-[#C084FC]/50 space-y-4 shadow-sm">
+                    <div className="p-5 rounded-[14px] bg-[#181B23] border-2 border-[#C084FC]/50 space-y-4">
                         <div className="flex items-center gap-2">
                             <Sparkles className="w-5 h-5 text-[#A78BFA]" />
                             <h3 className="font-bold text-sm text-[#ECEEF3]">
@@ -172,7 +172,7 @@ export default function StreamSettings({
                                     />
                                     <button
                                         onClick={() => copyToClipboard(rtmpServerUrl, 'rtmp')}
-                                        className="px-3 py-2 bg-[#12141A] border border-[#232733] hover:bg-[#2A2140] rounded-xl text-xs font-bold text-[#A78BFA] transition shadow-sm"
+                                        className="px-3 py-2 bg-[#12141A] border border-[#232733] hover:bg-[#2A2140] rounded-xl text-xs font-bold text-[#A78BFA] transition"
                                         title="Copy Server URL"
                                     >
                                         {copiedRtmp ? <Check className="w-3.5 h-3.5 text-[#4ADE80]" /> : <Copy className="w-3.5 h-3.5" />}
@@ -250,7 +250,7 @@ export default function StreamSettings({
                                 {revealedKey ? (
                                     <button
                                         onClick={() => copyToClipboard(revealedKey, 'key')}
-                                        className="flex items-center gap-1.5 px-4 py-2.5 bg-gradient-primary text-white rounded-xl text-xs font-bold shadow-md hover:opacity-95 transition"
+                                        className="flex items-center gap-1.5 px-4 py-2.5 bg-gradient-primary text-white rounded-xl text-xs font-bold hover:opacity-95 transition"
                                     >
                                         {copiedKey ? <Check className="w-4 h-4 text-white" /> : <Copy className="w-4 h-4" />}
                                         <span>{copiedKey ? 'Copied' : 'Copy'}</span>
@@ -288,7 +288,7 @@ export default function StreamSettings({
                 </div>
 
                 {/* 4 OBS OUTPUTS CONFIGURATION GUIDE */}
-                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 md:p-8 shadow-sm space-y-6">
+                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 md:p-8 space-y-6">
                     <div className="flex items-center gap-3 pb-4 border-b border-[#1C1F28]">
                         <div className="p-2.5 rounded-xl bg-[#2A2140] text-[#A78BFA]">
                             <Tv className="w-5 h-5" />
@@ -301,7 +301,7 @@ export default function StreamSettings({
                         </div>
                     </div>
 
-                    <div className="p-4 rounded-2xl bg-[#181B23] border border-[#232733] flex items-start gap-3 text-xs text-[#9AA1B2] leading-relaxed">
+                    <div className="p-4 rounded-[14px] bg-[#181B23] border border-[#232733] flex items-start gap-3 text-xs text-[#9AA1B2] leading-relaxed">
                         <Info className="w-5 h-5 text-[#A78BFA] shrink-0 mt-0.5" />
                         <div>
                             <p className="font-bold text-[#ECEEF3]">Broadcaster Notice:</p>
@@ -372,7 +372,7 @@ export default function StreamSettings({
             {pendingAction && (
                 <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
                     <div
-                        className={`bg-[#12141A] rounded-2xl border p-6 max-w-md w-full shadow-2xl animate-in zoom-in-95 ${
+                        className={`bg-[#12141A] rounded-[14px] border p-6 max-w-md w-full shadow-2xl animate-in zoom-in-95 ${
                             pendingAction === 'reset' ? 'border-[#EF4444]/30' : 'border-[#232733]'
                         }`}
                     >
@@ -426,7 +426,7 @@ export default function StreamSettings({
                                 <button
                                     type="submit"
                                     disabled={isSubmitting || !passwordInput || (needsTwoFactor && !codeInput)}
-                                    className={`px-5 py-2 text-white text-xs font-bold rounded-xl shadow-md disabled:opacity-50 ${
+                                    className={`px-5 py-2 text-white text-xs font-bold rounded-xl disabled:opacity-50 ${
                                         pendingAction === 'reset' ? 'bg-[#DC2626] hover:bg-[#DC2626]' : 'bg-gradient-primary hover:opacity-95'
                                     }`}
                                 >

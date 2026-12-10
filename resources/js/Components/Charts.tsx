@@ -214,7 +214,9 @@ export function BarChart({ points, formatX, formatY, title, columns, height = 20
     const sy = (y: number) => PAD.top + plotH - (y / maxY) * plotH;
     const slot = (bucket / domainX) * plotW;
     // 2px surface gap between neighbours; never thinner than 1px
-    const barW = Math.max(1, slot - 2);
+    // Capped at 56px so a handful of bars doesn't turn into wide blocks; centred in its slot
+    const barW = Math.min(56, Math.max(1, slot - 2));
+    const inset = (slot - barW) / 2;
     const r = Math.min(4, barW / 2);
 
     const p = active !== null ? points[active] : null;
@@ -236,7 +238,7 @@ export function BarChart({ points, formatX, formatY, title, columns, height = 20
                     </text>
                 ))}
                 {points.map((q, i) => {
-                    const x = sx(q.x) + 1;
+                    const x = sx(q.x) + Math.max(1, inset);
                     const y = sy(q.y);
                     const h = Math.max(0, sy(0) - y);
                     const rr = Math.min(r, h);

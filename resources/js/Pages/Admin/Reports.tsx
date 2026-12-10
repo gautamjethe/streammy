@@ -22,7 +22,7 @@ export default function AdminReports({ reports }: AdminReportsProps) {
             <Head title="Admin - Reports" />
 
             <div className="space-y-6">
-                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 shadow-sm flex items-center justify-between">
+                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <div className="p-2.5 rounded-xl bg-[#F59E0B]/10 text-[#F59E0B]">
                             <Flag className="w-5 h-5" />
@@ -34,7 +34,7 @@ export default function AdminReports({ reports }: AdminReportsProps) {
                     </div>
                 </div>
 
-                <div className="bg-[#12141A] rounded-2xl border border-[#232733] shadow-sm overflow-hidden">
+                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] overflow-hidden">
                     {reports.data.length === 0 ? (
                         <div className="p-10 text-center text-xs text-[#8A91A3]">
                             No reports currently submitted.

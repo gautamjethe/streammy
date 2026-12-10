@@ -92,7 +92,7 @@ export function ConfirmHost() {
             aria-modal="true"
             aria-labelledby="confirm-modal-title"
         >
-            <div className="relative w-full max-w-sm bg-[#12141A] rounded-2xl border border-[#232733] shadow-2xl p-6 text-center">
+            <div className="relative w-full max-w-sm bg-[#12141A] rounded-[14px] border border-[#232733] shadow-2xl p-6 text-center">
                 <button
                     type="button"
                     onClick={() => close(false)}
@@ -103,7 +103,7 @@ export function ConfirmHost() {
                 </button>
 
                 <div
-                    className={`mx-auto mb-4 w-14 h-14 rounded-2xl flex items-center justify-center ${
+                    className={`mx-auto mb-4 w-14 h-14 rounded-[14px] flex items-center justify-center ${
                         isDanger ? 'bg-[#2A1215] text-[#F87171]' : 'bg-[#2A2140] text-[#A78BFA]'
                     }`}
                 >
@@ -129,7 +129,7 @@ export function ConfirmHost() {
                         ref={confirmButtonRef}
                         type="button"
                         onClick={() => close(true)}
-                        className={`flex-1 px-4 py-2.5 rounded-xl text-white text-sm font-bold shadow-md transition focus:outline-none focus:ring-2 focus:ring-offset-2 ${
+                        className={`flex-1 px-4 py-2.5 rounded-xl text-white text-sm font-bold transition focus:outline-none focus:ring-2 focus:ring-offset-2 ${
                             isDanger
                                 ? 'bg-[#DC2626] hover:bg-[#B91C1C] focus:ring-[#EF4444]'
                                 : 'bg-[#7C3AED] hover:bg-[#6D28D9] focus:ring-[#7C3AED]'

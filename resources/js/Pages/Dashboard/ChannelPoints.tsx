@@ -63,7 +63,7 @@ const emptyReward: RewardForm = {
 const inputClass =
     'w-full text-xs bg-[#0D0F14] border border-[#232733] rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]';
 const labelClass = 'block text-[11px] font-bold text-[#9AA1B2] uppercase tracking-wider mb-1.5';
-const cardClass = 'bg-[#12141A] rounded-2xl border border-[#232733] p-6 md:p-8 shadow-sm space-y-5';
+const cardClass = 'bg-[#12141A] rounded-[14px] border border-[#232733] p-6 md:p-8 space-y-5';
 
 function timeAgo(iso: string | null): string {
     if (!iso) return '';
@@ -231,7 +231,7 @@ export default function ChannelPoints({ channel, rewards, pendingRedemptions, re
                         {editing === null && (
                             <button
                                 onClick={openNew}
-                                className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-gradient-primary text-white text-xs font-bold rounded-xl shadow-md"
+                                className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-gradient-primary text-white text-xs font-bold rounded-xl"
                             >
                                 <Plus className="w-4 h-4" /> New reward
                             </button>
@@ -239,7 +239,7 @@ export default function ChannelPoints({ channel, rewards, pendingRedemptions, re
                     </div>
 
                     {editing !== null && (
-                        <form onSubmit={saveReward} className="bg-[#0D0F14] border border-[#232733] rounded-2xl p-5 space-y-4">
+                        <form onSubmit={saveReward} className="bg-[#0D0F14] border border-[#232733] rounded-[14px] p-5 space-y-4">
                             <h3 className="font-bold text-sm text-[#ECEEF3]">{editing === 'new' ? 'New reward' : `Edit "${editingReward?.title}"`}</h3>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
@@ -302,7 +302,7 @@ export default function ChannelPoints({ channel, rewards, pendingRedemptions, re
                                     Cancel
                                 </button>
                                 <button type="submit" disabled={rewardForm.processing}
-                                    className="inline-flex items-center gap-2 px-5 py-2 bg-gradient-primary text-white text-xs font-bold rounded-xl shadow-md disabled:opacity-50">
+                                    className="inline-flex items-center gap-2 px-5 py-2 bg-gradient-primary text-white text-xs font-bold rounded-xl disabled:opacity-50">
                                     <Save className="w-4 h-4" /> {editing === 'new' ? 'Create reward' : 'Save reward'}
                                 </button>
                             </div>
@@ -316,7 +316,7 @@ export default function ChannelPoints({ channel, rewards, pendingRedemptions, re
                             {rewards.map((r) => {
                                 const enabled = r.is_enabled ?? true;
                                 return (
-                                    <li key={r.id} className={`flex gap-3 p-4 rounded-2xl border border-[#232733] ${enabled ? 'bg-[#12141A]' : 'bg-[#0D0F14] opacity-70'}`}>
+                                    <li key={r.id} className={`flex gap-3 p-4 rounded-[14px] border border-[#232733] ${enabled ? 'bg-[#12141A]' : 'bg-[#0D0F14] opacity-70'}`}>
                                         <span className="w-1.5 rounded-full shrink-0" style={{ backgroundColor: r.color || '#7C3AED' }} aria-hidden />
                                         <div className="flex-1 min-w-0 space-y-1">
                                             <div className="flex items-center gap-2 flex-wrap">
@@ -389,7 +389,7 @@ export default function ChannelPoints({ channel, rewards, pendingRedemptions, re
                                 </p>
                             </div>
                             <button type="submit" disabled={settings.processing}
-                                className="inline-flex items-center gap-2 px-5 py-2 bg-gradient-primary text-white text-xs font-bold rounded-xl shadow-md disabled:opacity-50">
+                                className="inline-flex items-center gap-2 px-5 py-2 bg-gradient-primary text-white text-xs font-bold rounded-xl disabled:opacity-50">
                                 <Save className="w-4 h-4" /> Save
                             </button>
                         </form>

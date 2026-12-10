@@ -47,7 +47,7 @@ export default function Recordings({ recordings, channel }: RecordingsProps) {
 
             <div className="space-y-6">
                 {/* Header Summary */}
-                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
                         <div className="p-2.5 rounded-xl bg-[#2A2140] text-[#A78BFA]">
                             <Film className="w-5 h-5" />
@@ -68,7 +68,7 @@ export default function Recordings({ recordings, channel }: RecordingsProps) {
 
                 {/* Recordings Table / List */}
                 {recordings.data.length === 0 ? (
-                    <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-12 text-center max-w-lg mx-auto space-y-3">
+                    <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-12 text-center max-w-lg mx-auto space-y-3">
                         <Film className="w-12 h-12 text-[#C084FC] mx-auto stroke-1" />
                         <h3 className="font-bold text-base text-[#ECEEF3]">No VOD recordings yet</h3>
                         <p className="text-xs text-[#9AA1B2]">
@@ -76,7 +76,7 @@ export default function Recordings({ recordings, channel }: RecordingsProps) {
                         </p>
                     </div>
                 ) : (
-                    <div className="bg-[#12141A] rounded-2xl border border-[#232733] shadow-sm overflow-hidden">
+                    <div className="bg-[#12141A] rounded-[14px] border border-[#232733] overflow-hidden">
                         <div className="overflow-x-auto">
                             <table className="w-full text-left text-xs">
                                 <thead className="bg-[#0D0F14] text-[#ECEEF3] uppercase font-bold border-b border-[#232733]">

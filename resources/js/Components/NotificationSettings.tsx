@@ -66,7 +66,7 @@ export default function NotificationSettings({ notifyLiveEmail, notifyLivePush, 
     );
 
     return (
-        <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 md:p-8 shadow-sm space-y-5">
+        <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 md:p-8 space-y-5">
             <div className="flex items-center gap-3 pb-4 border-b border-[#1C1F28]">
                 <div className="p-2.5 rounded-xl bg-[#2A2140] text-[#A78BFA]">
                     <Bell className="w-5 h-5" />
@@ -98,7 +98,7 @@ export default function NotificationSettings({ notifyLiveEmail, notifyLivePush, 
             </div>
 
             {form.data.notify_live_push && (
-                <div className="ml-9 p-3 rounded-2xl bg-[#0D0F14] border border-[#232733] text-xs space-y-2">
+                <div className="ml-9 p-3 rounded-[14px] bg-[#0D0F14] border border-[#232733] text-xs space-y-2">
                     {!pushConfigured || !webPushPublicKey ? (
                         <p className="text-[#9AA1B2]">Browser notifications are not set up on this server yet.</p>
                     ) : !supported ? (
@@ -117,7 +117,7 @@ export default function NotificationSettings({ notifyLiveEmail, notifyLivePush, 
                                 className={
                                     browserSubscribed
                                         ? 'px-3 py-1.5 bg-[#12141A] border border-[#232733] text-[#9AA1B2] rounded-xl font-bold hover:bg-[#181B23] transition'
-                                        : 'px-3 py-1.5 bg-gradient-primary text-white rounded-xl font-bold shadow-md hover:opacity-95 disabled:opacity-50 transition'
+                                        : 'px-3 py-1.5 bg-gradient-primary text-white rounded-xl font-bold hover:opacity-95 disabled:opacity-50 transition'
                                 }
                             >
                                 {browserSubscribed ? 'Turn off here' : 'Turn on for this browser'}

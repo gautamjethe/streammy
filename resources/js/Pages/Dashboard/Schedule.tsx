@@ -133,10 +133,10 @@ export default function Schedule({ channel, schedules, categories, upcomingStrea
 
             <div className="space-y-8">
                 {/* 1. YOUTUBE-STYLE SCHEDULED LIVE STREAMS SECTION */}
-                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 shadow-sm space-y-4">
+                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 space-y-4">
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-3 border-b border-[#1C1F28]">
                         <div className="flex items-center gap-3">
-                            <div className="p-3 rounded-2xl bg-[#2A2140] text-[#A78BFA]">
+                            <div className="p-3 rounded-[14px] bg-[#2A2140] text-[#A78BFA]">
                                 <Clock className="w-6 h-6" />
                             </div>
                             <div>
@@ -150,19 +150,19 @@ export default function Schedule({ channel, schedules, categories, upcomingStrea
                         </div>
 
                         {channel.is_live ? (
-                            <div className="px-4 py-2 rounded-2xl bg-[#EF4444]/10 border border-[#EF4444]/20 text-[#F87171] text-xs font-bold flex items-center gap-2">
+                            <div className="px-4 py-2 rounded-[14px] bg-[#EF4444]/10 border border-[#EF4444]/20 text-[#F87171] text-xs font-bold flex items-center gap-2">
                                 <Radio className="w-4 h-4 animate-pulse" />
                                 <span>Channel is LIVE</span>
                             </div>
                         ) : upcomingStreams.length > 0 ? (
-                            <div className="px-4 py-2 rounded-2xl bg-[#0D0F14] border border-[#7C3AED]/30 text-[#A78BFA] text-xs font-bold flex items-center gap-2">
+                            <div className="px-4 py-2 rounded-[14px] bg-[#0D0F14] border border-[#7C3AED]/30 text-[#A78BFA] text-xs font-bold flex items-center gap-2">
                                 <Clock className="w-4 h-4" />
                                 <span>1 Scheduled Broadcast Pending</span>
                             </div>
                         ) : (
                             <button
                                 onClick={() => setShowScheduleStreamForm(!showScheduleStreamForm)}
-                                className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-primary text-white text-xs font-bold shadow-md hover:opacity-95 transition"
+                                className="flex items-center gap-2 px-5 py-2.5 rounded-[14px] bg-gradient-primary text-white text-xs font-bold hover:opacity-95 transition"
                             >
                                 <Plus className="w-4 h-4" />
                                 <span>{showScheduleStreamForm ? 'Cancel' : 'Schedule New Stream'}</span>
@@ -172,7 +172,7 @@ export default function Schedule({ channel, schedules, categories, upcomingStrea
 
                     {/* Notice if live */}
                     {channel.is_live && (
-                        <div className="p-3.5 rounded-2xl bg-[#EF4444]/10 border border-[#EF4444]/20 text-xs text-[#FCA5A5] flex items-center gap-2">
+                        <div className="p-3.5 rounded-[14px] bg-[#EF4444]/10 border border-[#EF4444]/20 text-xs text-[#FCA5A5] flex items-center gap-2">
                             <Radio className="w-4 h-4 text-[#F87171] animate-pulse shrink-0" />
                             <span>You cannot schedule a new stream while your channel is live. Please end your current broadcast first.</span>
                         </div>
@@ -180,7 +180,7 @@ export default function Schedule({ channel, schedules, categories, upcomingStrea
 
                     {/* Notice if stream already scheduled */}
                     {!channel.is_live && upcomingStreams.length > 0 && (
-                        <div className="p-3.5 rounded-2xl bg-[#2A2140] border border-[#7C3AED]/30 text-xs text-[#C4B5FD] flex items-center gap-2">
+                        <div className="p-3.5 rounded-[14px] bg-[#2A2140] border border-[#7C3AED]/30 text-xs text-[#C4B5FD] flex items-center gap-2">
                             <Clock className="w-4 h-4 text-[#A78BFA] shrink-0" />
                             <span>
                                 You have a scheduled broadcast: <strong className="font-bold">"{upcomingStreams[0].title}"</strong>. To prevent conflicts, you can only schedule 1 broadcast at a time. Click "Go Live Now" to start it or cancel it below.
@@ -190,7 +190,7 @@ export default function Schedule({ channel, schedules, categories, upcomingStrea
 
                     {/* Schedule Stream Form */}
                     {showScheduleStreamForm && (
-                        <div className="bg-[#0D0F14] rounded-2xl border-2 border-[#7C3AED] p-5 shadow-sm animate-in fade-in space-y-4">
+                        <div className="bg-[#0D0F14] rounded-[14px] border-2 border-[#7C3AED] p-5 animate-in fade-in space-y-4">
                             <h3 className="font-bold text-sm text-[#ECEEF3] flex items-center gap-2">
                                 <Sparkles className="w-4 h-4 text-[#A78BFA]" />
                                 Schedule Upcoming Live Stream
@@ -270,7 +270,7 @@ export default function Schedule({ channel, schedules, categories, upcomingStrea
                                     <button
                                         type="submit"
                                         disabled={scheduleStreamForm.processing}
-                                        className="px-5 py-2 bg-gradient-primary text-white font-bold rounded-xl shadow-md hover:opacity-95"
+                                        className="px-5 py-2 bg-gradient-primary text-white font-bold rounded-xl hover:opacity-95"
                                     >
                                         Schedule Stream
                                     </button>
@@ -281,7 +281,7 @@ export default function Schedule({ channel, schedules, categories, upcomingStrea
 
                     {/* Scheduled Streams List */}
                     {upcomingStreams.length === 0 ? (
-                        <div className="p-8 rounded-2xl bg-[#0D0F14] border border-dashed border-[#232733] text-center text-[#9AA1B2]">
+                        <div className="p-8 rounded-[14px] bg-[#0D0F14] border border-dashed border-[#232733] text-center text-[#9AA1B2]">
                             <Clock className="w-8 h-8 text-[#C084FC] mx-auto mb-2 opacity-60" />
                             <p className="font-bold text-sm text-[#ECEEF3]">No streams scheduled yet</p>
                             <p className="text-xs text-[#9AA1B2] mt-1">
@@ -293,7 +293,7 @@ export default function Schedule({ channel, schedules, categories, upcomingStrea
                             {upcomingStreams.map((s) => (
                                 <div
                                     key={s.id}
-                                    className="p-4 rounded-2xl bg-[#0D0F14] border border-[#232733] hover:border-[#7C3AED]/40 transition space-y-3"
+                                    className="p-4 rounded-[14px] bg-[#0D0F14] border border-[#232733] hover:border-[#7C3AED]/40 transition space-y-3"
                                 >
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0">
@@ -354,7 +354,7 @@ export default function Schedule({ channel, schedules, categories, upcomingStrea
                                             </Link>
                                             <button
                                                 onClick={() => handleStartScheduled(s.id)}
-                                                className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-[11px] font-bold shadow-sm transition"
+                                                className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-[11px] font-bold transition"
                                             >
                                                 <Play className="w-3 h-3 fill-white" />
                                                 <span>Go Live</span>
@@ -368,9 +368,9 @@ export default function Schedule({ channel, schedules, categories, upcomingStrea
                 </div>
 
                 {/* 2. WEEKLY RECURRING TIMETABLE */}
-                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
-                        <div className="p-3 rounded-2xl bg-[#2A2140] text-[#A78BFA]">
+                        <div className="p-3 rounded-[14px] bg-[#2A2140] text-[#A78BFA]">
                             <Calendar className="w-6 h-6" />
                         </div>
                         <div>
@@ -386,7 +386,7 @@ export default function Schedule({ channel, schedules, categories, upcomingStrea
 
                     <button
                         onClick={() => setShowAddForm(!showAddForm)}
-                        className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-primary text-white text-xs font-bold shadow-md hover:opacity-95 transition"
+                        className="flex items-center gap-2 px-5 py-2.5 rounded-[14px] bg-gradient-primary text-white text-xs font-bold hover:opacity-95 transition"
                     >
                         <Plus className="w-4 h-4" />
                         <span>{showAddForm ? 'Cancel' : 'Add Time Slot'}</span>
@@ -395,7 +395,7 @@ export default function Schedule({ channel, schedules, categories, upcomingStrea
 
                 {/* Add Time Slot Form Modal / Card */}
                 {showAddForm && (
-                    <div className="bg-[#12141A] rounded-2xl border-2 border-[#7C3AED] p-6 shadow-md animate-in fade-in space-y-4">
+                    <div className="bg-[#12141A] rounded-[14px] border-2 border-[#7C3AED] p-6 animate-in fade-in space-y-4">
                         <div className="flex items-center justify-between pb-3 border-b border-[#1C1F28]">
                             <h3 className="font-bold text-base text-[#ECEEF3] flex items-center gap-2">
                                 <Sparkles className="w-4 h-4 text-[#A78BFA]" />
@@ -497,7 +497,7 @@ export default function Schedule({ channel, schedules, categories, upcomingStrea
                                 <button
                                     type="submit"
                                     disabled={processing}
-                                    className="px-6 py-2.5 rounded-xl bg-gradient-primary text-white font-bold shadow-md hover:opacity-95 transition disabled:opacity-50"
+                                    className="px-6 py-2.5 rounded-xl bg-gradient-primary text-white font-bold hover:opacity-95 transition disabled:opacity-50"
                                 >
                                     {processing ? 'Saving...' : 'Add to Schedule'}
                                 </button>
@@ -511,8 +511,8 @@ export default function Schedule({ channel, schedules, categories, upcomingStrea
                     {schedulesByDay.map((day) => (
                         <div
                             key={day.value}
-                            className={`bg-[#12141A] rounded-2xl border p-4 space-y-3 transition flex flex-col justify-between ${
-                                day.items.length > 0 ? 'border-[#232733] shadow-sm' : 'border-[#1C1F28] bg-[#0D0F14]/50'
+                            className={`bg-[#12141A] rounded-[14px] border p-4 space-y-3 transition flex flex-col justify-between ${
+                                day.items.length > 0 ? 'border-[#232733]' : 'border-[#1C1F28] bg-[#0D0F14]/50'
                             }`}
                         >
                             <div className="space-y-3">
@@ -538,7 +538,7 @@ export default function Schedule({ channel, schedules, categories, upcomingStrea
                                         {day.items.map((slot) => (
                                             <div
                                                 key={slot.id}
-                                                className="bg-[#0D0F14] border border-[#232733] rounded-2xl p-3 space-y-1.5 relative group hover:border-[#7C3AED] transition"
+                                                className="bg-[#0D0F14] border border-[#232733] rounded-[14px] p-3 space-y-1.5 relative group hover:border-[#7C3AED] transition"
                                             >
                                                 <div className="flex items-center justify-between">
                                                     <span className="flex items-center gap-1 text-[11px] font-mono font-bold text-[#A78BFA]">

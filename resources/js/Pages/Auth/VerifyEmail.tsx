@@ -24,13 +24,13 @@ export default function VerifyEmail({ email }: VerifyEmailProps) {
             <FlashMessage />
 
             <main className="flex-1 w-full px-4 py-10 flex items-center justify-center">
-                <div className="w-full max-w-md bg-[#12141A] rounded-2xl border border-[#232733] shadow-2xl p-8 sm:p-10 text-center space-y-6">
-                    <div className="w-16 h-16 mx-auto rounded-2xl bg-[#2A2140] text-[#A78BFA] flex items-center justify-center">
+                <div className="w-full max-w-md bg-[#12141A] rounded-[14px] border border-[#232733] shadow-2xl p-8 sm:p-10 text-center space-y-6">
+                    <div className="w-16 h-16 mx-auto rounded-[14px] bg-[#2A2140] text-[#A78BFA] flex items-center justify-center">
                         <MailCheck className="w-8 h-8" />
                     </div>
 
                     <div className="space-y-2">
-                        <h1 className="text-2xl font-black tracking-tight text-[#ECEEF3]">Verify your email</h1>
+                        <h1 className="text-[26px] font-extrabold tracking-[-0.02em] text-[#ECEEF3]">Verify your email</h1>
                         <p className="text-sm text-[#9AA1B2] leading-relaxed">
                             We sent a verification link to{' '}
                             <strong className="text-[#ECEEF3] break-all">{email}</strong>. Click the link in that

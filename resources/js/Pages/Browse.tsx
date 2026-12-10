@@ -92,17 +92,14 @@ export default function Browse({ streams, categories, languages = [], popularTag
             <Navbar />
             <FlashMessage />
 
-            <main className="flex-1 p-4 md:p-8 w-full max-w-[1920px] mx-auto space-y-6">
+            <main className="flex-1 px-4 sm:px-8 pt-7 pb-12 w-full max-w-[1224px] mx-auto space-y-6">
                     {/* Header */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div className="flex items-center gap-3">
-                            <div className="p-2.5 rounded-2xl bg-gradient-primary text-white shadow-md">
-                                <Compass className="w-6 h-6" />
-                            </div>
                             <div>
-                                <h1 className="text-2xl font-bold text-[#ECEEF3]">Browse All Streams</h1>
-                                <p className="text-xs text-[#9AA1B2]">
-                                    {streams.total} live channels broadcasting right now
+                                <h1 className="text-[26px] font-extrabold tracking-[-0.02em] text-[#ECEEF3]">Browse</h1>
+                                <p className="mt-1.5 text-sm text-[#9AA1B2]">
+                                    {streams.total} {streams.total === 1 ? 'channel' : 'channels'} live right now
                                 </p>
                             </div>
                         </div>
@@ -122,7 +119,7 @@ export default function Browse({ streams, categories, languages = [], popularTag
                     </div>
 
                     {/* Filter Bar */}
-                    <div className="bg-[#12141A] p-4 rounded-2xl border border-[#232733] shadow-sm flex flex-wrap items-center gap-4">
+                    <div className="bg-[#12141A] p-4 rounded-[14px] border border-[#232733] flex flex-wrap items-center gap-4">
                         <div className="flex items-center gap-1.5 text-xs font-bold text-[#9AA1B2] uppercase tracking-wider">
                             <Filter className="w-4 h-4 text-[#A78BFA]" />
                             <span>Filters:</span>
@@ -213,7 +210,7 @@ export default function Browse({ streams, categories, languages = [], popularTag
 
                     {/* Streams Grid */}
                     {streams.data.length === 0 ? (
-                        <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-12 text-center max-w-lg mx-auto space-y-3">
+                        <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-12 text-center max-w-lg mx-auto space-y-3">
                             <Compass className="w-12 h-12 text-[#C084FC] mx-auto stroke-1" />
                             <h3 className="font-bold text-lg text-[#ECEEF3]">No live streams match your filter</h3>
                             <p className="text-xs text-[#9AA1B2]">
@@ -227,13 +224,13 @@ export default function Browse({ streams, categories, languages = [], popularTag
                                     setTagFilter('');
                                     applyFilters({ category: '', language: '', q: '', tag: '' });
                                 }}
-                                className="px-4 py-2 bg-gradient-primary text-white text-xs font-bold rounded-xl shadow-md"
+                                className="px-4 py-2 bg-gradient-primary text-white text-xs font-bold rounded-xl"
                             >
                                 Reset Filters
                             </button>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-5">
+                        <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-5">
                             {streams.data.map((stream) => (
                                 <StreamCard key={stream.id} stream={stream} />
                             ))}
@@ -250,7 +247,7 @@ export default function Browse({ streams, categories, languages = [], popularTag
                                     dangerouslySetInnerHTML={{ __html: link.label }}
                                     className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
                                         link.active
-                                            ? 'bg-gradient-primary text-white shadow-md'
+                                            ? 'bg-gradient-primary text-white'
                                             : link.url
                                             ? 'bg-[#12141A] text-[#9AA1B2] border border-[#232733] hover:bg-[#181B23]'
                                             : 'bg-[#12141A]/50 text-[#8A91A3] cursor-not-allowed border border-[#232733]'

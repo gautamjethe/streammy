@@ -140,7 +140,7 @@ export default function Sidebar({ collapsed = false }: SidebarProps) {
 
                 {/* Go Live Banner Callout */}
                 {!collapsed && (
-                    <div className="p-4 rounded-2xl bg-gradient-to-br from-[#181B23] to-[#2A2140] border border-[#232733]">
+                    <div className="p-4 rounded-[14px] bg-gradient-to-br from-[#181B23] to-[#2A2140] border border-[#232733]">
                         <div className="flex items-center gap-2 text-[#A78BFA] font-bold text-sm mb-1">
                             <Sparkles className="w-4 h-4" />
                             <span>Start Streaming</span>
@@ -150,7 +150,7 @@ export default function Sidebar({ collapsed = false }: SidebarProps) {
                         </p>
                         <Link
                             href="/dashboard/create-stream"
-                            className="block text-center w-full py-2 px-3 text-xs font-bold text-white bg-gradient-primary rounded-xl shadow-md hover:opacity-95 transition"
+                            className="block text-center w-full py-2 px-3 text-xs font-bold text-white bg-gradient-primary rounded-xl hover:opacity-95 transition"
                         >
                             Go Live Now
                         </Link>

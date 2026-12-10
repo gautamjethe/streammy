@@ -1,7 +1,6 @@
 import React from 'react';
 import { Link } from '@inertiajs/react';
 import { Category } from '@/types';
-import { Gamepad2 } from 'lucide-react';
 
 interface CategoryCardProps {
     category: Category;
@@ -19,14 +18,14 @@ export default function CategoryCard({ category }: CategoryCardProps) {
     const viewers = category.total_viewers ?? 0;
     const live = category.live_channels_count ?? 0;
     const meta = viewers > 0
-        ? `${formatCount(viewers)} viewers`
+        ? `${formatCount(viewers)} watching`
         : live > 0
             ? `${formatCount(live)} live`
             : 'No one live yet';
 
     return (
-        <Link href={`/category/${category.slug}`} className="group block">
-            <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-[#181B23] border border-[#232733] group-hover:border-[#7C3AED] transition-colors">
+        <Link href={`/category/${category.slug}`} className="group flex flex-col gap-2 text-[#ECEEF3] hover:text-[#ECEEF3]">
+            <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-[#1E1A2E] ring-1 ring-transparent group-hover:ring-[#353B4A] transition">
                 {category.thumbnail_url ? (
                     <img
                         src={category.thumbnail_url}
@@ -35,15 +34,13 @@ export default function CategoryCard({ category }: CategoryCardProps) {
                         loading="lazy"
                     />
                 ) : (
-                    <div className="w-full h-full flex items-center justify-center">
-                        <Gamepad2 className="w-10 h-10 text-[#3A3F4E]" />
-                    </div>
+                    <span className="absolute inset-0 flex items-end p-3 text-[22px] font-extrabold tracking-[-0.02em] text-[rgba(236,238,243,0.9)]">
+                        {category.name.split(/\s+/).map((w) => w.charAt(0)).join('').slice(0, 3).toUpperCase()}
+                    </span>
                 )}
             </div>
-            <h3 className="mt-2 font-semibold text-sm text-[#ECEEF3] group-hover:text-[#A78BFA] transition truncate">
-                {category.name}
-            </h3>
-            <p className="text-xs text-[#8A91A3] mt-0.5">{meta}</p>
+            <span className="font-semibold text-sm truncate group-hover:text-[#C4B5FD] transition-colors">{category.name}</span>
+            <span className="text-xs text-[#8A91A3] -mt-1">{meta}</span>
         </Link>
     );
 }

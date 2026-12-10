@@ -96,7 +96,7 @@ export default function CreateStream({ channel, categories, activeStream, upcomi
 
             <div className="max-w-3xl space-y-8">
                 {/* Information Card */}
-                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 md:p-8 shadow-sm space-y-6">
+                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 md:p-8 space-y-6">
                     <div className="flex items-center gap-3 pb-4 border-b border-[#1C1F28]">
                         <div className="p-2.5 rounded-xl bg-[#2A2140] text-[#A78BFA]">
                             <Video className="w-5 h-5" />
@@ -111,7 +111,7 @@ export default function CreateStream({ channel, categories, activeStream, upcomi
 
                     {/* Active Live Stream Alert */}
                     {channel?.is_live && (
-                        <div className="p-4 rounded-2xl bg-[#EF4444]/10 border border-[#EF4444]/30 flex items-start gap-3">
+                        <div className="p-4 rounded-[14px] bg-[#EF4444]/10 border border-[#EF4444]/30 flex items-start gap-3">
                             <Radio className="w-5 h-5 text-[#F87171] animate-pulse shrink-0 mt-0.5" />
                             <div className="text-xs">
                                 <h4 className="font-bold text-[#FCA5A5]">Channel is currently LIVE</h4>
@@ -125,7 +125,7 @@ export default function CreateStream({ channel, categories, activeStream, upcomi
 
                     {/* Pending Scheduled Stream Alert */}
                     {!channel?.is_live && upcomingStreams.length > 0 && (
-                        <div className="p-4 rounded-2xl bg-[#0D0F14] border-2 border-[#7C3AED]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="p-4 rounded-[14px] bg-[#0D0F14] border-2 border-[#7C3AED]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div className="flex items-start gap-3 text-xs">
                                 <div className="p-2 rounded-xl bg-[#2A2140] text-[#A78BFA] shrink-0">
                                     <Clock className="w-4 h-4" />
@@ -150,7 +150,7 @@ export default function CreateStream({ channel, categories, activeStream, upcomi
                                 <button
                                     type="button"
                                     onClick={() => handleStartScheduled(upcomingStreams[0].id)}
-                                    className="flex items-center gap-1.5 px-3 py-1.5 bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold rounded-xl shadow-sm transition"
+                                    className="flex items-center gap-1.5 px-3 py-1.5 bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold rounded-xl transition"
                                 >
                                     <Play className="w-3.5 h-3.5 fill-white" />
                                     <span>Go Live Now</span>
@@ -329,7 +329,7 @@ export default function CreateStream({ channel, categories, activeStream, upcomi
                         </div>
 
                         {/* RECORDING OPTION: "Save past broadcast" */}
-                        <div className="p-4 rounded-2xl bg-[#181B23] border border-[#232733] space-y-2">
+                        <div className="p-4 rounded-[14px] bg-[#181B23] border border-[#232733] space-y-2">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">
                                     <Film className="w-5 h-5 text-[#A78BFA]" />
@@ -356,7 +356,7 @@ export default function CreateStream({ channel, categories, activeStream, upcomi
                         </div>
 
                         {/* YOUTUBE-STYLE SCHEDULE STREAM OPTION */}
-                        <div className="p-4 rounded-2xl bg-[#181B23] border border-[#232733] space-y-3">
+                        <div className="p-4 rounded-[14px] bg-[#181B23] border border-[#232733] space-y-3">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">
                                     <Calendar className="w-5 h-5 text-[#A78BFA]" />
@@ -478,7 +478,7 @@ export default function CreateStream({ channel, categories, activeStream, upcomi
 
                 {/* UPCOMING SCHEDULED BROADCASTS LIST */}
                 {upcomingStreams.length > 0 && (
-                    <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 md:p-8 shadow-sm space-y-4">
+                    <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 md:p-8 space-y-4">
                         <div className="flex items-center justify-between pb-3 border-b border-[#1C1F28]">
                             <div className="flex items-center gap-2.5">
                                 <div className="p-2 rounded-xl bg-[#2A2140] text-[#A78BFA]">
@@ -495,7 +495,7 @@ export default function CreateStream({ channel, categories, activeStream, upcomi
                             {upcomingStreams.map((s) => (
                                 <div
                                     key={s.id}
-                                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-[#0D0F14] border border-[#232733] hover:border-[#7C3AED]/40 transition"
+                                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-[14px] bg-[#0D0F14] border border-[#232733] hover:border-[#7C3AED]/40 transition"
                                 >
                                     <div className="flex items-start gap-3 min-w-0">
                                         <div className="relative w-20 h-12 rounded-xl overflow-hidden bg-black shrink-0">
@@ -552,7 +552,7 @@ export default function CreateStream({ channel, categories, activeStream, upcomi
                                         </button>
                                         <button
                                             onClick={() => handleStartScheduled(s.id)}
-                                            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold shadow-md shadow-green-500/20 transition"
+                                            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold shadow-green-500/20 transition"
                                             title="Go live on this stream"
                                         >
                                             <Play className="w-3.5 h-3.5 fill-white" />

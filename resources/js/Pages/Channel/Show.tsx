@@ -98,7 +98,7 @@ export default function ChannelShow({
             </div>
 
             {pastStreams.length === 0 ? (
-                <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-8 text-center text-[#8A91A3]">
+                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-8 text-center text-[#8A91A3]">
                     <Radio className="w-8 h-8 text-[#C084FC] mx-auto mb-2" />
                     <p className="text-sm font-bold text-[#ECEEF3]">No unrecorded streams yet</p>
                     <p className="text-xs">Finished live streams without a recording will be listed here.</p>
@@ -109,7 +109,7 @@ export default function ChannelShow({
                         <Link
                             key={s.id}
                             href={`/stream/${s.unique_id}`}
-                            className="group flex flex-col bg-[#12141A] rounded-2xl border border-[#232733] overflow-hidden hover:shadow-lg hover:border-[#C084FC]/60 transition-all duration-200"
+                            className="group flex flex-col bg-[#12141A] rounded-[14px] border border-[#232733] overflow-hidden hover:shadow-lg hover:border-[#C084FC]/60 transition-all duration-200"
                         >
                             <div className="relative aspect-video w-full overflow-hidden bg-black">
                                 <img
@@ -206,7 +206,7 @@ export default function ChannelShow({
 
             <main className="flex-1 w-full max-w-[1920px] mx-auto pb-12">
                     {/* Channel Banner - Well-proportioned, fully framed without awkward cropping */}
-                    <div className="relative w-full h-56 sm:h-72 md:h-80 bg-gradient-to-br from-[#2A2140] via-[#181B23] to-[#12141A] overflow-hidden shadow-inner">
+                    <div className="relative w-full h-56 sm:h-72 md:h-80 bg-gradient-to-br from-[#2A2140] via-[#181B23] to-[#12141A] overflow-hidden">
                         {channel.banner_url ? (
                             <img
                                 src={channel.banner_url}
@@ -230,17 +230,17 @@ export default function ChannelShow({
                                     <img
                                         src={channel.avatar_url || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80'}
                                         alt={channel.name}
-                                        className="w-28 h-28 sm:w-36 sm:h-36 rounded-2xl object-cover ring-4 ring-[#12141A] shadow-xl bg-[#12141A]"
+                                        className="w-28 h-28 sm:w-36 sm:h-36 rounded-[14px] object-cover ring-4 ring-[#12141A] shadow-xl bg-[#12141A]"
                                     />
                                     {channel.is_live && (
-                                        <span className="absolute bottom-1 right-1 px-2.5 py-1 bg-[#DC2626] text-white text-[10px] font-bold uppercase rounded-lg shadow-md ring-2 ring-white animate-pulse">
+                                        <span className="absolute bottom-1 right-1 px-2.5 py-1 bg-[#DC2626] text-white text-[10px] font-bold uppercase rounded-lg ring-2 ring-white animate-pulse">
                                             LIVE
                                         </span>
                                     )}
                                 </div>
 
                                 <div className="space-y-1.5 pt-3 sm:pt-4 md:pt-5">
-                                    <h1 className="text-2xl sm:text-3xl font-bold text-[#ECEEF3]">{channel.name}</h1>
+                                    <h1 className="text-[26px] font-extrabold tracking-[-0.02em] text-[#ECEEF3]">{channel.name}</h1>
                                     <p className="text-xs text-[#9AA1B2] flex flex-wrap items-center gap-2">
                                         <span>@{channel.slug}</span>
                                         <span>•</span>
@@ -256,7 +256,7 @@ export default function ChannelShow({
                                 {channel.is_live && (
                                     <Link
                                         href={channel.current_stream?.unique_id ? `/stream/${channel.current_stream.unique_id}` : `/stream/${channel.slug}`}
-                                        className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-[#DC2626] text-white text-xs font-bold shadow-lg hover:opacity-95 transition"
+                                        className="flex items-center gap-2 px-5 py-2.5 rounded-[14px] bg-[#DC2626] text-white text-xs font-bold shadow-lg hover:opacity-95 transition"
                                     >
                                         <Radio className="w-4 h-4 animate-pulse" />
                                         Watch Live Now
@@ -267,7 +267,7 @@ export default function ChannelShow({
                                     <>
                                         <button
                                             onClick={handleToggleFollow}
-                                            className={`flex items-center gap-1.5 px-5 py-2.5 rounded-2xl text-xs font-bold transition shadow-md ${
+                                            className={`flex items-center gap-1.5 px-5 py-2.5 rounded-[14px] text-xs font-bold transition ${
                                                 isFollowing
                                                     ? 'bg-[#2A2140] text-[#A78BFA] border border-[#232733] hover:bg-[#232733]'
                                                     : 'bg-gradient-primary text-white hover:opacity-95'
@@ -284,7 +284,7 @@ export default function ChannelShow({
                                         <button
                                             type="button"
                                             onClick={() => setSubscribeModalOpen(true)}
-                                            className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#12141A] border border-[#232733] text-xs font-bold text-[#9AA1B2] hover:text-[#A78BFA] hover:bg-[#0D0F14] transition shadow-sm group"
+                                            className="flex items-center gap-2 px-4 py-2.5 rounded-[14px] bg-[#12141A] border border-[#232733] text-xs font-bold text-[#9AA1B2] hover:text-[#A78BFA] hover:bg-[#0D0F14] transition group"
                                             title="Subscriptions currently locked"
                                         >
                                             <Lock className="w-3.5 h-3.5 text-[#8A91A3] group-hover:text-[#A78BFA]" />
@@ -295,7 +295,7 @@ export default function ChannelShow({
                                 ) : (
                                     <Link
                                         href="/dashboard/settings"
-                                        className="flex items-center gap-1.5 px-5 py-2.5 rounded-2xl bg-[#0D0F14] border border-[#232733] text-[#A78BFA] hover:bg-[#2A2140] text-xs font-bold transition shadow-sm"
+                                        className="flex items-center gap-1.5 px-5 py-2.5 rounded-[14px] bg-[#0D0F14] border border-[#232733] text-[#A78BFA] hover:bg-[#2A2140] text-xs font-bold transition"
                                     >
                                         <Settings className="w-4 h-4" />
                                         <span>Edit Channel</span>
@@ -347,7 +347,7 @@ export default function ChannelShow({
                                     {liveStream && (
                                         <Link
                                             href={`/stream/${liveStream.unique_id}`}
-                                            className="group flex flex-col md:flex-row bg-[#12141A] rounded-2xl border-2 border-[#EF4444]/40 hover:border-[#EF4444] overflow-hidden shadow-sm hover:shadow-lg transition"
+                                            className="group flex flex-col md:flex-row bg-[#12141A] rounded-[14px] border-2 border-[#EF4444]/40 hover:border-[#EF4444] overflow-hidden hover:shadow-lg transition"
                                         >
                                             <div className="relative md:w-[22rem] lg:w-[26rem] shrink-0 aspect-video bg-black overflow-hidden">
                                                 <img
@@ -379,7 +379,7 @@ export default function ChannelShow({
                                                         {liveStream.category.name}
                                                     </span>
                                                 )}
-                                                <span className="mt-2 self-start inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7C3AED] group-hover:bg-[#6D28D9] text-white text-sm font-bold shadow-md transition">
+                                                <span className="mt-2 self-start inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7C3AED] group-hover:bg-[#6D28D9] text-white text-sm font-bold transition">
                                                     <Play className="w-4 h-4 fill-white" />
                                                     Watch Live
                                                 </span>
@@ -389,7 +389,7 @@ export default function ChannelShow({
 
                                     {/* Upcoming Scheduled Streams (YouTube-style premiere waiting rooms) */}
                                     {upcomingStreams.length > 0 && (
-                                        <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 shadow-sm space-y-4">
+                                        <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 space-y-4">
                                             <div className="flex items-center gap-2.5 pb-3 border-b border-[#1C1F28]">
                                                 <div className="p-2 rounded-xl bg-[#2A2140] text-[#A78BFA]">
                                                     <Clock className="w-5 h-5" />
@@ -405,7 +405,7 @@ export default function ChannelShow({
                                                     <Link
                                                         key={s.id}
                                                         href={`/stream/${s.unique_id}`}
-                                                        className="group flex flex-col bg-[#0D0F14] border border-[#232733] rounded-2xl overflow-hidden hover:border-[#7C3AED] hover:shadow-lg transition"
+                                                        className="group flex flex-col bg-[#0D0F14] border border-[#232733] rounded-[14px] overflow-hidden hover:border-[#7C3AED] hover:shadow-lg transition"
                                                     >
                                                         <div className="relative aspect-video bg-black overflow-hidden">
                                                             <img
@@ -442,7 +442,7 @@ export default function ChannelShow({
 
                                     {/* About & Social Cards */}
                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                                        <div className="md:col-span-2 bg-[#12141A] rounded-2xl border border-[#232733] p-6 shadow-sm space-y-3">
+                                        <div className="md:col-span-2 bg-[#12141A] rounded-[14px] border border-[#232733] p-6 space-y-3">
                                             <h3 className="font-bold text-lg text-[#ECEEF3]">About {channel.name}</h3>
 
                                             <div className="space-y-1">
@@ -500,7 +500,7 @@ export default function ChannelShow({
                                         </div>
 
                                         {/* Stream Schedule Card */}
-                                        <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 shadow-sm space-y-3">
+                                        <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 space-y-3">
                                             <div className="flex items-center justify-between border-b border-[#1C1F28] pb-2">
                                                 <div className="flex items-center gap-2 text-[#A78BFA]">
                                                     <Calendar className="w-5 h-5" />
@@ -554,7 +554,7 @@ export default function ChannelShow({
                                         </div>
 
                                         {recordings.data.length === 0 ? (
-                                            <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-8 text-center text-[#8A91A3]">
+                                            <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-8 text-center text-[#8A91A3]">
                                                 <Film className="w-8 h-8 text-[#C084FC] mx-auto mb-2" />
                                                 <p className="text-sm font-bold text-[#ECEEF3]">No past broadcasts recorded yet</p>
                                                 <p className="text-xs">Past broadcasts will appear here automatically when the streamer finishes streaming.</p>
@@ -565,7 +565,7 @@ export default function ChannelShow({
                                                     <Link
                                                         key={vod.id}
                                                         href={`/videos/${vod.unique_id || vod.id}`}
-                                                        className="group bg-[#12141A] rounded-2xl border border-[#232733] overflow-hidden purple-shadow hover:shadow-xl transition"
+                                                        className="group bg-[#12141A] rounded-[14px] border border-[#232733] overflow-hidden purple-shadow hover:shadow-xl transition"
                                                     >
                                                         <div className="relative aspect-video bg-black overflow-hidden">
                                                             <img
@@ -608,7 +608,7 @@ export default function ChannelShow({
                                             <Link
                                                 key={vod.id}
                                                 href={`/videos/${vod.unique_id || vod.id}`}
-                                                className="group bg-[#12141A] rounded-2xl border border-[#232733] overflow-hidden purple-shadow hover:shadow-xl transition"
+                                                className="group bg-[#12141A] rounded-[14px] border border-[#232733] overflow-hidden purple-shadow hover:shadow-xl transition"
                                             >
                                                 <div className="relative aspect-video bg-black overflow-hidden">
                                                     <img
@@ -640,7 +640,7 @@ export default function ChannelShow({
                             {/* Tab: About */}
                             {activeTab === 'about' && (
                                 <div className="space-y-8">
-                                    <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-8 max-w-3xl space-y-4">
+                                    <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-8 max-w-3xl space-y-4">
                                         <h2 className="text-2xl font-bold text-[#ECEEF3]">About {channel.name}</h2>
 
                                         <div className="space-y-1">
@@ -674,10 +674,10 @@ export default function ChannelShow({
                     {/* Locked Subscribe Modal */}
                     {subscribeModalOpen && (
                         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                            <div className="bg-[#12141A] rounded-2xl border border-[#232733] p-6 max-w-md w-full shadow-2xl space-y-4 animate-in zoom-in-95">
+                            <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 max-w-md w-full shadow-2xl space-y-4 animate-in zoom-in-95">
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center gap-2.5">
-                                        <div className="p-2.5 rounded-2xl bg-[#2A2140] text-[#A78BFA]">
+                                        <div className="p-2.5 rounded-[14px] bg-[#2A2140] text-[#A78BFA]">
                                             <Lock className="w-5 h-5" />
                                         </div>
                                         <div>
@@ -693,7 +693,7 @@ export default function ChannelShow({
                                     </button>
                                 </div>
 
-                                <div className="p-4 rounded-2xl bg-[#0D0F14] border border-[#232733] text-xs text-[#9AA1B2] space-y-2">
+                                <div className="p-4 rounded-[14px] bg-[#0D0F14] border border-[#232733] text-xs text-[#9AA1B2] space-y-2">
                                     <p>
                                         Subscriptions for <strong className="text-[#ECEEF3]">@{channel.slug}</strong> are currently locked while the StreamVerse Creator Partner & Monetization system is finalized.
                                     </p>
@@ -706,7 +706,7 @@ export default function ChannelShow({
                                     <button
                                         type="button"
                                         onClick={() => setSubscribeModalOpen(false)}
-                                        className="px-5 py-2.5 rounded-xl bg-gradient-primary text-white text-xs font-bold shadow-md hover:opacity-95"
+                                        className="px-5 py-2.5 rounded-xl bg-gradient-primary text-white text-xs font-bold hover:opacity-95"
                                     >
                                         Got It
                                     </button>

@@ -13,7 +13,7 @@ interface Props {
 const inputClass =
     'w-full text-xs bg-[#0D0F14] border border-[#232733] rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]';
 const labelClass = 'block text-[11px] font-bold text-[#9AA1B2] uppercase tracking-wider mb-1.5';
-const cardClass = 'bg-[#12141A] rounded-2xl border border-[#232733] p-6 md:p-8 shadow-sm space-y-5';
+const cardClass = 'bg-[#12141A] rounded-[14px] border border-[#232733] p-6 md:p-8 space-y-5';
 
 export default function Emotes({ emotes, maxEmotes }: Props) {
     const form = useForm<{ code: string; image: File | null }>({ code: '', image: null });
@@ -75,7 +75,7 @@ export default function Emotes({ emotes, maxEmotes }: Props) {
                     <form onSubmit={submit} className="grid sm:grid-cols-[auto_1fr_auto] gap-4 items-end">
                         <div>
                             <span className={labelClass}>Image</span>
-                            <label className="flex items-center justify-center w-20 h-20 rounded-2xl border-2 border-dashed border-[#232733] bg-[#0D0F14] hover:border-[#7C3AED] cursor-pointer overflow-hidden transition">
+                            <label className="flex items-center justify-center w-20 h-20 rounded-[14px] border-2 border-dashed border-[#232733] bg-[#0D0F14] hover:border-[#7C3AED] cursor-pointer overflow-hidden transition">
                                 {preview ? (
                                     <img src={preview} alt="Preview" className="w-14 h-14 object-contain" />
                                 ) : (
@@ -129,7 +129,7 @@ export default function Emotes({ emotes, maxEmotes }: Props) {
                     ) : (
                         <ul className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
                             {emotes.map((emote) => (
-                                <li key={emote.id} className="group relative flex flex-col items-center gap-2 p-4 rounded-2xl border border-[#232733] bg-[#0D0F14]">
+                                <li key={emote.id} className="group relative flex flex-col items-center gap-2 p-4 rounded-[14px] border border-[#232733] bg-[#0D0F14]">
                                     <img src={emote.url} alt={emote.code} className="w-14 h-14 object-contain" loading="lazy" />
                                     <span className="text-xs font-mono font-bold text-[#ECEEF3] truncate max-w-full">{emote.code}</span>
                                     <button

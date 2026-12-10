@@ -172,7 +172,7 @@ export default function ImageUploader({
                         onDragLeave={() => setIsDragging(false)}
                         onDrop={onDrop}
                         onClick={() => fileInputRef.current?.click()}
-                        className={`relative cursor-pointer border-2 border-dashed rounded-2xl p-4 text-center transition ${
+                        className={`relative cursor-pointer border-2 border-dashed rounded-[14px] p-4 text-center transition ${
                             isDragging
                                 ? 'border-[#7C3AED] bg-[#2A2140]/50 scale-[0.99]'
                                 : 'border-[#232733] hover:border-[#7C3AED] bg-[#0D0F14] hover:bg-[#181B23]'
@@ -191,7 +191,7 @@ export default function ImageUploader({
                         />
 
                         <div className="flex flex-col items-center justify-center py-2 space-y-2">
-                            <div className="w-10 h-10 rounded-xl bg-[#2A2140] text-[#A78BFA] flex items-center justify-center shadow-sm">
+                            <div className="w-10 h-10 rounded-xl bg-[#2A2140] text-[#A78BFA] flex items-center justify-center">
                                 <UploadCloud className="w-5 h-5" />
                             </div>
                             <div className="text-xs">
@@ -205,7 +205,7 @@ export default function ImageUploader({
 
                     {/* Animated Progress Bar */}
                     {uploading && (
-                        <div className="bg-[#12141A] border border-[#232733] rounded-2xl p-3 shadow-sm space-y-2 animate-in fade-in">
+                        <div className="bg-[#12141A] border border-[#232733] rounded-[14px] p-3 space-y-2 animate-in fade-in">
                             <div className="flex items-center justify-between text-xs">
                                 <span className="font-semibold text-[#ECEEF3] flex items-center gap-1.5">
                                     <span className="w-2 h-2 rounded-full bg-[#7C3AED] animate-ping" />
@@ -253,7 +253,7 @@ export default function ImageUploader({
             {/* Current Image Preview */}
             {value && (
                 <div className="relative inline-block mt-2">
-                    <div className={`overflow-hidden rounded-2xl border-2 border-[#232733] shadow-sm bg-[#12141A] ${aspectClasses}`}>
+                    <div className={`overflow-hidden rounded-[14px] border-2 border-[#232733] bg-[#12141A] ${aspectClasses}`}>
                         <img
                             src={value}
                             alt="Upload preview"
@@ -267,7 +267,7 @@ export default function ImageUploader({
                         type="button"
                         onClick={() => onChange('')}
                         title="Remove image"
-                        className="absolute -top-2 -right-2 p-1.5 rounded-full bg-[#DC2626] text-white shadow-md hover:bg-[#B91C1C] transition"
+                        className="absolute -top-2 -right-2 p-1.5 rounded-full bg-[#DC2626] text-white hover:bg-[#B91C1C] transition"
                     >
                         <X className="w-3.5 h-3.5" />
                     </button>

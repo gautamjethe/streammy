@@ -12,9 +12,9 @@ interface Props {
 }
 
 const inputClass =
-    'w-full text-xs bg-[#FAF8FF] border border-[#E9DDFB] rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]';
-const labelClass = 'block text-[11px] font-bold text-[#746783] uppercase tracking-wider mb-1.5';
-const cardClass = 'bg-white rounded-3xl border border-[#E9DDFB] p-6 md:p-8 shadow-sm space-y-4';
+    'w-full text-xs bg-[#0D0F14] border border-[#232733] rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]';
+const labelClass = 'block text-[11px] font-bold text-[#9AA1B2] uppercase tracking-wider mb-1.5';
+const cardClass = 'bg-[#12141A] rounded-[14px] border border-[#232733] p-6 md:p-8 space-y-4';
 
 function CopyField({ value, label }: { value: string; label: string }) {
     const [copied, setCopied] = useState(false);
@@ -30,7 +30,7 @@ function CopyField({ value, label }: { value: string; label: string }) {
     return (
         <div className="flex gap-2">
             <input readOnly value={value} onFocus={(e) => e.currentTarget.select()} aria-label={label} className={`${inputClass} font-mono`} />
-            <button onClick={copy} className="inline-flex items-center gap-1 px-3 py-2 bg-[#EDE3FF] text-[#7C3AED] text-xs font-bold rounded-xl shrink-0">
+            <button onClick={copy} className="inline-flex items-center gap-1 px-3 py-2 bg-[#2A2140] text-[#A78BFA] text-xs font-bold rounded-xl shrink-0">
                 {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                 {copied ? 'Copied' : 'Copy'}
             </button>
@@ -42,10 +42,10 @@ function Widget({ icon: Icon, title, size, children }: { icon: typeof Bell; titl
     return (
         <section className={cardClass}>
             <div className="flex items-center justify-between gap-2 flex-wrap">
-                <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#211533]">
-                    <Icon className="w-5 h-5 text-[#7C3AED]" /> {title}
+                <h2 className="flex items-center gap-2 text-lg font-bold text-[#ECEEF3]">
+                    <Icon className="w-5 h-5 text-[#A78BFA]" /> {title}
                 </h2>
-                <span className="text-[11px] font-bold text-[#746783] bg-[#F5F0FF] px-2.5 py-1 rounded-full">OBS size {size}</span>
+                <span className="text-[11px] font-bold text-[#9AA1B2] bg-[#181B23] px-2.5 py-1 rounded-full">OBS size {size}</span>
             </div>
             {children}
         </section>
@@ -81,15 +81,15 @@ export default function Overlays({ urls, goal, embedUrl }: Props) {
         <DashboardLayout title="Overlays & Embed">
             <Head title="Overlays & embed" />
             <div className="space-y-6 max-w-4xl">
-                <p className="text-sm text-[#746783] leading-relaxed">
+                <p className="text-sm text-[#9AA1B2] leading-relaxed">
                     In OBS, add a <strong>Browser</strong> source for each widget you want, paste its URL and set the size shown. The
                     backgrounds are transparent. Keep these URLs private: anyone with them can show your overlays.
                 </p>
 
                 <Widget icon={Bell} title="Alerts" size="1920×1080">
-                    <p className="text-xs text-[#746783]">New followers, channel points redemptions, live polls and predictions.</p>
+                    <p className="text-xs text-[#9AA1B2]">New followers, channel points redemptions, live polls and predictions.</p>
                     <CopyField value={urls.alerts} label="Alerts overlay URL" />
-                    <a href={urls.alerts} target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-xs font-bold text-[#7C3AED] hover:underline">
+                    <a href={urls.alerts} target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-xs font-bold text-[#A78BFA] hover:underline">
                         Open preview <ExternalLink className="w-3 h-3" />
                     </a>
                 </Widget>
@@ -128,30 +128,30 @@ export default function Overlays({ urls, goal, embedUrl }: Props) {
                         </button>
                     </form>
                     {(goalForm.errors.title || goalForm.errors.target) && (
-                        <p className="text-xs font-semibold text-[#EF4444]">{goalForm.errors.title || goalForm.errors.target}</p>
+                        <p className="text-xs font-semibold text-[#F87171]">{goalForm.errors.title || goalForm.errors.target}</p>
                     )}
                     {target > 0 ? (
                         <div>
-                            <div className="flex justify-between text-xs font-bold text-[#211533] mb-1.5">
+                            <div className="flex justify-between text-xs font-bold text-[#ECEEF3] mb-1.5">
                                 <span>{goalForm.data.title || 'Follower goal'}</span>
                                 <span className="tabular-nums">
                                     {goal.current.toLocaleString()} / {target.toLocaleString()}
                                 </span>
                             </div>
-                            <div className="h-3 rounded-full bg-[#F5F0FF] overflow-hidden">
+                            <div className="h-3 rounded-full bg-[#181B23] overflow-hidden">
                                 <div className="h-full rounded-full bg-[#7C3AED]" style={{ width: `${Math.max(pct, 2)}%` }} />
                             </div>
                         </div>
                     ) : (
-                        <p className="text-xs text-[#9B91A7]">Leave the target empty to hide the goal bar.</p>
+                        <p className="text-xs text-[#8A91A3]">Leave the target empty to hide the goal bar.</p>
                     )}
                     <CopyField value={urls.goal} label="Goal overlay URL" />
                 </Widget>
 
                 <Widget icon={MessageSquare} title="Chat box" size="450×700">
-                    <p className="text-xs text-[#746783]">Your live chat on stream, with your emotes.</p>
-                    <label className="flex items-center gap-3 text-xs text-[#746783]">
-                        <span className="font-bold text-[#211533]">Hide messages after</span>
+                    <p className="text-xs text-[#9AA1B2]">Your live chat on stream, with your emotes.</p>
+                    <label className="flex items-center gap-3 text-xs text-[#9AA1B2]">
+                        <span className="font-bold text-[#ECEEF3]">Hide messages after</span>
                         <select value={fade} onChange={(e) => setFade(Number(e.target.value))} className={`${inputClass} w-auto`}>
                             <option value={0}>never</option>
                             <option value={15}>15 seconds</option>
@@ -164,24 +164,24 @@ export default function Overlays({ urls, goal, embedUrl }: Props) {
                 </Widget>
 
                 <section className={cardClass}>
-                    <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#211533]">
-                        <Code2 className="w-5 h-5 text-[#7C3AED]" /> Embed your stream on your website
+                    <h2 className="flex items-center gap-2 text-lg font-bold text-[#ECEEF3]">
+                        <Code2 className="w-5 h-5 text-[#A78BFA]" /> Embed your stream on your website
                     </h2>
-                    <p className="text-xs text-[#746783]">
+                    <p className="text-xs text-[#9AA1B2]">
                         Paste this code into your site. It shows your live stream whenever you're live, and an offline card otherwise. Viewers
                         there count towards your viewer numbers.
                     </p>
                     <CopyField value={embedSnippet(embedUrl, 'Live stream', true)} label="Embed code" />
-                    <a href={embedUrl} target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-xs font-bold text-[#7C3AED] hover:underline">
+                    <a href={embedUrl} target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-xs font-bold text-[#A78BFA] hover:underline">
                         Open the player <ExternalLink className="w-3 h-3" />
                     </a>
                 </section>
 
-                <section className="flex items-start gap-3 p-5 rounded-2xl border border-[#FECACA] bg-[#FEF2F2]">
-                    <MonitorPlay className="w-5 h-5 text-[#EF4444] shrink-0 mt-0.5" />
+                <section className="flex items-start gap-3 p-5 rounded-[14px] border border-[#4C1D1D] bg-[#2A1215]">
+                    <MonitorPlay className="w-5 h-5 text-[#F87171] shrink-0 mt-0.5" />
                     <div className="space-y-2">
-                        <p className="text-xs text-[#7F1D1D]">Showed an overlay URL on stream by accident? Create new ones; the old links stop working.</p>
-                        <button onClick={resetUrls} className="inline-flex items-center gap-1.5 text-xs font-bold text-[#EF4444] hover:underline">
+                        <p className="text-xs text-[#FCA5A5]">Showed an overlay URL on stream by accident? Create new ones; the old links stop working.</p>
+                        <button onClick={resetUrls} className="inline-flex items-center gap-1.5 text-xs font-bold text-[#F87171] hover:underline">
                             <RefreshCw className="w-3.5 h-3.5" /> Create new overlay URLs
                         </button>
                     </div>
