@@ -31,7 +31,7 @@ export default function FollowBell({ channelSlug, enabled, onChange }: Props) {
             disabled={busy}
             aria-pressed={enabled}
             title={enabled ? 'Go-live alerts are on. Click to mute this channel.' : 'Go-live alerts are off. Click to get notified.'}
-            className={`flex items-center justify-center w-9 h-9 rounded-lg border transition disabled:opacity-50 ${
+            className={`flex items-center justify-center w-10 h-10 rounded-[10px] border transition disabled:opacity-50 ${
                 enabled
                     ? 'bg-[#2A2140] border-[#7C3AED]/50 text-[#C4B5FD] hover:bg-[#33284D]'
                     : 'bg-[#181B23] border-[#2A2F3C] text-[#9AA1B2] hover:text-[#ECEEF3]'

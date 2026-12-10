@@ -1,84 +1,85 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Head, Link } from '@inertiajs/react';
 import { Channel, Recording } from '@/types';
 import Navbar from '@/Components/Navbar';
 import Footer from '@/Components/Footer';
 import FlashMessage from '@/Components/FlashMessage';
-import { Film, Play, ArrowLeft } from 'lucide-react';
+import VodCard, { formatDuration } from '@/Components/VodCard';
+import { formatCount } from '@/Components/CategoryCard';
 
 interface ChannelVideosProps {
     channel: Channel;
     recordings: {
         data: Recording[];
-        links: any[];
+        links: { url: string | null; label: string; active: boolean }[];
         total: number;
     };
 }
 
 export default function ChannelVideos({ channel, recordings }: ChannelVideosProps) {
+    const pageLinks = recordings.links ?? [];
+
     return (
-        <div className="min-h-screen bg-[#0D0F14] text-[#ECEEF3] flex flex-col font-sans">
+        <div className="min-h-screen bg-[#0A0B0F] text-[#ECEEF3] flex flex-col font-sans">
             <Head title={`${channel.name} - Videos & Past Broadcasts`} />
             <Navbar />
             <FlashMessage />
 
-            <main className="flex-1 p-4 md:p-8 w-full max-w-[1920px] mx-auto space-y-6">
-                    <Link
-                        href={`/channel/${channel.slug}`}
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#A78BFA] hover:underline"
-                    >
-                        <ArrowLeft className="w-3.5 h-3.5" />
-                        Back to {channel.name}'s Channel
-                    </Link>
-
-                    <div className="flex items-center gap-3">
-                        <div className="p-2.5 rounded-[14px] bg-gradient-primary text-white">
-                            <Film className="w-6 h-6" />
-                        </div>
-                        <div>
-                            <h1 className="text-[26px] font-extrabold tracking-[-0.02em] text-[#ECEEF3]">{channel.name}'s Past Broadcasts</h1>
-                            <p className="text-xs text-[#9AA1B2]">{recordings.total} recordings available</p>
-                        </div>
+            <main className="flex-1 w-full max-w-[1224px] mx-auto px-4 sm:px-8 pt-7 pb-12 space-y-6">
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <Link href={`/channel/${channel.slug}`} className="text-[13px] font-semibold text-[#C4B5FD] hover:text-[#DDD6FE]">
+                            ← {channel.name}
+                        </Link>
+                        <h1 className="mt-1 text-[26px] font-extrabold tracking-[-0.02em]">Past broadcasts</h1>
+                        <p className="text-[13px] text-[#8A91A3]">{recordings.total.toLocaleString()} {recordings.total === 1 ? 'recording' : 'recordings'}</p>
                     </div>
+                </div>
 
-                    {recordings.data.length === 0 ? (
-                        <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-12 text-center text-[#8A91A3]">
-                            No recordings found for this channel.
-                        </div>
-                    ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                            {recordings.data.map((vod) => (
+                {recordings.data.length === 0 ? (
+                    <div className="rounded-[14px] border border-[#232733] bg-[#12141A] px-6 py-12 text-center">
+                        <p className="text-sm font-semibold">No recordings yet</p>
+                        <p className="text-[13px] text-[#8A91A3] mt-1">Recordings appear here automatically after a stream ends.</p>
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-5">
+                        {recordings.data.map((vod) => (
+                            <VodCard
+                                key={vod.id}
+                                href={`/videos/${vod.unique_id || vod.id}`}
+                                title={vod.title}
+                                thumbnail={vod.thumbnail_url}
+                                duration={formatDuration(vod.duration_seconds)}
+                                meta={`${formatCount(vod.views_count)} views · ${new Date(vod.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`}
+                            />
+                        ))}
+                    </div>
+                )}
+
+                {pageLinks.length > 3 && (
+                    <nav className="flex flex-wrap justify-center gap-1.5 pt-2" aria-label="Pagination">
+                        {pageLinks.map((l, i) =>
+                            l.url ? (
                                 <Link
-                                    key={vod.id}
-                                    href={`/videos/${vod.unique_id || vod.id}`}
-                                    className="group bg-[#12141A] rounded-[14px] border border-[#232733] overflow-hidden purple-shadow hover:shadow-xl transition"
-                                >
-                                    <div className="relative aspect-video bg-black overflow-hidden">
-                                        <img
-                                            src={vod.thumbnail_url || 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&auto=format&fit=crop&q=80'}
-                                            alt={vod.title}
-                                            className="w-full h-full object-cover transition"
-                                        />
-                                        <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/80 text-white text-xs font-semibold">
-                                            {Math.floor(vod.duration_seconds / 60)} mins
-                                        </div>
-                                    </div>
-                                    <div className="p-4 space-y-1">
-                                        <h4 className="font-bold text-sm text-[#ECEEF3] group-hover:text-[#A78BFA] transition line-clamp-1">
-                                            {vod.title}
-                                        </h4>
-                                        <p className="text-xs text-[#9AA1B2] line-clamp-2">
-                                            {vod.description?.trim() || 'No description provided.'}
-                                        </p>
-                                        <p className="text-xs text-[#9AA1B2]">
-                                            {vod.views_count.toLocaleString()} views • {new Date(vod.created_at).toLocaleDateString()}
-                                        </p>
-                                    </div>
-                                </Link>
-                            ))}
-                        </div>
-                    )}
-                </main>
+                                    key={i}
+                                    href={l.url}
+                                    preserveScroll
+                                    className={`h-9 min-w-9 px-3 rounded-[10px] text-sm font-semibold flex items-center justify-center border transition ${
+                                        l.active ? 'bg-[#7C3AED] border-[#7C3AED] text-white' : 'border-[#2A2F3C] bg-[#12141A] text-[#C9CDD8] hover:bg-[#181B23]'
+                                    }`}
+                                    dangerouslySetInnerHTML={{ __html: l.label }}
+                                />
+                            ) : (
+                                <span
+                                    key={i}
+                                    className="h-9 min-w-9 px-3 rounded-[10px] text-sm font-semibold flex items-center justify-center border border-[#1C1F28] text-[#4A5063]"
+                                    dangerouslySetInnerHTML={{ __html: l.label }}
+                                />
+                            )
+                        )}
+                    </nav>
+                )}
+            </main>
 
             <Footer />
         </div>

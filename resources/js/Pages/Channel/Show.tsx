@@ -5,22 +5,9 @@ import Navbar from '@/Components/Navbar';
 import Footer from '@/Components/Footer';
 import FlashMessage from '@/Components/FlashMessage';
 import FollowBell from '@/Components/FollowBell';
-import {
-    Heart,
-    Radio,
-    Play,
-    Film,
-    Calendar,
-    Globe,
-    Video,
-    MessageCircle,
-    Eye,
-    Clock,
-    Sparkles,
-    Lock,
-    X,
-    Settings,
-} from 'lucide-react';
+import VodCard, { formatDuration } from '@/Components/VodCard';
+import { formatCount } from '@/Components/CategoryCard';
+import { Lock, X, Settings, Share2, Check, Globe, MessageCircle, Video } from 'lucide-react';
 
 interface ChannelShowProps {
     channel: Channel;
@@ -37,6 +24,35 @@ interface ChannelShowProps {
     alertsEnabled?: boolean | null;
 }
 
+type Tab = 'home' | 'videos' | 'about';
+
+const TINTS = ['#3B2F6B', '#1F3B4D', '#4A2E22', '#23402E', '#3F2438', '#1F2E4D'];
+const CARD = 'rounded-[14px] border border-[#232733] bg-[#12141A]';
+const VOD_GRID = 'grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-5';
+const BTN_SECONDARY =
+    'h-10 px-3.5 rounded-[10px] border border-[#2A2F3C] bg-[#12141A] hover:bg-[#181B23] text-[#ECEEF3] hover:text-[#ECEEF3] text-sm font-semibold flex items-center gap-2 transition';
+
+function SectionHeader({ title, count, action }: { title: string; count?: number; action?: React.ReactNode }) {
+    return (
+        <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-lg font-bold tracking-[-0.01em] text-[#ECEEF3]">
+                {title}
+                {count !== undefined && <span className="ml-2 text-sm font-semibold text-[#8A91A3]">{count}</span>}
+            </h2>
+            {action}
+        </div>
+    );
+}
+
+function EmptyCard({ title, text }: { title: string; text: string }) {
+    return (
+        <div className={`${CARD} px-6 py-10 text-center`}>
+            <p className="text-sm font-semibold text-[#ECEEF3]">{title}</p>
+            <p className="text-[13px] text-[#8A91A3] mt-1">{text}</p>
+        </div>
+    );
+}
+
 export default function ChannelShow({
     channel,
     isFollowing: initialFollowing,
@@ -50,8 +66,9 @@ export default function ChannelShow({
     const [isFollowing, setIsFollowing] = useState(initialFollowing);
     const [followersCount, setFollowersCount] = useState(channel.followers_count);
     const [bellOn, setBellOn] = useState<boolean | null>(alertsEnabled);
-    const [activeTab, setActiveTab] = useState<'home' | 'videos' | 'about'>('home');
+    const [activeTab, setActiveTab] = useState<Tab>('home');
     const [subscribeModalOpen, setSubscribeModalOpen] = useState(false);
+    const [copied, setCopied] = useState(false);
 
     const isOwner = Boolean(
         auth?.user && (
@@ -60,99 +77,31 @@ export default function ChannelShow({
         )
     );
 
-    const formatMemberSince = (dateString?: string) => {
-        if (!dateString) return 'Nov 19, 2026';
-        try {
-            const d = new Date(dateString);
-            return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-        } catch {
-            return 'Nov 19, 2026';
-        }
-    };
+    const createdAt: string | undefined = (channel as any).created_at;
+    const memberSince = (() => {
+        if (!createdAt) return '';
+        const d = new Date(createdAt);
+        return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+    })();
 
     const bio = channel.user?.bio?.trim() || '';
     // The channel description is often a copy of the bio: only show it separately when it differs.
     const channelDescription = channel.description?.trim() || '';
     const showChannelDescription = channelDescription !== '' && channelDescription !== bio;
 
+    const liveHref = liveStream?.unique_id
+        ? `/stream/${liveStream.unique_id}`
+        : channel.current_stream?.unique_id
+            ? `/stream/${channel.current_stream.unique_id}`
+            : `/stream/${channel.slug}`;
+
+    const tint = TINTS[(channel.name?.charCodeAt(0) ?? 0) % TINTS.length];
+
     const formatStreamLength = (start?: string | null, end?: string | null) => {
         if (!start || !end) return '';
         const seconds = Math.max(0, Math.floor((new Date(end).getTime() - new Date(start).getTime()) / 1000));
-        const h = Math.floor(seconds / 3600);
-        const m = Math.floor((seconds % 3600) / 60);
-        if (h > 0) return `${h}h ${m}m`;
-        return `${Math.max(1, m)} min`;
+        return formatDuration(seconds);
     };
-
-    // Ended streams that have no recording (shown after the About section)
-    const pastStreamsSection = (
-        <div className="space-y-4">
-            <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-[#2A2140] text-[#A78BFA]">
-                    <Radio className="w-4 h-4" />
-                </div>
-                <div>
-                    <h3 className="font-bold text-lg text-[#ECEEF3]">Past Streams (not recorded)</h3>
-                    <p className="text-xs text-[#9AA1B2]">Earlier live broadcasts that have no replay video.</p>
-                </div>
-            </div>
-
-            {pastStreams.length === 0 ? (
-                <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-8 text-center text-[#8A91A3]">
-                    <Radio className="w-8 h-8 text-[#C084FC] mx-auto mb-2" />
-                    <p className="text-sm font-bold text-[#ECEEF3]">No unrecorded streams yet</p>
-                    <p className="text-xs">Finished live streams without a recording will be listed here.</p>
-                </div>
-            ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
-                    {pastStreams.map((s) => (
-                        <Link
-                            key={s.id}
-                            href={`/stream/${s.unique_id}`}
-                            className="group flex flex-col bg-[#12141A] rounded-[14px] border border-[#232733] overflow-hidden hover:shadow-lg hover:border-[#C084FC]/60 transition-all duration-200"
-                        >
-                            <div className="relative aspect-video w-full overflow-hidden bg-black">
-                                <img
-                                    src={s.thumbnail_url || 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&auto=format&fit=crop&q=80'}
-                                    alt={s.title}
-                                    className="w-full h-full object-cover transition-transform duration-300"
-                                    loading="lazy"
-                                />
-                                <div className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-sm text-white text-[10px] font-semibold">
-                                    Not recorded
-                                </div>
-                                {formatStreamLength(s.started_at, s.ended_at) && (
-                                    <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-semibold">
-                                        {formatStreamLength(s.started_at, s.ended_at)}
-                                    </div>
-                                )}
-                            </div>
-                            <div className="p-3 space-y-1">
-                                <h4 className="font-bold text-xs text-[#ECEEF3] group-hover:text-[#A78BFA] transition truncate leading-snug" title={s.title}>
-                                    {s.title}
-                                </h4>
-                                <p className="text-[11px] text-[#9AA1B2] truncate leading-snug">
-                                    {s.description?.trim() || 'No description provided.'}
-                                </p>
-                                <div className="flex items-center justify-between gap-2 pt-0.5">
-                                    {s.category?.name ? (
-                                        <span className="inline-block text-[10px] font-semibold text-[#A78BFA] bg-[#181B23] px-2.5 py-0.5 rounded-md border border-[#232733]/60 truncate max-w-[110px]">
-                                            {s.category.name}
-                                        </span>
-                                    ) : (
-                                        <span className="text-[10px] text-[#8A91A3] italic">General</span>
-                                    )}
-                                    <span className="text-[10px] text-[#8A91A3] shrink-0">
-                                        {s.ended_at ? new Date(s.ended_at).toLocaleDateString() : ''}
-                                    </span>
-                                </div>
-                            </div>
-                        </Link>
-                    ))}
-                </div>
-            )}
-        </div>
-    );
 
     const formatScheduleTime = (timeStr?: string) => {
         if (!timeStr) return '';
@@ -160,16 +109,12 @@ export default function ChannelShow({
         const hour = parseInt(parts[0], 10);
         const minute = parts[1] || '00';
         const ampm = hour >= 12 ? 'PM' : 'AM';
-        const formattedHour = hour % 12 || 12;
-        return `${formattedHour}:${minute} ${ampm}`;
+        return `${hour % 12 || 12}:${minute} ${ampm}`;
     };
 
     const dayName = (day: string | number) => {
-        if (typeof day === 'string') {
-            return day.charAt(0).toUpperCase() + day.slice(1);
-        }
-        const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-        return days[day] || 'Day';
+        if (typeof day === 'string') return day.charAt(0).toUpperCase() + day.slice(1);
+        return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][day] || 'Day';
     };
 
     const handleToggleFollow = async () => {
@@ -177,7 +122,6 @@ export default function ChannelShow({
             window.location.href = '/login';
             return;
         }
-
         try {
             const res = await fetch(`/channel/${channel.slug}/follow`, {
                 method: 'POST',
@@ -186,7 +130,6 @@ export default function ChannelShow({
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
                 },
             });
-
             if (res.ok) {
                 const data = await res.json();
                 setIsFollowing(data.following);
@@ -198,523 +141,411 @@ export default function ChannelShow({
         }
     };
 
+    const handleShare = async () => {
+        try {
+            await navigator.clipboard.writeText(window.location.href);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1800);
+        } catch {
+            // clipboard unavailable
+        }
+    };
+
+    const socialLinks = [
+        channel.social_links?.twitter && { href: channel.social_links.twitter, label: 'Twitter / X', Icon: Globe },
+        channel.social_links?.discord && { href: channel.social_links.discord, label: 'Discord', Icon: MessageCircle },
+        channel.social_links?.youtube && { href: channel.social_links.youtube, label: 'YouTube', Icon: Video },
+    ].filter(Boolean) as { href: string; label: string; Icon: typeof Globe }[];
+
+    /* ---------- Sections ---------- */
+
+    const vodGrid = (items: Recording[]) =>
+        items.length === 0 ? (
+            <EmptyCard title="No past broadcasts yet" text="Recordings appear here automatically after a stream ends." />
+        ) : (
+            <div className={VOD_GRID}>
+                {items.map((vod) => (
+                    <VodCard
+                        key={vod.id}
+                        href={`/videos/${vod.unique_id || vod.id}`}
+                        title={vod.title}
+                        thumbnail={vod.thumbnail_url}
+                        duration={formatDuration(vod.duration_seconds)}
+                        meta={`${formatCount(vod.views_count)} views · ${new Date(vod.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`}
+                    />
+                ))}
+            </div>
+        );
+
+    const pastStreamsSection = (
+        <section className="space-y-4">
+            <SectionHeader title="Past streams" count={pastStreams.length || undefined} />
+            {pastStreams.length === 0 ? (
+                <EmptyCard title="No unrecorded streams" text="Finished live streams without a replay are listed here." />
+            ) : (
+                <div className={VOD_GRID}>
+                    {pastStreams.map((s) => (
+                        <VodCard
+                            key={s.id}
+                            href={`/stream/${s.unique_id}`}
+                            title={s.title}
+                            thumbnail={s.thumbnail_url}
+                            badge="Not recorded"
+                            duration={formatStreamLength(s.started_at, s.ended_at) || undefined}
+                            meta={s.ended_at ? new Date(s.ended_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : undefined}
+                            category={s.category?.name}
+                        />
+                    ))}
+                </div>
+            )}
+        </section>
+    );
+
+    const aboutCard = (
+        <section className={`${CARD} p-5 space-y-4`}>
+            <h2 className="text-[15px] font-bold text-[#ECEEF3]">About {channel.name}</h2>
+            <p className="text-sm leading-relaxed text-[#9AA1B2] whitespace-pre-line">{bio || 'This streamer has not added a bio yet.'}</p>
+            {showChannelDescription && (
+                <p className="text-sm leading-relaxed text-[#9AA1B2] whitespace-pre-line">{channelDescription}</p>
+            )}
+            <dl className="grid grid-cols-2 gap-3 pt-4 border-t border-[#1C1F28]">
+                <div>
+                    <dt className="text-xs text-[#8A91A3]">Followers</dt>
+                    <dd className="text-[15px] font-bold text-[#ECEEF3] tabular-nums">{followersCount.toLocaleString()}</dd>
+                </div>
+                <div>
+                    <dt className="text-xs text-[#8A91A3]">Videos</dt>
+                    <dd className="text-[15px] font-bold text-[#ECEEF3] tabular-nums">{recordings.total.toLocaleString()}</dd>
+                </div>
+            </dl>
+            {socialLinks.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                    {socialLinks.map(({ href, label, Icon }) => (
+                        <a
+                            key={label}
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="h-8 px-3 rounded-full bg-[#1C2029] hover:bg-[#262A36] text-[#C9CDD8] hover:text-[#ECEEF3] text-xs font-semibold flex items-center gap-1.5 transition"
+                        >
+                            <Icon className="w-3.5 h-3.5" />
+                            {label}
+                        </a>
+                    ))}
+                </div>
+            )}
+        </section>
+    );
+
+    const scheduleCard = (
+        <section className={`${CARD} p-5 space-y-3`}>
+            <h2 className="text-[15px] font-bold text-[#ECEEF3]">Schedule</h2>
+            {channel.schedules && channel.schedules.length > 0 ? (
+                <ul className="divide-y divide-[#1C1F28]">
+                    {channel.schedules.map((slot) => (
+                        <li key={slot.id} className="py-2.5 first:pt-0 last:pb-0">
+                            <div className="flex items-center justify-between gap-3 text-sm">
+                                <span className="font-semibold text-[#ECEEF3]">{dayName(slot.day_of_week)}</span>
+                                <span className="text-[13px] text-[#C4B5FD] tabular-nums">
+                                    {formatScheduleTime(slot.start_time)}
+                                    {slot.end_time ? ` – ${formatScheduleTime(slot.end_time)}` : ''}
+                                </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-3 text-[13px] text-[#8A91A3] mt-0.5">
+                                <span className="truncate">{slot.title || 'Live stream'}</span>
+                                {slot.category && <span className="shrink-0">{slot.category.name}</span>}
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+            ) : (
+                <p className="text-[13px] text-[#8A91A3]">No schedule published yet. Follow to get notified when {channel.name} goes live.</p>
+            )}
+        </section>
+    );
+
+    const liveCard = liveStream && (
+        <section className={`flex flex-wrap ${CARD} hover:border-[#353B4A] overflow-hidden transition-colors`}>
+            <Link href={liveHref} className="flex-[3_1_420px] relative aspect-video bg-[#1A1430] block">
+                {liveStream.thumbnail_url ? (
+                    <img src={liveStream.thumbnail_url} alt="" className="absolute inset-0 w-full h-full object-cover" />
+                ) : (
+                    <svg className="absolute inset-0 w-full h-full" viewBox="0 0 160 90" preserveAspectRatio="none" aria-hidden="true">
+                        <path d="M0 70 L40 52 L70 60 L110 30 L160 44 L160 90 L0 90Z" fill="#241B44" />
+                        <path d="M0 80 L50 66 L90 74 L130 54 L160 62 L160 90 L0 90Z" fill="#2E2357" />
+                    </svg>
+                )}
+                <span className="absolute top-3.5 left-3.5 bg-[#DC2626] text-white text-[11px] font-extrabold tracking-[0.06em] px-2 py-1 rounded-md">LIVE</span>
+                <span className="absolute bottom-3.5 left-3.5 bg-[rgba(10,11,15,0.8)] text-[#ECEEF3] text-xs font-semibold px-2 py-1 rounded-md">
+                    {formatCount(liveStream.current_viewers ?? 0)} watching
+                </span>
+            </Link>
+            <div className="flex-[2_1_280px] p-6 flex flex-col gap-3 min-w-0">
+                <span className="text-xs font-bold text-[#F87171] tracking-[0.06em] uppercase">Live now</span>
+                <h2 className="text-[22px] leading-[1.25] font-extrabold tracking-[-0.02em] text-[#ECEEF3] line-clamp-3">{liveStream.title}</h2>
+                {liveStream.description?.trim() && <p className="text-sm text-[#9AA1B2] line-clamp-3">{liveStream.description}</p>}
+                {liveStream.category && (
+                    <span className="self-start text-xs font-semibold text-[#C9CDD8] bg-[#1C2029] rounded-full px-2.5 py-1">{liveStream.category.name}</span>
+                )}
+                <Link
+                    href={liveHref}
+                    className="mt-auto self-start h-11 px-[22px] rounded-[10px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white hover:text-white font-bold flex items-center gap-2 transition"
+                >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4v16l13-8z" /></svg>
+                    Watch now
+                </Link>
+            </div>
+        </section>
+    );
+
+    const upcomingSection = upcomingStreams.length > 0 && (
+        <section className="space-y-4">
+            <SectionHeader title="Coming up" count={upcomingStreams.length} />
+            <div className={VOD_GRID}>
+                {upcomingStreams.map((s) => (
+                    <VodCard
+                        key={s.id}
+                        href={`/stream/${s.unique_id}`}
+                        title={s.title}
+                        thumbnail={s.thumbnail_url}
+                        badge="Premiere"
+                        badgeTone="accent"
+                        meta={
+                            s.scheduled_for
+                                ? new Date(s.scheduled_for).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+                                : 'Scheduled soon'
+                        }
+                        category={s.category?.name}
+                    />
+                ))}
+            </div>
+        </section>
+    );
+
+    const tabs: { key: Tab; label: string; count?: number }[] = [
+        { key: 'home', label: 'Home' },
+        { key: 'videos', label: 'Videos', count: recordings.total },
+        { key: 'about', label: 'About' },
+    ];
+
     return (
-        <div className="min-h-screen bg-[#0D0F14] text-[#ECEEF3] flex flex-col font-sans">
+        <div className="min-h-screen bg-[#0A0B0F] text-[#ECEEF3] flex flex-col font-sans">
             <Head title={`${channel.name}'s Channel`} />
             <Navbar />
             <FlashMessage />
 
-            <main className="flex-1 w-full max-w-[1920px] mx-auto pb-12">
-                    {/* Channel Banner - Well-proportioned, fully framed without awkward cropping */}
-                    <div className="relative w-full h-56 sm:h-72 md:h-80 bg-gradient-to-br from-[#2A2140] via-[#181B23] to-[#12141A] overflow-hidden">
-                        {channel.banner_url ? (
-                            <img
-                                src={channel.banner_url}
-                                alt={channel.name}
-                                className="w-full h-full object-cover object-center"
-                            />
-                        ) : (
-                            <div className="w-full h-full bg-gradient-to-br from-[#2A2140] via-[#181B23] to-[#12141A] opacity-90 relative">
-                                <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.2),transparent_60%)]" />
-                            </div>
-                        )}
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
-                    </div>
+            <main className="flex-1 w-full max-w-[1224px] mx-auto px-4 sm:px-8 pt-6 pb-12">
+                {/* Banner */}
+                <div className="relative h-[150px] sm:h-[200px] rounded-[14px] overflow-hidden border border-[#1C1F28] bg-[#1A1430]">
+                    {channel.banner_url ? (
+                        <img src={channel.banner_url} alt="" className="absolute inset-0 w-full h-full object-cover" />
+                    ) : (
+                        <svg className="absolute inset-0 w-full h-full" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">
+                            <path d="M0 70 L80 48 L150 62 L230 30 L310 52 L400 34 L400 100 L0 100Z" fill="#241B44" />
+                            <path d="M0 84 L100 68 L190 80 L270 58 L340 70 L400 60 L400 100 L0 100Z" fill="#2E2357" />
+                        </svg>
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A0B0F]/70 via-transparent to-transparent" />
+                </div>
 
-                    {/* Channel Header Profile Bar */}
-                    <div className="px-4 md:px-8">
-                        <div className="relative flex flex-col md:flex-row md:items-start justify-between gap-6 pb-6 border-b border-[#232733]">
-                            {/* Avatar and Channel Title */}
-                            <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-6 z-10">
-                                <div className="relative shrink-0 -mt-14 sm:-mt-16 md:-mt-20">
-                                    <img
-                                        src={channel.avatar_url || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80'}
-                                        alt={channel.name}
-                                        className="w-28 h-28 sm:w-36 sm:h-36 rounded-[14px] object-cover ring-4 ring-[#12141A] shadow-xl bg-[#12141A]"
-                                    />
-                                    {channel.is_live && (
-                                        <span className="absolute bottom-1 right-1 px-2.5 py-1 bg-[#DC2626] text-white text-[10px] font-bold uppercase rounded-lg ring-2 ring-white animate-pulse">
-                                            LIVE
-                                        </span>
-                                    )}
-                                </div>
-
-                                <div className="space-y-1.5 pt-3 sm:pt-4 md:pt-5">
-                                    <h1 className="text-[26px] font-extrabold tracking-[-0.02em] text-[#ECEEF3]">{channel.name}</h1>
-                                    <p className="text-xs text-[#9AA1B2] flex flex-wrap items-center gap-2">
-                                        <span>@{channel.slug}</span>
-                                        <span>•</span>
-                                        <span><strong className="text-[#A78BFA]">{followersCount.toLocaleString()}</strong> followers</span>
-                                        <span>•</span>
-                                        <span>Member since : <strong className="text-[#ECEEF3]">{formatMemberSince(channel.created_at)}</strong></span>
-                                    </p>
-                                </div>
-                            </div>
-
-                            {/* Actions: Follow / Edit Channel */}
-                            <div className="flex items-center gap-3 z-10 pt-2 md:pt-4">
-                                {channel.is_live && (
-                                    <Link
-                                        href={channel.current_stream?.unique_id ? `/stream/${channel.current_stream.unique_id}` : `/stream/${channel.slug}`}
-                                        className="flex items-center gap-2 px-5 py-2.5 rounded-[14px] bg-[#DC2626] text-white text-xs font-bold shadow-lg hover:opacity-95 transition"
-                                    >
-                                        <Radio className="w-4 h-4 animate-pulse" />
-                                        Watch Live Now
-                                    </Link>
-                                )}
-
-                                {!isOwner ? (
+                {/* Channel header */}
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 px-1 sm:px-5">
+                    <div className="flex items-end gap-4 sm:gap-5 min-w-0">
+                        <div
+                            className={`relative shrink-0 -mt-10 sm:-mt-12 rounded-full ${
+                                channel.is_live ? 'shadow-[0_0_0_3px_#0A0B0F,0_0_0_6px_#DC2626]' : 'shadow-[0_0_0_4px_#0A0B0F]'
+                            }`}
+                        >
+                            {channel.avatar_url ? (
+                                <img src={channel.avatar_url} alt="" className="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover bg-[#12141A]" />
+                            ) : (
+                                <span
+                                    className="w-20 h-20 sm:w-24 sm:h-24 rounded-full flex items-center justify-center text-3xl font-extrabold text-white"
+                                    style={{ background: tint }}
+                                >
+                                    {channel.name?.charAt(0).toUpperCase()}
+                                </span>
+                            )}
+                            {channel.is_live && (
+                                <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 bg-[#DC2626] text-white text-[10px] font-extrabold tracking-[0.06em] px-1.5 py-0.5 rounded-md">
+                                    LIVE
+                                </span>
+                            )}
+                        </div>
+                        <div className="min-w-0 pb-1">
+                            <h1 className="text-[26px] font-extrabold tracking-[-0.02em] text-[#ECEEF3] truncate">{channel.name}</h1>
+                            <p className="text-[13px] text-[#9AA1B2] flex flex-wrap items-center gap-x-2">
+                                <span>@{channel.slug}</span>
+                                <span className="text-[#4A5063]">·</span>
+                                <span>
+                                    <strong className="font-semibold text-[#ECEEF3]">{followersCount.toLocaleString()}</strong> followers
+                                </span>
+                                {memberSince && (
                                     <>
-                                        <button
-                                            onClick={handleToggleFollow}
-                                            className={`flex items-center gap-1.5 px-5 py-2.5 rounded-[14px] text-xs font-bold transition ${
-                                                isFollowing
-                                                    ? 'bg-[#2A2140] text-[#A78BFA] border border-[#232733] hover:bg-[#232733]'
-                                                    : 'bg-gradient-primary text-white hover:opacity-95'
-                                            }`}
-                                        >
-                                            <Heart className={`w-4 h-4 ${isFollowing ? 'fill-[#A78BFA]' : ''}`} />
-                                            <span>{isFollowing ? 'Following' : 'Follow'}</span>
-                                        </button>
-                                        {isFollowing && bellOn !== null && (
-                                            <FollowBell channelSlug={channel.slug} enabled={bellOn} onChange={setBellOn} />
-                                        )}
-
-                                        {/* Locked Subscribe Button */}
-                                        <button
-                                            type="button"
-                                            onClick={() => setSubscribeModalOpen(true)}
-                                            className="flex items-center gap-2 px-4 py-2.5 rounded-[14px] bg-[#12141A] border border-[#232733] text-xs font-bold text-[#9AA1B2] hover:text-[#A78BFA] hover:bg-[#0D0F14] transition group"
-                                            title="Subscriptions currently locked"
-                                        >
-                                            <Lock className="w-3.5 h-3.5 text-[#8A91A3] group-hover:text-[#A78BFA]" />
-                                            <span>Subscribe</span>
-                                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#2A2140] text-[#A78BFA] uppercase">Locked</span>
-                                        </button>
+                                        <span className="text-[#4A5063]">·</span>
+                                        <span>Joined {memberSince}</span>
                                     </>
-                                ) : (
-                                    <Link
-                                        href="/dashboard/settings"
-                                        className="flex items-center gap-1.5 px-5 py-2.5 rounded-[14px] bg-[#0D0F14] border border-[#232733] text-[#A78BFA] hover:bg-[#2A2140] text-xs font-bold transition"
-                                    >
-                                        <Settings className="w-4 h-4" />
-                                        <span>Edit Channel</span>
-                                    </Link>
                                 )}
-                            </div>
-                        </div>
-
-                        {/* Navigation Tabs */}
-                        <div className="flex items-center gap-4 pt-4 border-b border-[#232733]">
-                            <button
-                                onClick={() => setActiveTab('home')}
-                                className={`pb-3 text-sm font-bold border-b-2 transition ${
-                                    activeTab === 'home'
-                                        ? 'border-[#7C3AED] text-[#A78BFA]'
-                                        : 'border-transparent text-[#9AA1B2] hover:text-[#ECEEF3]'
-                                }`}
-                            >
-                                Home
-                            </button>
-                            <button
-                                onClick={() => setActiveTab('videos')}
-                                className={`pb-3 text-sm font-bold border-b-2 transition ${
-                                    activeTab === 'videos'
-                                        ? 'border-[#7C3AED] text-[#A78BFA]'
-                                        : 'border-transparent text-[#9AA1B2] hover:text-[#ECEEF3]'
-                                }`}
-                            >
-                                Past Broadcasts ({recordings.total})
-                            </button>
-                            <button
-                                onClick={() => setActiveTab('about')}
-                                className={`pb-3 text-sm font-bold border-b-2 transition ${
-                                    activeTab === 'about'
-                                        ? 'border-[#7C3AED] text-[#A78BFA]'
-                                        : 'border-transparent text-[#9AA1B2] hover:text-[#ECEEF3]'
-                                }`}
-                            >
-                                About
-                            </button>
-                        </div>
-
-                        {/* Tab Content */}
-                        <div className="pt-6">
-                            {/* Tab: Home */}
-                            {activeTab === 'home' && (
-                                <div className="space-y-8">
-                                    {/* Live Now */}
-                                    {liveStream && (
-                                        <Link
-                                            href={`/stream/${liveStream.unique_id}`}
-                                            className="group flex flex-col md:flex-row bg-[#12141A] rounded-[14px] border-2 border-[#EF4444]/40 hover:border-[#EF4444] overflow-hidden hover:shadow-lg transition"
-                                        >
-                                            <div className="relative md:w-[22rem] lg:w-[26rem] shrink-0 aspect-video bg-black overflow-hidden">
-                                                <img
-                                                    src={liveStream.thumbnail_url || 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&auto=format&fit=crop&q=80'}
-                                                    alt={liveStream.title}
-                                                    className="w-full h-full object-cover transition"
-                                                />
-                                                <div className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#DC2626] text-white text-[11px] font-black uppercase">
-                                                    <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                                                    LIVE
-                                                </div>
-                                                <div className="absolute bottom-3 left-3 flex items-center gap-1 px-2 py-0.5 rounded bg-black/70 text-white text-[11px] font-bold">
-                                                    <Eye className="w-3 h-3" />
-                                                    {(liveStream.current_viewers ?? 0).toLocaleString()} watching
-                                                </div>
-                                            </div>
-                                            <div className="flex-1 min-w-0 p-5 md:p-6 flex flex-col justify-center gap-2">
-                                                <span className="text-[11px] font-bold uppercase tracking-wider text-[#F87171]">
-                                                    {channel.name} is live now
-                                                </span>
-                                                <h3 className="font-bold text-lg md:text-xl text-[#ECEEF3] group-hover:text-[#A78BFA] transition line-clamp-2">
-                                                    {liveStream.title}
-                                                </h3>
-                                                {liveStream.description?.trim() && (
-                                                    <p className="text-sm text-[#9AA1B2] line-clamp-3">{liveStream.description}</p>
-                                                )}
-                                                {liveStream.category && (
-                                                    <span className="self-start px-2.5 py-1 rounded-full bg-[#2A2140] text-[#A78BFA] text-[11px] font-bold">
-                                                        {liveStream.category.name}
-                                                    </span>
-                                                )}
-                                                <span className="mt-2 self-start inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7C3AED] group-hover:bg-[#6D28D9] text-white text-sm font-bold transition">
-                                                    <Play className="w-4 h-4 fill-white" />
-                                                    Watch Live
-                                                </span>
-                                            </div>
-                                        </Link>
-                                    )}
-
-                                    {/* Upcoming Scheduled Streams (YouTube-style premiere waiting rooms) */}
-                                    {upcomingStreams.length > 0 && (
-                                        <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 space-y-4">
-                                            <div className="flex items-center gap-2.5 pb-3 border-b border-[#1C1F28]">
-                                                <div className="p-2 rounded-xl bg-[#2A2140] text-[#A78BFA]">
-                                                    <Clock className="w-5 h-5" />
-                                                </div>
-                                                <div>
-                                                    <h3 className="font-bold text-base text-[#ECEEF3]">Upcoming Live Streams</h3>
-                                                    <p className="text-xs text-[#9AA1B2]">Premieres scheduled by {channel.name} with pre-stream community chat.</p>
-                                                </div>
-                                            </div>
-
-                                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                                {upcomingStreams.map((s) => (
-                                                    <Link
-                                                        key={s.id}
-                                                        href={`/stream/${s.unique_id}`}
-                                                        className="group flex flex-col bg-[#0D0F14] border border-[#232733] rounded-[14px] overflow-hidden hover:border-[#7C3AED] hover:shadow-lg transition"
-                                                    >
-                                                        <div className="relative aspect-video bg-black overflow-hidden">
-                                                            <img
-                                                                src={s.thumbnail_url || 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&auto=format&fit=crop&q=80'}
-                                                                alt={s.title}
-                                                                className="w-full h-full object-cover transition"
-                                                            />
-                                                            <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-[#7C3AED] text-white text-[10px] font-black uppercase">
-                                                                PREMIERE
-                                                            </div>
-                                                        </div>
-                                                        <div className="p-3.5 space-y-1">
-                                                            <h4 className="font-bold text-xs text-[#ECEEF3] group-hover:text-[#A78BFA] transition truncate">
-                                                                {s.title}
-                                                            </h4>
-                                                            <p className="text-[11px] text-[#9AA1B2] line-clamp-2">
-                                                                {s.description?.trim() || 'No description provided.'}
-                                                            </p>
-                                                            <p className="text-[11px] text-[#A78BFA] font-semibold">
-                                                                {s.scheduled_for ? new Date(s.scheduled_for).toLocaleString(undefined, {
-                                                                    weekday: 'short',
-                                                                    month: 'short',
-                                                                    day: 'numeric',
-                                                                    hour: 'numeric',
-                                                                    minute: '2-digit',
-                                                                }) : 'Scheduled soon'}
-                                                            </p>
-                                                        </div>
-                                                    </Link>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {/* About & Social Cards */}
-                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                                        <div className="md:col-span-2 bg-[#12141A] rounded-[14px] border border-[#232733] p-6 space-y-3">
-                                            <h3 className="font-bold text-lg text-[#ECEEF3]">About {channel.name}</h3>
-
-                                            <div className="space-y-1">
-                                                <h4 className="text-xs font-bold uppercase tracking-wider text-[#A78BFA]">Bio</h4>
-                                                <p className="text-sm text-[#9AA1B2] leading-relaxed whitespace-pre-line">
-                                                    {bio || 'This streamer has not added a bio yet.'}
-                                                </p>
-                                            </div>
-
-                                            {showChannelDescription && (
-                                                <div className="space-y-1">
-                                                    <h4 className="text-xs font-bold uppercase tracking-wider text-[#A78BFA]">Channel description</h4>
-                                                    <p className="text-sm text-[#9AA1B2] leading-relaxed whitespace-pre-line">{channelDescription}</p>
-                                                </div>
-                                            )}
-
-                                            {/* Social Links */}
-                                            {channel.social_links && (
-                                                <div className="pt-3 flex flex-wrap gap-3">
-                                                    {channel.social_links.twitter && (
-                                                        <a
-                                                            href={channel.social_links.twitter}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0D0F14] border border-[#232733] text-xs font-semibold text-[#A78BFA] hover:bg-[#2A2140] transition"
-                                                        >
-                                                            <Globe className="w-3.5 h-3.5" />
-                                                            Twitter / X
-                                                        </a>
-                                                    )}
-                                                    {channel.social_links.discord && (
-                                                        <a
-                                                            href={channel.social_links.discord}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0D0F14] border border-[#232733] text-xs font-semibold text-[#A78BFA] hover:bg-[#2A2140] transition"
-                                                        >
-                                                            <MessageCircle className="w-3.5 h-3.5" />
-                                                            Discord
-                                                        </a>
-                                                    )}
-                                                    {channel.social_links.youtube && (
-                                                        <a
-                                                            href={channel.social_links.youtube}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0D0F14] border border-[#232733] text-xs font-semibold text-[#A78BFA] hover:bg-[#2A2140] transition"
-                                                        >
-                                                            <Video className="w-3.5 h-3.5" />
-                                                            YouTube
-                                                        </a>
-                                                    )}
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        {/* Stream Schedule Card */}
-                                        <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 space-y-3">
-                                            <div className="flex items-center justify-between border-b border-[#1C1F28] pb-2">
-                                                <div className="flex items-center gap-2 text-[#A78BFA]">
-                                                    <Calendar className="w-5 h-5" />
-                                                    <h3 className="font-bold text-base text-[#ECEEF3]">Weekly Schedule</h3>
-                                                </div>
-                                            </div>
-
-                                            {channel.schedules && channel.schedules.length > 0 ? (
-                                                <ul className="space-y-2 text-xs text-[#9AA1B2]">
-                                                    {channel.schedules.map((slot) => (
-                                                        <li key={slot.id} className="flex flex-col py-1.5 border-b border-[#1C1F28] last:border-0">
-                                                            <div className="flex items-center justify-between font-bold text-[#ECEEF3]">
-                                                                <span>{dayName(slot.day_of_week)}</span>
-                                                                <span className="text-[#A78BFA] font-mono text-[11px]">
-                                                                    {formatScheduleTime(slot.start_time)}
-                                                                    {slot.end_time ? ` - ${formatScheduleTime(slot.end_time)}` : ''}
-                                                                </span>
-                                                            </div>
-                                                            <div className="flex items-center justify-between text-[11px] text-[#9AA1B2] mt-0.5">
-                                                                <span className="line-clamp-1">{slot.title || 'Live Stream'}</span>
-                                                                {slot.category && (
-                                                                    <span className="text-[#C084FC] font-semibold">{slot.category.name}</span>
-                                                                )}
-                                                            </div>
-                                                        </li>
-                                                    ))}
-                                                </ul>
-                                            ) : (
-                                                <div className="text-center py-4 text-xs text-[#8A91A3] space-y-1">
-                                                    <Clock className="w-6 h-6 text-[#C084FC] mx-auto opacity-70 mb-1" />
-                                                    <p className="font-semibold text-[#9AA1B2]">No schedule published yet</p>
-                                                    <p className="text-[11px]">Follow to receive live notifications!</p>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    {/* Past streams without a recording, right after the About section */}
-                                    {pastStreamsSection}
-
-                                    {/* Recent Past Broadcasts Preview */}
-                                    <div className="space-y-4">
-                                        <div className="flex items-center justify-between">
-                                            <h3 className="font-bold text-lg text-[#ECEEF3]">Recent Past Broadcasts (VOD)</h3>
-                                            <button
-                                                onClick={() => setActiveTab('videos')}
-                                                className="text-xs font-bold text-[#A78BFA] hover:underline"
-                                            >
-                                                View all videos
-                                            </button>
-                                        </div>
-
-                                        {recordings.data.length === 0 ? (
-                                            <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-8 text-center text-[#8A91A3]">
-                                                <Film className="w-8 h-8 text-[#C084FC] mx-auto mb-2" />
-                                                <p className="text-sm font-bold text-[#ECEEF3]">No past broadcasts recorded yet</p>
-                                                <p className="text-xs">Past broadcasts will appear here automatically when the streamer finishes streaming.</p>
-                                            </div>
-                                        ) : (
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                                                {recordings.data.map((vod) => (
-                                                    <Link
-                                                        key={vod.id}
-                                                        href={`/videos/${vod.unique_id || vod.id}`}
-                                                        className="group bg-[#12141A] rounded-[14px] border border-[#232733] overflow-hidden purple-shadow hover:shadow-xl transition"
-                                                    >
-                                                        <div className="relative aspect-video bg-black overflow-hidden">
-                                                            <img
-                                                                src={vod.thumbnail_url || 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&auto=format&fit=crop&q=80'}
-                                                                alt={vod.title}
-                                                                className="w-full h-full object-cover transition"
-                                                            />
-                                                            <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/80 text-white text-xs font-semibold">
-                                                                {Math.floor(vod.duration_seconds / 60)} mins
-                                                            </div>
-                                                            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 bg-black/30 transition">
-                                                                <Play className="w-10 h-10 fill-white text-white drop-shadow-md" />
-                                                            </div>
-                                                        </div>
-                                                        <div className="p-4 space-y-1">
-                                                            <h4 className="font-bold text-sm text-[#ECEEF3] group-hover:text-[#A78BFA] transition line-clamp-1">
-                                                                {vod.title}
-                                                            </h4>
-                                                            <p className="text-xs text-[#9AA1B2] line-clamp-2">
-                                                                {vod.description?.trim() || 'No description provided.'}
-                                                            </p>
-                                                            <p className="text-xs text-[#9AA1B2]">
-                                                                {vod.views_count.toLocaleString()} views • {new Date(vod.created_at).toLocaleDateString()}
-                                                            </p>
-                                                        </div>
-                                                    </Link>
-                                                ))}
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Tab: Videos */}
-                            {activeTab === 'videos' && (
-                                <div className="space-y-6">
-                                    <h3 className="font-bold text-xl text-[#ECEEF3]">All Past Broadcasts (VOD)</h3>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                                        {recordings.data.map((vod) => (
-                                            <Link
-                                                key={vod.id}
-                                                href={`/videos/${vod.unique_id || vod.id}`}
-                                                className="group bg-[#12141A] rounded-[14px] border border-[#232733] overflow-hidden purple-shadow hover:shadow-xl transition"
-                                            >
-                                                <div className="relative aspect-video bg-black overflow-hidden">
-                                                    <img
-                                                        src={vod.thumbnail_url || 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&auto=format&fit=crop&q=80'}
-                                                        alt={vod.title}
-                                                        className="w-full h-full object-cover transition"
-                                                    />
-                                                    <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/80 text-white text-xs font-semibold">
-                                                        {Math.floor(vod.duration_seconds / 60)} mins
-                                                    </div>
-                                                </div>
-                                                <div className="p-4 space-y-1">
-                                                    <h4 className="font-bold text-sm text-[#ECEEF3] group-hover:text-[#A78BFA] transition line-clamp-1">
-                                                        {vod.title}
-                                                    </h4>
-                                                    <p className="text-xs text-[#9AA1B2] line-clamp-2">
-                                                        {vod.description?.trim() || 'No description provided.'}
-                                                    </p>
-                                                    <p className="text-xs text-[#9AA1B2]">
-                                                        {vod.views_count.toLocaleString()} views • {new Date(vod.created_at).toLocaleDateString()}
-                                                    </p>
-                                                </div>
-                                            </Link>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Tab: About */}
-                            {activeTab === 'about' && (
-                                <div className="space-y-8">
-                                    <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-8 max-w-3xl space-y-4">
-                                        <h2 className="text-2xl font-bold text-[#ECEEF3]">About {channel.name}</h2>
-
-                                        <div className="space-y-1">
-                                            <h3 className="text-xs font-bold uppercase tracking-wider text-[#A78BFA]">Bio</h3>
-                                            <p className="text-sm text-[#9AA1B2] leading-relaxed whitespace-pre-line">
-                                                {bio || 'This streamer has not added a bio yet.'}
-                                            </p>
-                                        </div>
-
-                                        {showChannelDescription && (
-                                            <div className="space-y-1">
-                                                <h3 className="text-xs font-bold uppercase tracking-wider text-[#A78BFA]">Channel description</h3>
-                                                <p className="text-sm text-[#9AA1B2] leading-relaxed whitespace-pre-line">{channelDescription}</p>
-                                            </div>
-                                        )}
-
-                                        <div className="pt-4 border-t border-[#1C1F28] text-xs text-[#9AA1B2] space-y-2">
-                                            <p><span className="font-bold text-[#ECEEF3]">Channel:</span> @{channel.slug}</p>
-                                            <p><span className="font-bold text-[#ECEEF3]">Total Followers:</span> {followersCount.toLocaleString()}</p>
-                                            <p><span className="font-bold text-[#ECEEF3]">Member since:</span> {formatMemberSince(channel.created_at)}</p>
-                                        </div>
-                                    </div>
-
-                                    {/* Past streams without a recording, right after the About section */}
-                                    {pastStreamsSection}
-                                </div>
-                            )}
+                            </p>
                         </div>
                     </div>
 
-                    {/* Locked Subscribe Modal */}
-                    {subscribeModalOpen && (
-                        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                            <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 max-w-md w-full shadow-2xl space-y-4 animate-in zoom-in-95">
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-2.5">
-                                        <div className="p-2.5 rounded-[14px] bg-[#2A2140] text-[#A78BFA]">
-                                            <Lock className="w-5 h-5" />
-                                        </div>
-                                        <div>
-                                            <h3 className="font-bold text-base text-[#ECEEF3]">Channel Subscriptions Locked</h3>
-                                            <p className="text-[11px] text-[#9AA1B2]">Creator Partner Program Feature</p>
-                                        </div>
-                                    </div>
-                                    <button
-                                        onClick={() => setSubscribeModalOpen(false)}
-                                        className="p-1 rounded-xl hover:bg-[#0D0F14] text-[#9AA1B2]"
-                                    >
-                                        <X className="w-4 h-4" />
-                                    </button>
-                                </div>
+                    <div className="flex flex-wrap items-center gap-2 pb-1">
+                        {channel.is_live && (
+                            <Link
+                                href={liveHref}
+                                className="h-10 px-4 rounded-[10px] bg-[#DC2626] hover:bg-[#B91C1C] text-white hover:text-white text-sm font-bold flex items-center gap-2 transition"
+                            >
+                                <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
+                                Watch live
+                            </Link>
+                        )}
+                        {!isOwner ? (
+                            <>
+                                <button
+                                    type="button"
+                                    onClick={handleToggleFollow}
+                                    aria-pressed={isFollowing}
+                                    className={`h-10 px-4 rounded-[10px] text-sm font-bold flex items-center gap-2 transition ${
+                                        isFollowing
+                                            ? 'border border-[#7C3AED]/60 bg-[#2A2140] text-[#C4B5FD] hover:bg-[#33284D]'
+                                            : 'bg-[#7C3AED] hover:bg-[#6D28D9] text-white'
+                                    }`}
+                                >
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill={isFollowing ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                                        <path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z" />
+                                    </svg>
+                                    {isFollowing ? 'Following' : 'Follow'}
+                                </button>
+                                {isFollowing && bellOn !== null && (
+                                    <FollowBell channelSlug={channel.slug} enabled={bellOn} onChange={setBellOn} />
+                                )}
+                                <button type="button" onClick={() => setSubscribeModalOpen(true)} className={BTN_SECONDARY} title="Subscriptions are currently locked">
+                                    <Lock className="w-3.5 h-3.5 text-[#8A91A3]" />
+                                    Subscribe
+                                </button>
+                            </>
+                        ) : (
+                            <Link href="/dashboard/settings" className={BTN_SECONDARY}>
+                                <Settings className="w-4 h-4 text-[#9AA1B2]" />
+                                Edit channel
+                            </Link>
+                        )}
+                        <button type="button" onClick={handleShare} className={`${BTN_SECONDARY} !px-0 w-10 justify-center`} title={copied ? 'Link copied' : 'Copy channel link'} aria-label="Copy channel link">
+                            {copied ? <Check className="w-4 h-4 text-[#34D399]" /> : <Share2 className="w-4 h-4 text-[#9AA1B2]" />}
+                        </button>
+                    </div>
+                </div>
 
-                                <div className="p-4 rounded-[14px] bg-[#0D0F14] border border-[#232733] text-xs text-[#9AA1B2] space-y-2">
-                                    <p>
-                                        Subscriptions for <strong className="text-[#ECEEF3]">@{channel.slug}</strong> are currently locked while the StreamVerse Creator Partner & Monetization system is finalized.
-                                    </p>
-                                    <p>
-                                        When unlocked, subscribing will grant custom subscriber badges, exclusive channel emotes, and ad-free live playback!
-                                    </p>
-                                </div>
+                {/* Tabs */}
+                <nav className="mt-6 flex items-center gap-6 border-b border-[#1C1F28]" role="tablist">
+                    {tabs.map((t) => (
+                        <button
+                            key={t.key}
+                            type="button"
+                            role="tab"
+                            aria-selected={activeTab === t.key}
+                            onClick={() => setActiveTab(t.key)}
+                            className={`-mb-px pb-3 text-sm font-semibold border-b-2 transition-colors ${
+                                activeTab === t.key ? 'border-[#7C3AED] text-[#ECEEF3]' : 'border-transparent text-[#8A91A3] hover:text-[#ECEEF3]'
+                            }`}
+                        >
+                            {t.label}
+                            {t.count !== undefined && <span className="ml-1.5 text-[#8A91A3] font-medium">{t.count}</span>}
+                        </button>
+                    ))}
+                </nav>
 
-                                <div className="flex justify-end pt-2">
-                                    <button
-                                        type="button"
-                                        onClick={() => setSubscribeModalOpen(false)}
-                                        className="px-5 py-2.5 rounded-xl bg-gradient-primary text-white text-xs font-bold hover:opacity-95"
-                                    >
-                                        Got It
-                                    </button>
-                                </div>
+                <div className="pt-7">
+                    {activeTab === 'home' && (
+                        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-7">
+                            <div className="space-y-9 min-w-0">
+                                {liveCard}
+                                {upcomingSection}
+                                <section className="space-y-4">
+                                    <SectionHeader
+                                        title="Recent broadcasts"
+                                        action={
+                                            recordings.total > 6 && (
+                                                <button type="button" onClick={() => setActiveTab('videos')} className="text-[13px] font-semibold text-[#C4B5FD] hover:text-[#DDD6FE]">
+                                                    View all
+                                                </button>
+                                            )
+                                        }
+                                    />
+                                    {vodGrid(recordings.data.slice(0, 6))}
+                                </section>
+                                {pastStreams.length > 0 && pastStreamsSection}
                             </div>
+                            <aside className="space-y-5">
+                                {aboutCard}
+                                {scheduleCard}
+                            </aside>
                         </div>
                     )}
-                </main>
+
+                    {activeTab === 'videos' && (
+                        <section className="space-y-4">
+                            <SectionHeader title="Past broadcasts" count={recordings.total} />
+                            {vodGrid(recordings.data)}
+                            {recordings.total > recordings.data.length && (
+                                <div className="flex justify-center pt-2">
+                                    <Link href={`/channel/${channel.slug}/videos`} className={BTN_SECONDARY}>
+                                        See all {recordings.total} videos
+                                    </Link>
+                                </div>
+                            )}
+                        </section>
+                    )}
+
+                    {activeTab === 'about' && (
+                        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-7">
+                            <div className="space-y-9 min-w-0">
+                                {aboutCard}
+                                {pastStreams.length > 0 && pastStreamsSection}
+                            </div>
+                            <aside>{scheduleCard}</aside>
+                        </div>
+                    )}
+                </div>
+            </main>
+
+            {/* Locked subscribe modal */}
+            {subscribeModalOpen && (
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setSubscribeModalOpen(false)}>
+                    <div className={`${CARD} p-6 max-w-md w-full space-y-4`} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+                        <div className="flex items-start justify-between gap-3">
+                            <div>
+                                <h2 className="text-[15px] font-bold text-[#ECEEF3]">Subscriptions are locked</h2>
+                                <p className="text-[13px] text-[#8A91A3]">Creator Partner Program feature</p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setSubscribeModalOpen(false)}
+                                className="w-8 h-8 rounded-lg flex items-center justify-center text-[#9AA1B2] hover:bg-[#181B23] hover:text-[#ECEEF3]"
+                                aria-label="Close"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+                        <div className="text-sm text-[#9AA1B2] space-y-2 leading-relaxed">
+                            <p>
+                                Subscriptions for <strong className="text-[#ECEEF3]">@{channel.slug}</strong> are locked while the StreamVerse Creator Partner & Monetization system is finalized.
+                            </p>
+                            <p>When unlocked, subscribing will grant subscriber badges, exclusive channel emotes, and ad-free live playback.</p>
+                        </div>
+                        <div className="flex justify-end">
+                            <button
+                                type="button"
+                                onClick={() => setSubscribeModalOpen(false)}
+                                className="h-10 px-4 rounded-[10px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-sm font-bold transition"
+                            >
+                                Got it
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             <Footer />
         </div>

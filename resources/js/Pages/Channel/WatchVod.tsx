@@ -6,7 +6,9 @@ import Footer from '@/Components/Footer';
 import VideoPlayer from '@/Components/VideoPlayer';
 import FlashMessage from '@/Components/FlashMessage';
 import ChatReplay, { formatOffset } from '@/Components/ChatReplay';
-import { Film, Eye, Calendar, ArrowLeft, Play, Lock, ListVideo } from 'lucide-react';
+import { Lock } from 'lucide-react';
+import VodCard, { formatDuration } from '@/Components/VodCard';
+import { formatCount } from '@/Components/CategoryCard';
 
 interface Chapter {
     title: string;
@@ -39,19 +41,14 @@ export default function WatchVod({ recording, channel, relatedRecordings, chapte
     });
 
     return (
-        <div className="min-h-screen bg-[#0D0F14] text-[#ECEEF3] flex flex-col font-sans">
+        <div className="min-h-screen bg-[#0A0B0F] text-[#ECEEF3] flex flex-col font-sans">
             <Head title={`VOD: ${recording.title}`} />
             <Navbar />
             <FlashMessage />
 
-            <main className="flex-1 p-4 lg:p-8 max-w-7xl mx-auto w-full space-y-6">
-                    {/* Back link */}
-                    <Link
-                        href={`/channel/${channel.slug}`}
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#A78BFA] hover:underline"
-                    >
-                        <ArrowLeft className="w-3.5 h-3.5" />
-                        Back to {channel.name}'s Channel
+            <main className="flex-1 px-4 sm:px-8 pt-6 pb-12 max-w-[1400px] mx-auto w-full space-y-6">
+                    <Link href={`/channel/${channel.slug}`} className="inline-block text-[13px] font-semibold text-[#C4B5FD] hover:text-[#DDD6FE]">
+                        ← {channel.name}
                     </Link>
 
                     {/* VOD Video Player Surface, with chat replay beside it on wide screens */}
@@ -82,10 +79,7 @@ export default function WatchVod({ recording, channel, relatedRecordings, chapte
                     {/* Chapters */}
                     {chapters.length > 0 && (
                         <section className="bg-[#12141A] rounded-[14px] border border-[#232733] p-5">
-                            <h3 className="flex items-center gap-2 font-bold text-sm text-[#ECEEF3] mb-3">
-                                <ListVideo className="w-4 h-4 text-[#A78BFA]" />
-                                Chapters
-                            </h3>
+                            <h2 className="text-[15px] font-bold text-[#ECEEF3] mb-3">Chapters</h2>
                             <ol className="flex gap-2 overflow-x-auto pb-1">
                                 {chapters.map((c, i) => (
                                     <li key={`${c.offset_seconds}-${i}`} className="shrink-0">
@@ -93,10 +87,10 @@ export default function WatchVod({ recording, channel, relatedRecordings, chapte
                                             type="button"
                                             onClick={() => seekTo(c.offset_seconds)}
                                             aria-current={i === activeChapter ? 'true' : undefined}
-                                            className={`text-left px-3 py-2 rounded-xl border transition min-w-[140px] max-w-[220px] ${
+                                            className={`text-left px-3 py-2 rounded-[10px] border transition min-w-[140px] max-w-[220px] ${
                                                 i === activeChapter
                                                     ? 'bg-[#2A2140] border-[#7C3AED]'
-                                                    : 'bg-[#0D0F14] border-[#232733] hover:border-[#7C3AED]'
+                                                    : 'bg-[#181B23] border-[#2A2F3C] hover:border-[#7C3AED]'
                                             }`}
                                         >
                                             <span className="block text-[11px] font-bold text-[#A78BFA] tabular-nums">{formatOffset(c.offset_seconds)}</span>
@@ -108,87 +102,62 @@ export default function WatchVod({ recording, channel, relatedRecordings, chapte
                         </section>
                     )}
 
-                    {/* VOD Details Card */}
-                    <div className="bg-[#12141A] rounded-[14px] border border-[#232733] p-6 space-y-4">
-                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                            <div className="space-y-1">
-                                <div className="flex items-center gap-2">
-                                    <span className="px-2.5 py-0.5 rounded-md bg-[#2A2140] text-[#A78BFA] text-xs font-bold uppercase">
-                                        Past Broadcast
+                    {/* VOD details */}
+                    <section className="space-y-4">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-[11px] font-bold tracking-[0.06em] uppercase text-[#A78BFA]">Past broadcast</span>
+                            {recording.visibility === 'private' && (
+                                <span className="flex items-center gap-1 text-xs font-semibold text-[#C9CDD8] bg-[#1C2029] rounded-full px-2.5 py-0.5">
+                                    <Lock className="w-3 h-3" />
+                                    Private
+                                </span>
+                            )}
+                        </div>
+                        <h1 className="text-[22px] leading-[1.3] font-extrabold tracking-[-0.02em] text-[#ECEEF3]">{recording.title}</h1>
+                        <div className="flex flex-wrap items-center justify-between gap-4">
+                            <Link href={`/channel/${channel.slug}`} className="flex items-center gap-3 text-[#ECEEF3] hover:text-[#ECEEF3] group">
+                                {channel.avatar_url ? (
+                                    <img src={channel.avatar_url} alt="" className="w-11 h-11 rounded-full object-cover bg-[#12141A]" />
+                                ) : (
+                                    <span className="w-11 h-11 rounded-full bg-[#3B2F6B] flex items-center justify-center font-bold text-white">
+                                        {channel.name?.charAt(0).toUpperCase()}
                                     </span>
-                                    {recording.visibility === 'private' && (
-                                        <span className="flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#0D0F14] border border-[#232733] text-[#8A91A3] text-xs font-semibold">
-                                            <Lock className="w-3 h-3" />
-                                            Private VOD
-                                        </span>
-                                    )}
-                                </div>
-                                <h1 className="text-xl leading-[1.3] font-bold tracking-[-0.01em] text-[#ECEEF3]">{recording.title}</h1>
-                                <p className="text-xs text-[#9AA1B2] flex items-center gap-3">
-                                    <span className="flex items-center gap-1">
-                                        <Eye className="w-3.5 h-3.5 text-[#A78BFA]" />
-                                        {recording.views_count.toLocaleString()} views
+                                )}
+                                <span>
+                                    <span className="block font-bold text-[15px] group-hover:text-[#DDD6FE] transition-colors">{channel.name}</span>
+                                    <span className="block text-[13px] text-[#8A91A3]">
+                                        {recording.views_count.toLocaleString()} views · {new Date(recording.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} · {formatDuration(recording.duration_seconds)}
                                     </span>
-                                    <span>•</span>
-                                    <span className="flex items-center gap-1">
-                                        <Calendar className="w-3.5 h-3.5 text-[#C084FC]" />
-                                        {new Date(recording.created_at).toLocaleDateString()}
-                                    </span>
-                                    <span>•</span>
-                                    <span>{Math.floor(recording.duration_seconds / 60)} minutes</span>
-                                </p>
-                            </div>
-
+                                </span>
+                            </Link>
                             <Link
                                 href={`/channel/${channel.slug}`}
-                                className="flex items-center gap-3 p-2 rounded-[14px] hover:bg-[#0D0F14] border border-transparent hover:border-[#232733] transition shrink-0"
+                                className="h-10 px-3.5 rounded-[10px] border border-[#2A2F3C] bg-[#12141A] hover:bg-[#181B23] text-[#ECEEF3] hover:text-[#ECEEF3] text-sm font-semibold flex items-center transition"
                             >
-                                <img
-                                    src={channel.avatar_url || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80'}
-                                    alt={channel.name}
-                                    className="w-12 h-12 rounded-xl object-cover ring-2 ring-[#7C3AED]"
-                                />
-                                <div>
-                                    <h4 className="font-bold text-sm text-[#ECEEF3]">{channel.name}</h4>
-                                    <p className="text-xs text-[#A78BFA] font-semibold">Visit Channel</p>
-                                </div>
+                                View channel
                             </Link>
                         </div>
-
                         {recording.description && (
-                            <p className="text-xs text-[#9AA1B2] leading-relaxed pt-2 border-t border-[#1C1F28]">
-                                {recording.description}
-                            </p>
+                            <div className="rounded-[14px] border border-[#232733] bg-[#12141A] p-5">
+                                <p className="text-sm text-[#9AA1B2] leading-relaxed whitespace-pre-line">{recording.description}</p>
+                            </div>
                         )}
-                    </div>
+                    </section>
 
-                    {/* Related Recordings */}
+                    {/* Related recordings */}
                     {relatedRecordings.length > 0 && (
-                        <section className="space-y-4 pt-4">
-                            <h3 className="font-bold text-lg text-[#ECEEF3]">More videos from {channel.name}</h3>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <section className="space-y-4 pt-3">
+                            <h2 className="text-lg font-bold tracking-[-0.01em] text-[#ECEEF3]">More from {channel.name}</h2>
+                            <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-5">
                                 {relatedRecordings.map((vod) => (
-                                    <Link
+                                    <VodCard
                                         key={vod.id}
                                         href={`/videos/${vod.unique_id || vod.id}`}
-                                        className="group bg-[#12141A] rounded-[14px] border border-[#232733] overflow-hidden purple-shadow hover:shadow-xl transition"
-                                    >
-                                        <div className="relative aspect-video bg-black overflow-hidden">
-                                            <img
-                                                src={vod.thumbnail_url || 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&auto=format&fit=crop&q=80'}
-                                                alt={vod.title}
-                                                className="w-full h-full object-cover transition"
-                                            />
-                                        </div>
-                                        <div className="p-3">
-                                            <h4 className="font-bold text-xs text-[#ECEEF3] group-hover:text-[#A78BFA] transition line-clamp-1">
-                                                {vod.title}
-                                            </h4>
-                                            <p className="text-[11px] text-[#9AA1B2] mt-0.5">
-                                                {vod.views_count} views
-                                            </p>
-                                        </div>
-                                    </Link>
+                                        title={vod.title}
+                                        thumbnail={vod.thumbnail_url}
+                                        duration={vod.duration_seconds ? formatDuration(vod.duration_seconds) : undefined}
+                                        meta={`${formatCount(vod.views_count)} views`}
+                                    />
                                 ))}
                             </div>
                         </section>
