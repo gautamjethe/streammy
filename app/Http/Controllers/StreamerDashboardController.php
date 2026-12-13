@@ -945,38 +945,17 @@ class StreamerDashboardController extends Controller
     }
 
     /**
-     * Real-time MediaMTX Streaming Server Connectivity Check
+     * Is the media server answering? Asks the same control API address as the Stream health card,
+     * because MediaMTX usually runs on a different server than this app.
      */
     public static function checkMediaMtxStatus(): array
     {
-        $host = config('services.mediamtx.api_host', '127.0.0.1');
-        $port = (int) config('services.mediamtx.api_port', 9997);
-        $rtmpPort = (int) config('services.mediamtx.rtmp_port', 1935);
-
-        $connected = false;
-        $latency = 0;
-
         $start = microtime(true);
-        $fp = @fsockopen($host, $rtmpPort, $errno, $errstr, 0.5);
-        if ($fp) {
-            $connected = true;
-            $latency = round((microtime(true) - $start) * 1000);
-            fclose($fp);
-        } else {
-            $fp2 = @fsockopen($host, $port, $errno, $errstr, 0.5);
-            if ($fp2) {
-                $connected = true;
-                $latency = round((microtime(true) - $start) * 1000);
-                fclose($fp2);
-            }
-        }
+        $connected = app(\App\Services\MediaMtxService::class)->isReachable();
 
         return [
             'connected' => $connected,
-            'latency_ms' => $latency,
-            'host' => $host,
-            'rtmp_port' => $rtmpPort,
-            'api_port' => $port,
+            'latency_ms' => $connected ? (int) round((microtime(true) - $start) * 1000) : 0,
             'checked_at' => now()->toIso8601String(),
         ];
     }

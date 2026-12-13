@@ -312,6 +312,20 @@ class MediaMtxService
         return $stream->started_at ?? now();
     }
 
+    /** Does the control API answer at all? Any HTTP reply (even "unauthorized") means the server is up. */
+    public function isReachable(): bool
+    {
+        try {
+            Http::timeout(2)->withHeaders($this->getAuthHeaders())->get("{$this->controlUrl}/v3/paths/list");
+
+            return true;
+        } catch (Exception $e) {
+            Log::debug('MediaMTX isReachable: '.$e->getMessage());
+
+            return false;
+        }
+    }
+
     /**
      * Fetch MediaMTX v3 Global Configuration.
      */

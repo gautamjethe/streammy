@@ -8,14 +8,22 @@ use App\Models\Stream;
 use App\Models\User;
 use App\Models\ViewerSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class DashboardOverviewTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['services.mediamtx.control_url' => 'http://media.test:9997']);
+    }
+
     public function test_overview_reports_period_stats_peaks_and_recent_streams(): void
     {
+        Http::fake();
         $owner = User::factory()->create(['role' => 'streamer']);
         $channel = Channel::create(['user_id' => $owner->id, 'name' => 'Arena', 'slug' => 'arena']);
 
@@ -56,5 +64,22 @@ class DashboardOverviewTest extends TestCase
         // 7 day range drops the older comparison stream; bad values fall back to 30
         $this->assertSame(7, $this->get('/dashboard?range=7')->viewData('page')['props']['range']);
         $this->assertSame(30, $this->get('/dashboard?range=12')->viewData('page')['props']['range']);
+    }
+
+    public function test_media_server_status_uses_the_configured_control_url(): void
+    {
+        $owner = User::factory()->create(['role' => 'streamer']);
+        Channel::create(['user_id' => $owner->id, 'name' => 'Arena', 'slug' => 'arena']);
+        $up = true;
+        Http::fake(function () use (&$up) {
+            return $up ? Http::response(['items' => []]) : throw new \Illuminate\Http\Client\ConnectionException('timed out');
+        });
+        $connected = fn () => $this->actingAs($owner)->get('/dashboard')->assertOk()->viewData('page')['props']['mediaMtxStatus']['connected'];
+
+        $this->assertTrue($connected());
+        Http::assertSent(fn ($request) => str_starts_with($request->url(), 'http://media.test:9997/'));
+
+        $up = false;
+        $this->assertFalse($connected());
     }
 }
