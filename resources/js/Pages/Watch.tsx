@@ -414,7 +414,7 @@ export default function Watch({
                                 ) : isStreamLive && stream?.started_at ? (
                                     <span>Live for <Uptime since={stream.started_at} /></span>
                                 ) : stream?.started_at ? (
-                                    <span className="font-bold text-white">Streamed {formatStreamDate(stream.started_at)}</span>
+                                    <span>Streamed <span className="font-bold text-white">{formatStreamDate(stream.started_at)}</span></span>
                                 ) : null}
                             </div>
                         </div>
