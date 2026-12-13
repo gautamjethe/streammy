@@ -107,8 +107,8 @@ export default function Watch({
 
     // Finished broadcast: show how many people watched in total instead of a live viewer count of 0
     const hasEnded = Boolean(stream && stream.ended_at && !stream.is_live);
-    // Scheduled stream that hasn't gone live yet: viewers are "waiting", not watching
-    const isWaiting = Boolean(stream?.is_scheduled && !isStreamLive);
+    // Scheduled, or created but OBS hasn't started yet: viewers are "waiting", not watching
+    const isWaiting = isPending || Boolean(stream?.is_scheduled && !isStreamLive);
     // Older streams may not have tracked total views; peak concurrent viewers is a safe lower bound
     const totalViews = Math.max(stream?.total_views ?? 0, stream?.peak_viewers ?? 0);
     const formatCount = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}K` : String(n));
@@ -147,8 +147,8 @@ export default function Watch({
 
     // Heartbeat viewer tracking
     useEffect(() => {
-        // Live streams and scheduled (waiting) streams both count viewers
-        if (!stream || !(stream.is_live || stream.is_scheduled)) return;
+        // Live streams and streams people are waiting for both count viewers
+        if (!stream || !(stream.is_live || isWaiting)) return;
 
         let sessionToken = localStorage.getItem('sp_viewer_token') || '';
         const source = currentTrafficSource();
@@ -200,7 +200,7 @@ export default function Watch({
             window.removeEventListener('pagehide', sendLeave);
             sendLeave();
         };
-    }, [stream?.id, stream?.is_live, stream?.is_scheduled]);
+    }, [stream?.id, stream?.is_live, isWaiting]);
 
     // Live viewer count over Laravel Reverb (the 30s heartbeat above remains as the fallback)
     useEffect(() => {
@@ -273,6 +273,7 @@ export default function Watch({
                                 scheduledFor={stream?.scheduled_for}
                                 thumbnailUrl={stream?.thumbnail_url}
                                 channelName={channel.name}
+                                waitingCount={isWaiting ? currentViewers : undefined}
                                 ads={ads}
                             />
                     </div>

@@ -12,6 +12,7 @@ import {
     PictureInPicture,
     Radio,
     Film,
+    Users,
     Calendar,
     Clock,
     Bell,
@@ -36,6 +37,8 @@ interface VideoPlayerProps {
     scheduledFor?: string | null;
     thumbnailUrl?: string | null;
     channelName?: string;
+    // How many people are waiting for the broadcast to start (shown on the waiting screens)
+    waitingCount?: number;
     onStreamError?: (err: string) => void;
     // Video ad (VAST) rules from the admin panel; null/undefined = no ads
     ads?: AdConfig | null;
@@ -58,12 +61,20 @@ export default function VideoPlayer({
     scheduledFor = null,
     thumbnailUrl = null,
     channelName = 'Streamer',
+    waitingCount,
     ads = null,
     onTimeUpdate,
     seekRequest = null,
     startMuted = false,
 }: VideoPlayerProps) {
     const videoRef = useRef<HTMLVideoElement | null>(null);
+
+    const waitingLabel = waitingCount !== undefined && waitingCount > 0 && (
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#7C3AED]/20 border border-[#7C3AED]/40 text-[#D8B4FE] text-[11px] sm:text-xs font-bold tabular-nums">
+            <Users className="w-3.5 h-3.5" />
+            {waitingCount.toLocaleString()} {waitingCount === 1 ? 'person' : 'people'} waiting
+        </span>
+    );
 
     const onTimeUpdateRef = useRef(onTimeUpdate);
     onTimeUpdateRef.current = onTimeUpdate;
@@ -694,6 +705,7 @@ export default function VideoPlayer({
                             <p className="text-[#9B91A7] text-[11px] sm:text-xs mb-2 leading-relaxed">
                                 <span className="font-bold text-white">{channelName}</span> created this stream. It goes LIVE automatically when OBS starts streaming to your channel.
                             </p>
+                            {waitingLabel}
                         </div>
                     ) : isScheduled && !isLive ? (
                         <div className="relative z-10 flex flex-col items-center max-w-sm sm:max-w-md space-y-2 sm:space-y-3.5 my-auto">
@@ -747,6 +759,8 @@ export default function VideoPlayer({
                                     🔴 Scheduled time reached! Switching to LIVE broadcast...
                                 </div>
                             ) : null}
+
+                            {waitingLabel}
 
                             <button
                                 onClick={() => setReminderSet(!reminderSet)}

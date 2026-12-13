@@ -281,8 +281,10 @@ class LiveStreamController extends Controller
             ]
         );
 
-        // A new viewer session for this stream counts as one view (only while live, not while waiting)
-        if ($session->wasRecentlyCreated && $stream->is_live) {
+        // Each viewer session counts as one view, on its first heartbeat while the stream is live.
+        // Someone who was already waiting has an older session, so compare with the start time.
+        $wasOnlyWaiting = $existing && $stream->started_at && $existing->last_heartbeat_at?->lt($stream->started_at);
+        if ($stream->is_live && ($session->wasRecentlyCreated || $wasOnlyWaiting)) {
             Stream::whereKey($stream->id)->increment('total_views');
         }
 
